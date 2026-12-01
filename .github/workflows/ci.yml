@@ -1,0 +1,132 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.3"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: 테스트 (Godot headless)
+    runs-on: ubuntu-22.04
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 프로젝트 임포트
+        run: godot --headless --import 2>&1 | tee import.log || true
+
+      - name: 단위 테스트
+        run: |
+          set -o pipefail
+          godot --headless --script res://tests/run_tests.gd 2>&1 | tee unit.log
+
+      - name: 스모크 테스트 (모든 씬 + 하루 사이클)
+        run: |
+          set -o pipefail
+          timeout 300 godot --headless res://tests/smoke.tscn 2>&1 | tee smoke.log
+
+      - name: 로그에서 엔진 오류 찾기
+        if: always()
+        run: |
+          status=0
+          for f in import.log unit.log smoke.log; do
+            [ -f "$f" ] || continue
+            while IFS= read -r line; do
+              echo "::error title=${f}::${line}"
+              status=1
+            done < <(grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL" "$f" | head -50)
+          done
+          exit $status
+
+  export:
+    name: 빌드 (Web / Windows / Linux)
+    needs: test
+    runs-on: ubuntu-22.04
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 익스포트 템플릿 위치 맞추기
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: 프로젝트 임포트
+        run: godot --headless --import || true
+
+      - name: 익스포트
+        run: |
+          set -e
+          mkdir -p build/web build/windows build/linux
+          godot --headless --export-release "Web" build/web/index.html
+          godot --headless --export-release "Windows Desktop" build/windows/Mulbineul.exe
+          godot --headless --export-release "Linux" build/linux/Mulbineul.x86_64
+          ls -la build/*
+          test -f build/web/index.html
+          test -f build/windows/Mulbineul.exe
+          test -f build/linux/Mulbineul.x86_64
+
+      - name: 압축
+        run: |
+          cd build
+          (cd windows && zip -r ../Mulbineul-windows.zip .)
+          (cd linux && zip -r ../Mulbineul-linux.zip .)
+          (cd web && zip -r ../Mulbineul-web.zip .)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: build/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zips
+          path: build/*.zip
+
+  release:
+    name: GitHub Release (태그 v*)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: export
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: zips
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: "*.zip"
+          generate_release_notes: true
+
+  pages:
+    name: 웹 배포 (GitHub Pages)
+    # 저장소가 공개이고 Settings → Pages → Source가 "GitHub Actions"일 때만 동작
+    if: github.ref == 'refs/heads/main' && github.event.repository.private == false
+    needs: export
+    runs-on: ubuntu-22.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: web
+          path: web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deploy
+        uses: actions/deploy-pages@v4
