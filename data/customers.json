@@ -1,0 +1,10 @@
+{
+  "_comment": "기획서 6-2 손님 유형. patience_sec, pay_mult, review_weight는 임시 수치(밸런스 조정 대상).",
+  "customers": [
+    { "id": "villager", "name": "마을 주민",           "patience": "long",   "patience_sec": 90, "pay": "low",    "pay_mult": 0.9, "review_weight": 1, "trait": "싸고 익숙한 메뉴 선호" },
+    { "id": "fisher",   "name": "어부",                "patience": "normal", "patience_sec": 60, "pay": "normal", "pay_mult": 1.0, "review_weight": 1, "trait": "양 많은 요리, 생선 품질에 까다로움" },
+    { "id": "tourist",  "name": "관광객",              "patience": "short",  "patience_sec": 40, "pay": "high",   "pay_mult": 1.2, "review_weight": 1, "trait": "오늘의 특선 선호, 팁 후함" },
+    { "id": "critic",   "name": "음식 평론가",         "patience": "short",  "patience_sec": 40, "pay": "high",   "pay_mult": 1.3, "review_weight": 3, "trait": "랜덤 등장, 평가가 평판에 3배 반영" },
+    { "id": "regular",  "name": "단골 (이름 있는 NPC)", "patience": "long",   "patience_sec": 90, "pay": "normal", "pay_mult": 1.0, "review_weight": 1, "trait": "호감도에 따라 대화·퀘스트·레시피 제공" }
+  ]
+}

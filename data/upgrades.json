@@ -1,0 +1,20 @@
+{
+  "_comment": "기획서 6-3 업그레이드. cost는 기획서에 없어 넣은 임시 수치(밸런스 조정 대상).",
+  "upgrades": [
+    { "id": "suit_lv2",      "category": "dive",       "name": "잠수복 Lv.2",   "cost": 300,  "requires": [],           "effect": { "unlock_zone": "kelp_forest" } },
+    { "id": "suit_lv3",      "category": "dive",       "name": "잠수복 Lv.3",   "cost": 900,  "requires": ["suit_lv2"], "effect": { "unlock_zone": "reef_cliff" } },
+    { "id": "suit_lv4",      "category": "dive",       "name": "잠수복 Lv.4",   "cost": 2400, "requires": ["suit_lv3"], "effect": { "unlock_zone": "deep_canyon" } },
+    { "id": "pressure_gear", "category": "dive",       "name": "압력 장비",     "cost": 1500, "requires": ["suit_lv3"], "effect": {} },
+    { "id": "lantern",       "category": "dive",       "name": "랜턴",          "cost": 250,  "requires": [],           "effect": { "vision": 1 } },
+    { "id": "oxygen_tank",   "category": "dive",       "name": "산소통",        "cost": 200,  "max_level": 4,           "requires": [], "effect": { "max_oxygen_pct_per_level": 25 } },
+    { "id": "bag",           "category": "dive",       "name": "가방",          "cost": 150,  "max_level": 4,           "requires": [], "effect": { "slots_per_level": 4 } },
+    { "id": "harpoon_gun",   "category": "dive",       "name": "작살총",        "cost": 400,  "requires": [],           "effect": { "unlock_tool": "harpoon" } },
+    { "id": "trap",          "category": "dive",       "name": "덫",            "cost": 300,  "requires": [],           "effect": { "unlock_tool": "trap" } },
+    { "id": "knife",         "category": "kitchen",    "name": "칼",            "cost": 200,  "max_level": 3,           "requires": [], "effect": { "judge_window_pct_per_level": 10 } },
+    { "id": "stove",         "category": "kitchen",    "name": "화구",          "cost": 250,  "max_level": 3,           "requires": [], "effect": { "green_zone_pct_per_level": 10 } },
+    { "id": "fridge",        "category": "kitchen",    "name": "냉장고",        "cost": 300,  "max_level": 3,           "requires": [], "effect": { "freshness_decay_reduce_per_level": 5 } },
+    { "id": "kitchen_timer", "category": "kitchen",    "name": "타이머 종",     "cost": 120,  "requires": [],           "effect": { "warn_before_yellow_sec": 1 } },
+    { "id": "table",         "category": "restaurant", "name": "테이블 추가",   "cost": 500,  "max_level": 2,           "requires": [], "effect": { "tables_per_level": 1 } },
+    { "id": "interior",      "category": "restaurant", "name": "인테리어",      "cost": 400,  "max_level": 3,           "requires": [], "effect": { "patience_pct_per_level": 10 } }
+  ]
+}

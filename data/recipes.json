@@ -1,0 +1,13 @@
+{
+  "_comment": "기획서 6-1 레시피 (MVP 8종). ingredients 항목은 {fish: id} 또는 {category: 분류} 중 하나. steps: prep/grill/fry/boil/slice/plate = 손질/굽기/튀기기/끓이기/썰기/플레이팅. unlock.type: default/first_catch/quest/reputation.",
+  "recipes": [
+    { "id": "rcp_001", "name": "고등어구이",        "ingredients": [{ "fish": "fish_001", "count": 1 }], "steps": ["prep", "grill"],          "base_price": 45,  "burnable_step": "grill", "unlock": { "type": "default" } },
+    { "id": "rcp_002", "name": "전갱이튀김",        "ingredients": [{ "fish": "fish_002", "count": 1 }], "steps": ["prep", "fry"],            "base_price": 40,  "burnable_step": "fry",   "unlock": { "type": "default" } },
+    { "id": "rcp_003", "name": "새우 소금구이",     "ingredients": [{ "fish": "fish_003", "count": 2 }], "steps": ["grill", "plate"],         "base_price": 38,  "burnable_step": "grill", "unlock": { "type": "default" } },
+    { "id": "rcp_004", "name": "도미회",            "ingredients": [{ "fish": "fish_005", "count": 1 }], "steps": ["prep", "slice", "plate"], "base_price": 170, "burnable_step": null,    "unlock": { "type": "first_catch", "fish": "fish_005" } },
+    { "id": "rcp_005", "name": "해물탕",            "ingredients": [{ "fish": "fish_006", "count": 1 }, { "fish": "fish_003", "count": 1 }, { "category": "shellfish", "count": 1 }], "steps": ["prep", "boil", "plate"], "base_price": 150, "burnable_step": "boil", "unlock": { "type": "quest", "quest": "quest_grandma" } },
+    { "id": "rcp_006", "name": "전복죽",            "ingredients": [{ "fish": "fish_004", "count": 1 }], "steps": ["prep", "boil"],           "base_price": 120, "burnable_step": "boil",  "unlock": { "type": "reputation", "stars": 2 } },
+    { "id": "rcp_007", "name": "참치 대뱃살 초밥",  "ingredients": [{ "fish": "fish_009", "count": 1 }], "steps": ["prep", "slice", "plate"], "base_price": 450, "burnable_step": null,    "unlock": { "type": "first_catch", "fish": "fish_009" } },
+    { "id": "rcp_008", "name": "아귀찜",            "ingredients": [{ "fish": "fish_011", "count": 1 }], "steps": ["prep", "boil", "plate"],  "base_price": 520, "burnable_step": "boil",  "unlock": { "type": "reputation", "stars": 4 } }
+  ]
+}

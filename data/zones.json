@@ -1,0 +1,9 @@
+{
+  "_comment": "기획서 3-2 수심 구역. unlock은 upgrades.json의 id를 참조한다.",
+  "zones": [
+    { "id": "shallow_reef", "name": "얕은 산호초", "depth_min": 0,  "depth_max": 15,  "mood": "밝고 알록달록, 위험 없음", "unlock": [] },
+    { "id": "kelp_forest",  "name": "해초 숲",     "depth_min": 15, "depth_max": 40,  "mood": "다시마 숲, 시야 중간", "unlock": ["suit_lv2"] },
+    { "id": "reef_cliff",   "name": "암초 절벽",   "depth_min": 40, "depth_max": 80,  "mood": "어둡고 해류 있음", "unlock": ["suit_lv3", "lantern"] },
+    { "id": "deep_canyon",  "name": "심해 협곡",   "depth_min": 80, "depth_max": -1,  "mood": "거의 암흑, 발광 생물", "unlock": ["suit_lv4", "pressure_gear"] }
+  ]
+}
