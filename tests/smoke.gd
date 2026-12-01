@@ -65,7 +65,7 @@ func _run() -> void:
 	if rest:
 		rest._try_spawn()
 		rest._try_spawn()
-		await _wait(6.0)
+		await _wait(8.0)
 		check(rest.tickets.size() >= 1, "손님이 자리에 앉아 주문함")
 		if rest.tickets.size() >= 1:
 			var t = rest.tickets[0]
@@ -91,7 +91,7 @@ func _run() -> void:
 	var rest2 = await _mount("res://scenes/restaurant/restaurant.tscn", 0.3)
 	if rest2:
 		rest2._try_spawn()
-		await _wait(6.0)
+		await _wait(8.0)          # 문에서 1번 테이블까지 약 6.3초
 		if rest2.tickets.size() >= 1:
 			var t2 = rest2.tickets[0]
 			var id2 := int(t2["id"])
@@ -148,7 +148,9 @@ func _run() -> void:
 	slice._press()
 	slice._press()
 	for ing in cook["recipes"]["rcp_005"][1]["order"]:
-		order._on_ingredient(ing, Button.new())
+		var dummy := Button.new()
+		order._on_ingredient(ing, dummy)
+		dummy.free()
 	reduce._turn_off()
 	plate.placed = [plate.targets[0], plate.targets[1]]
 	plate._finish()
@@ -199,6 +201,7 @@ func _run() -> void:
 	GameState.money = -1
 	check(GameState.load_game() and GameState.money == money, "불러오기")
 
+	await _wait(0.3)          # queue_free된 노드가 정리되도록
 	print("[smoke] 끝 — 실패 %d건" % _failed)
 	get_tree().quit(1 if _failed > 0 else 0)
 
