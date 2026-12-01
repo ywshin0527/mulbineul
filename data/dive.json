@@ -1,0 +1,46 @@
+{
+  "_comment": "잠수 파트 밸런스 수치 (M1). 전부 임시값 — 직접 플레이해보며 조정한다.",
+  "morning_real_sec": 240,
+  "clock_start_min": 360,
+  "clock_end_min": 720,
+  "bag_slots_base": 8,
+  "oxygen": {
+    "max": 100,
+    "base_drain_per_sec": 1.2,
+    "depth_factor": 0.04,
+    "dash_mult": 2.0,
+    "refill_per_sec": 50
+  },
+  "movement": {
+    "swim_speed": 4.0,
+    "dash_speed": 7.5,
+    "vertical_speed": 3.0,
+    "accel": 3.0,
+    "drag": 1.5,
+    "mouse_sens": 0.003
+  },
+  "net": {
+    "range": 2.6,
+    "needle_speed": 1.4,
+    "zone_width_calm": 0.35,
+    "zone_width_startled": 0.12,
+    "perfect_ratio": 0.4,
+    "timeout_sweeps": 4
+  },
+  "startle": {
+    "notice_radius": 6.0,
+    "base_gain": 0.15,
+    "speed_gain": 1.2,
+    "decay_per_sec": 0.35,
+    "flee_sec": 3.0,
+    "after_flee": 0.7
+  },
+  "zones": {
+    "shallow_reef": { "size": 70, "floor_depth": 15 }
+  },
+  "fish_ai": {
+    "fish_001": { "schools": 3, "school_size": 5, "speed": 2.2, "flee_speed": 6.0, "sensitivity": 0.8, "depth": "mid",    "scatter_radius": 0, "color": "#4f7ea8", "scale": [0.18, 0.25, 0.7] },
+    "fish_002": { "schools": 4, "school_size": 3, "speed": 2.0, "flee_speed": 6.5, "sensitivity": 1.3, "depth": "mid",    "scatter_radius": 6, "color": "#b8c4cc", "scale": [0.15, 0.22, 0.55] },
+    "fish_003": { "schools": 10, "school_size": 1, "speed": 0.8, "flee_speed": 3.0, "sensitivity": 0.6, "depth": "bottom", "scatter_radius": 0, "color": "#e88d6a", "scale": [0.12, 0.12, 0.3] }
+  }
+}

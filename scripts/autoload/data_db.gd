@@ -10,6 +10,7 @@ var fish: Dictionary = {}
 var recipes: Dictionary = {}
 var customers: Dictionary = {}
 var upgrades: Dictionary = {}
+var dive: Dictionary = {}       # data/dive.json 원본 (잠수 밸런스)
 
 ## load_all() 이후 데이터 참조 오류 목록. 비어 있으면 정상.
 var errors: PackedStringArray = []
@@ -29,6 +30,8 @@ func load_all(dir: String = DATA_DIR) -> bool:
 	recipes = _index(_read_json(dir + "recipes.json"), "recipes")
 	customers = _index(_read_json(dir + "customers.json"), "customers")
 	upgrades = _index(_read_json(dir + "upgrades.json"), "upgrades")
+	var dive_raw: Variant = _read_json(dir + "dive.json")
+	dive = dive_raw if typeof(dive_raw) == TYPE_DICTIONARY else {}
 	_validate()
 	return errors.is_empty()
 
@@ -104,3 +107,12 @@ func _validate() -> void:
 		for req in upgrades[id].get("requires", []):
 			if not upgrades.has(req):
 				errors.append("upgrade %s: 선행 '%s' 없음" % [id, req])
+	for key in ["oxygen", "movement", "net", "startle", "zones", "fish_ai"]:
+		if not dive.has(key):
+			errors.append("dive.json: '%s' 없음" % key)
+	for id in dive.get("fish_ai", {}):
+		if not fish.has(id):
+			errors.append("dive.json fish_ai: 알 수 없는 물고기 '%s'" % id)
+	for id in dive.get("zones", {}):
+		if not zones.has(id):
+			errors.append("dive.json zones: 알 수 없는 구역 '%s'" % id)

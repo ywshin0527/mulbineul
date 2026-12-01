@@ -37,9 +37,16 @@ func add_money(amount: int) -> void:
 
 func add_fish(fish_id: String, freshness: float = 100.0) -> void:
 	icebox.append({ "fish": fish_id, "freshness": freshness })
-	if not dex.has(fish_id):
-		dex[fish_id] = day
+	register_dex(fish_id)
 	inventory_changed.emit()
+
+
+## 도감 등록. 처음 잡은 경우 true.
+func register_dex(fish_id: String) -> bool:
+	if dex.has(fish_id):
+		return false
+	dex[fish_id] = day
+	return true
 
 
 func set_reputation(value: float) -> void:
