@@ -415,14 +415,14 @@ func _on_serve(ticket_id: int) -> void:
 	_refresh_tickets()
 
 
-func _ticket_by_id(id: int):
+func _ticket_by_id(id: int) -> Variant:
 	for t in tickets:
 		if int(t["id"]) == id:
 			return t
 	return null
 
 
-func _ticket_for(c):
+func _ticket_for(c) -> Variant:
 	for t in tickets:
 		if t["customer"] == c:
 			return t

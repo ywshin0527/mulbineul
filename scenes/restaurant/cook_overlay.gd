@@ -117,7 +117,7 @@ func _run_step() -> void:
 	_slot.add_child(g)
 
 
-func _make_game(step: Dictionary):
+func _make_game(step: Dictionary) -> Variant:
 	var knife := float(_ctx.get("knife_mult", 1.0))
 	match String(step.get("type", "")):
 		"prep":

@@ -340,7 +340,7 @@ func _cancel_net() -> void:
 
 
 ## 해당 도구로 잡는 물고기 중 가깝고 화면 앞쪽에 있는 것
-func _find_target(tool_id: String, reach: float):
+func _find_target(tool_id: String, reach: float) -> Variant:
 	var cam_fwd: Vector3 = -diver.camera.global_transform.basis.z
 	var best = null
 	var best_d := reach
@@ -512,7 +512,7 @@ func _pick_up() -> void:
 		pickups.erase(pk)
 
 
-func _nearest_pickup():
+func _nearest_pickup() -> Variant:
 	var reach := float(cfg["tools"]["hand"]["range"])
 	for pk in pickups:
 		if pk["node"].global_position.distance_to(diver.global_position) <= reach:
