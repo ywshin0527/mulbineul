@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-22.04
     container: barichello/godot-ci:4.3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 프로젝트 임포트
         run: godot --headless --import 2>&1 | tee import.log || true
@@ -44,7 +44,8 @@ jobs:
             while IFS= read -r line; do
               echo "::error title=${f}::${line}"
               status=1
-            done < <(grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL" "$f" | head -50)
+            # 헤드리스 더미 렌더러가 내는 메시지(mesh_get_surface_count)는 게임 코드와 무관해서 제외
+            done < <(grep -E "SCRIPT ERROR|Parse Error|ERROR:|FAIL" "$f" | grep -v 'Parameter "m" is null' | head -50)
           done
           exit $status
 
@@ -54,7 +55,7 @@ jobs:
     runs-on: ubuntu-22.04
     container: barichello/godot-ci:4.3
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 익스포트 템플릿 위치 맞추기
         run: |
