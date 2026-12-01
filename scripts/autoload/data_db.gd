@@ -11,6 +11,8 @@ var recipes: Dictionary = {}
 var customers: Dictionary = {}
 var upgrades: Dictionary = {}
 var dive: Dictionary = {}       # data/dive.json 원본 (잠수 밸런스)
+var restaurant: Dictionary = {} # data/restaurant.json 원본 (영업 밸런스)
+var cooking: Dictionary = {}    # data/cooking.json 원본 (조리 미니게임)
 
 ## load_all() 이후 데이터 참조 오류 목록. 비어 있으면 정상.
 var errors: PackedStringArray = []
@@ -32,6 +34,10 @@ func load_all(dir: String = DATA_DIR) -> bool:
 	upgrades = _index(_read_json(dir + "upgrades.json"), "upgrades")
 	var dive_raw: Variant = _read_json(dir + "dive.json")
 	dive = dive_raw if typeof(dive_raw) == TYPE_DICTIONARY else {}
+	var rest_raw: Variant = _read_json(dir + "restaurant.json")
+	restaurant = rest_raw if typeof(rest_raw) == TYPE_DICTIONARY else {}
+	var cook_raw: Variant = _read_json(dir + "cooking.json")
+	cooking = cook_raw if typeof(cook_raw) == TYPE_DICTIONARY else {}
 	_validate()
 	return errors.is_empty()
 
@@ -116,3 +122,18 @@ func _validate() -> void:
 	for id in dive.get("zones", {}):
 		if not zones.has(id):
 			errors.append("dive.json zones: 알 수 없는 구역 '%s'" % id)
+	for id in restaurant.get("customer_weights", {}):
+		if not customers.has(id):
+			errors.append("restaurant.json: 알 수 없는 손님 '%s'" % id)
+	for id in restaurant.get("test_stock", {}):
+		if not fish.has(id):
+			errors.append("restaurant.json test_stock: 알 수 없는 물고기 '%s'" % id)
+	for id in cooking.get("recipes", {}):
+		if not recipes.has(id):
+			errors.append("cooking.json: 알 수 없는 레시피 '%s'" % id)
+			continue
+		var types: Array = []
+		for st in cooking["recipes"][id]:
+			types.append(st.get("type", ""))
+		if types.size() != recipes[id].get("steps", []).size():
+			errors.append("cooking.json %s: 단계 수가 recipes.json과 다름" % id)

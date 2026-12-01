@@ -1,0 +1,19 @@
+{
+  "_comment": "조리 미니게임 수치 (M2). recipes의 단계는 recipes.json steps 순서를 따른다. grill.sides = 면마다 중불 기준 목표 초. fry는 M2에서 굽기 게이지를 한 면만 쓰는 방식으로 대체, plate는 M4 전까지 자동 Good.",
+  "prep": { "time_limit_sec": 6, "perfect_px": 7, "good_px": 18, "min_coverage": 0.8 },
+  "grill": { "green_start": 0.6, "green_end": 0.8, "yellow_end": 0.9, "perfect_ratio": 0.5, "heat_mults": [0.6, 1.0, 1.6], "default_heat": 1 },
+  "recipes": {
+    "rcp_001": [
+      { "type": "prep",  "label": "손질 — 배를 갈라 내장 제거" },
+      { "type": "grill", "label": "굽기 — 껍질 먼저 굽고 뒤집기", "sides": [6, 4] }
+    ],
+    "rcp_002": [
+      { "type": "prep",  "label": "손질 — 머리·뼈 제거, 반 가르기" },
+      { "type": "grill", "label": "튀기기 — 알맞게 익었을 때 건지기", "sides": [5] }
+    ],
+    "rcp_003": [
+      { "type": "grill", "label": "소금구이 — 주황색이 되면 뒤집기", "sides": [3, 3] },
+      { "type": "plate", "label": "플레이팅" }
+    ]
+  }
+}
