@@ -9,6 +9,8 @@ const W := 600.0
 const H := 220.0
 
 var cfg: Dictionary = {}
+var cuts := 1
+var _results: Array = []
 var a := Vector2.ZERO
 var b := Vector2.ZERO
 var points := PackedVector2Array()
@@ -18,16 +20,15 @@ var _time_left := 6.0
 var _timer_label: Label
 
 
-func setup(prep_cfg: Dictionary) -> void:
+func setup(prep_cfg: Dictionary, cut_count: int = 1) -> void:
 	cfg = prep_cfg
+	cuts = maxi(1, cut_count)
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(W, H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_time_left = float(cfg.get("time_limit_sec", 6.0))
-	a = Vector2(120, 110 + randf_range(-35, 35))
-	b = Vector2(480, 110 + randf_range(-35, 35))
+	_new_line()
 	_timer_label = Label.new()
 	_timer_label.position = Vector2(W - 150, 4)
 	_timer_label.size = Vector2(140, 24)
@@ -36,11 +37,18 @@ func _ready() -> void:
 	add_child(_timer_label)
 
 
+func _new_line() -> void:
+	_time_left = float(cfg.get("time_limit_sec", 6.0))
+	a = Vector2(120, 110 + randf_range(-35, 35))
+	b = Vector2(480, 110 + randf_range(-35, 35))
+	points = PackedVector2Array()
+
+
 func _process(delta: float) -> void:
 	if _done:
 		return
 	_time_left -= delta
-	_timer_label.text = "%.1f초" % maxf(_time_left, 0.0)
+	_timer_label.text = "칼선 %d/%d · %.1f초" % [_results.size() + 1, cuts, maxf(_time_left, 0.0)]
 	if _time_left <= 0.0:
 		_finish("bad")
 
@@ -86,5 +94,10 @@ func _draw() -> void:
 func _finish(judgment: String) -> void:
 	if _done:
 		return
+	_results.append(judgment)
+	if _results.size() < cuts:
+		_new_line()
+		queue_redraw()
+		return
 	_done = true
-	finished.emit(judgment)
+	finished.emit(judgment if cuts == 1 else _results)

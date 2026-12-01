@@ -11,8 +11,9 @@ var ai: Dictionary = {}          # dive.json fish_ai 항목
 var startle_cfg: Dictionary = {} # dive.json startle
 var school                       # ocean.gd 의 School (center, target, speed)
 var offset := Vector3.ZERO       # 무리 중심에서의 내 자리
-var bounds_half := 30.0
-var floor_y := -15.0
+var bounds_min := Vector3(-30, -15, -30)   # 이 물고기가 사는 구역 상자
+var bounds_max := Vector3(30, -0.6, 30)
+var rarity := "common"
 
 var startle := 0.0               # 놀람 게이지 0~1
 var held := false                # 뜰채 미니게임 중이면 멈춤
@@ -24,14 +25,16 @@ var _t := 0.0
 var _tail: MeshInstance3D
 
 
-func setup(id: String, ai_cfg: Dictionary, startle_conf: Dictionary, school_ref, off: Vector3, half: float, floor_level: float) -> void:
+func setup(id: String, ai_cfg: Dictionary, startle_conf: Dictionary, school_ref, off: Vector3,
+		bmin: Vector3, bmax: Vector3, fish_rarity: String) -> void:
 	fish_id = id
 	ai = ai_cfg
 	startle_cfg = startle_conf
 	school = school_ref
 	offset = off
-	bounds_half = half
-	floor_y = floor_level
+	bounds_min = bmin
+	bounds_max = bmax
+	rarity = fish_rarity
 
 
 func _ready() -> void:
@@ -44,8 +47,34 @@ func _ready() -> void:
 	body_mesh.size = size
 	var body := MeshInstance3D.new()
 	body.mesh = body_mesh
-	body.material_override = _mat(color)
+	var body_mat := _mat(color)
+	# 희귀도는 미세한 발광으로 표시
+	if rarity == "rare" or rarity == "legendary":
+		body_mat.emission_enabled = true
+		body_mat.emission = color
+		body_mat.emission_energy_multiplier = 0.6 if rarity == "rare" else 1.5
+	body.material_override = body_mat
 	add_child(body)
+	# 아귀: 머리 앞 발광 미끼
+	if ai.get("lure", false):
+		var lure_mesh := SphereMesh.new()
+		lure_mesh.radius = 0.07
+		lure_mesh.height = 0.14
+		var lure := MeshInstance3D.new()
+		lure.mesh = lure_mesh
+		var lure_mat := _mat(Color("b8f2e6"))
+		lure_mat.emission_enabled = true
+		lure_mat.emission = Color("b8f2e6")
+		lure_mat.emission_energy_multiplier = 3.0
+		lure.material_override = lure_mat
+		lure.position = Vector3(0, size.y * 0.7, -size.z * 0.75)
+		add_child(lure)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color("b8f2e6")
+		glow.light_energy = 1.2
+		glow.omni_range = 4.0
+		glow.position = lure.position
+		add_child(glow)
 
 	var tail_mesh := BoxMesh.new()
 	tail_mesh.size = Vector3(size.x * 0.4, size.y * 0.9, size.z * 0.35)
@@ -105,9 +134,9 @@ func update(delta: float, player_pos: Vector3, speed_ratio: float) -> void:
 
 	_vel = _vel.lerp(desired, minf(1.0, 3.0 * delta))
 	var p := global_position + _vel * delta
-	p.x = clampf(p.x, -bounds_half, bounds_half)
-	p.z = clampf(p.z, -bounds_half, bounds_half)
-	p.y = clampf(p.y, floor_y + 0.25, -0.6)
+	p.x = clampf(p.x, bounds_min.x, bounds_max.x)
+	p.y = clampf(p.y, bounds_min.y, bounds_max.y)
+	p.z = clampf(p.z, bounds_min.z, bounds_max.z)
 	global_position = p
 
 	# 진행 방향 바라보기 (-Z가 머리)

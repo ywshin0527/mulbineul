@@ -1,9 +1,14 @@
 extends Control
 ## 정산 (24:00 이후): 오늘의 기록 요약, 평판 반영, 신선도 하락·상한 재료 폐기,
 ## 빚 상환, 레시피 해금. 적용 후 다음 날로 넘기고 자동 저장한다.
+## 오른쪽은 업그레이드 상점: 사면 바로 반영되고 다시 저장한다.
 
 const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
 const EconomyRules = preload("res://scripts/core/economy_rules.gd")
+const CATEGORY_NAMES := { "dive": "잠수 장비", "kitchen": "주방", "restaurant": "식당" }
+
+var _shop_list: VBoxContainer
+var _money_label: Label
 
 
 func _ready() -> void:
@@ -21,8 +26,8 @@ func _ready() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.offset_left = -340
-	panel.offset_right = 340
+	panel.offset_left = -600
+	panel.offset_right = 600
 	panel.offset_top = -310
 	panel.offset_bottom = 310
 	add_child(panel)
@@ -35,9 +40,26 @@ func _ready() -> void:
 	margin.add_child(vb)
 
 	vb.add_child(_label("Day %d 정산" % (GameState.day - 1), 28))
-	var body := _label("\n".join(lines), 17)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vb.add_child(body)
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 24)
+	vb.add_child(cols)
+	var body := _label("\n".join(lines), 16)
+	body.custom_minimum_size = Vector2(520, 0)
+	cols.add_child(body)
+	var shop_box := VBoxContainer.new()
+	shop_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(shop_box)
+	_money_label = _label("", 20)
+	shop_box.add_child(_money_label)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	shop_box.add_child(scroll)
+	_shop_list = VBoxContainer.new()
+	_shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_shop_list)
+	_refresh_shop()
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -89,10 +111,16 @@ func _apply_settlement() -> PackedStringArray:
 	var before := GameState.reputation
 	var after := EconomyRules.reputation_after_day(before, avg, not sat.is_empty(), float(eco.get("reputation_rate", 0.3)))
 	GameState.set_reputation(after)
+	var fires := int(t.get("fires", 0))
+	if fires > 0:
+		after = EconomyRules.fire_penalty(after, fires, float(eco.get("fire_reputation_penalty", 0.1)))
+		GameState.set_reputation(after)
 	if sat.is_empty():
 		lines.append("평판  %.2f성 (손님이 없어 변화 없음)" % after)
 	else:
 		lines.append("평판  %.2f → %.2f성  (오늘 평균 만족도 %.1f)" % [before, after, avg])
+	if fires > 0:
+		lines.append("   → 오늘 불이 나서 평판 -%.1f" % float(eco.get("fire_reputation_penalty", 0.1)))
 
 	# 신선도 하락
 	var fridge := int(GameState.upgrade_levels.get("fridge", 0))
@@ -121,6 +149,82 @@ func _apply_settlement() -> PackedStringArray:
 		else:
 			lines.append("저장에 실패했어요!")
 	return lines
+
+
+# --- 업그레이드 상점 ---------------------------------------------------------
+
+func _refresh_shop() -> void:
+	_money_label.text = "업그레이드 상점 · 소지금 %dG" % GameState.money
+	for c in _shop_list.get_children():
+		_shop_list.remove_child(c)
+		c.queue_free()
+	for cat in CATEGORY_NAMES:
+		var header := _label(CATEGORY_NAMES[cat], 17)
+		header.modulate = Color("f2c14e")
+		_shop_list.add_child(header)
+		for id in DataDB.upgrades:
+			var up: Dictionary = DataDB.upgrades[id]
+			if up.get("category", "") != cat:
+				continue
+			var st := EconomyRules.upgrade_status(up, GameState.upgrade_levels, GameState.money)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			var lv := ""
+			if int(st["max"]) > 1:
+				lv = " Lv.%d/%d" % [int(st["level"]), int(st["max"])]
+			var name_label := _label("%s%s — %s" % [up["name"], lv, _effect_text(up)], 15)
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_label)
+			var btn := Button.new()
+			btn.custom_minimum_size = Vector2(130, 0)
+			if st["reason"] == "최대":
+				btn.text = "보유" if int(st["max"]) == 1 else "최대"
+				btn.disabled = true
+			else:
+				btn.text = "%dG" % int(st["cost"]) if st["can"] else "%dG (%s)" % [int(st["cost"]), st["reason"]]
+				btn.disabled = not st["can"]
+				btn.pressed.connect(_buy.bind(String(id)))
+			row.add_child(btn)
+			_shop_list.add_child(row)
+
+
+func _buy(id: String) -> void:
+	var up: Dictionary = DataDB.upgrades[id]
+	var st := EconomyRules.upgrade_status(up, GameState.upgrade_levels, GameState.money)
+	if not st["can"]:
+		return
+	GameState.add_money(-int(st["cost"]))
+	GameState.upgrade_levels[id] = int(st["level"]) + 1
+	if DayCycle.active:
+		GameState.save_game()
+	call_deferred("_refresh_shop")
+
+
+func _effect_text(up: Dictionary) -> String:
+	var e: Dictionary = up.get("effect", {})
+	if e.has("unlock_zone"):
+		return "%s 해금" % DataDB.zones.get(e["unlock_zone"], {}).get("name", "")
+	if e.has("unlock_tool"):
+		return "%s 사용" % DataDB.dive["tools"].get(e["unlock_tool"], {}).get("name", "")
+	if e.has("max_oxygen_pct_per_level"):
+		return "최대 산소 +%d%%" % int(e["max_oxygen_pct_per_level"])
+	if e.has("slots_per_level"):
+		return "가방 +%d칸" % int(e["slots_per_level"])
+	if e.has("vision"):
+		return "어두운 곳 시야 (암초 절벽 해금 조건)"
+	if e.has("judge_window_pct_per_level"):
+		return "손질·썰기 판정 +%d%%" % int(e["judge_window_pct_per_level"])
+	if e.has("green_zone_pct_per_level"):
+		return "굽기 초록 구간 +%d%%" % int(e["green_zone_pct_per_level"])
+	if e.has("freshness_decay_reduce_per_level"):
+		return "신선도 하락 -%d%%p/일" % int(e["freshness_decay_reduce_per_level"])
+	if e.has("warn_before_yellow_sec"):
+		return "굽기가 노랑 되기 1초 전 알림"
+	if e.has("tables_per_level"):
+		return "테이블 +%d" % int(e["tables_per_level"])
+	if e.has("patience_pct_per_level"):
+		return "손님 인내심 +%d%%" % int(e["patience_pct_per_level"])
+	return "심해 협곡 해금 조건"
 
 
 func _label(text: String, font_size: int) -> Label:

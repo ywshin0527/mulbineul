@@ -20,6 +20,10 @@ var icebox: Array = []
 var upgrade_levels: Dictionary = {}  # upgrade id -> level
 var dex: Dictionary = {}             # fish id -> 처음 잡은 날짜
 var unlocked_recipes: Array = START_RECIPES.duplicate()
+## 설치한 덫: [{ "pos": [x, y, z], "zone": id, "day": 설치한 날, "catch": 물고기 id 또는 "" , "resolved": bool }]
+var traps: Array = []
+## 길고양이에게 탄 생선을 준 횟수 (일정 횟수면 단골이 되어 희귀 물고기 위치를 알려줌)
+var cat_fed: int = 0
 
 ## 오늘 하루 기록 (저장하지 않음)
 var today: Dictionary = {}
@@ -40,6 +44,8 @@ func reset() -> void:
 	upgrade_levels = {}
 	dex = {}
 	unlocked_recipes = START_RECIPES.duplicate()
+	traps = []
+	cat_fed = 0
 	begin_day()
 
 
@@ -48,6 +54,7 @@ func begin_day() -> void:
 	today = {
 		"caught": [], "served": 0, "angry": 0, "burnt": 0,
 		"sales": 0, "tips": 0, "sat": [], "sat_w": [],
+		"fires": 0, "side_dishes": 0, "cat_fed": 0,
 	}
 	today_menu = []
 
@@ -88,6 +95,7 @@ func to_dict() -> Dictionary:
 		"day": day, "money": money, "reputation": reputation, "arrears": arrears,
 		"icebox": icebox, "upgrade_levels": upgrade_levels,
 		"dex": dex, "unlocked_recipes": unlocked_recipes,
+		"traps": traps, "cat_fed": cat_fed,
 	}
 
 
@@ -103,6 +111,8 @@ func from_dict(d: Dictionary) -> void:
 		upgrade_levels[k] = int(levels[k])
 	dex = d.get("dex", {})
 	unlocked_recipes = d.get("unlocked_recipes", START_RECIPES.duplicate())
+	traps = d.get("traps", [])
+	cat_fed = int(d.get("cat_fed", 0))
 	begin_day()
 
 

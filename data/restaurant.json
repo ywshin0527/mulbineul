@@ -10,8 +10,32 @@
   "last_call_progress": 0.9,
   "eat_sec": 5,
   "walk_speed": 2.2,
-  "customer_weights": { "villager": 5, "fisher": 3, "tourist": 2, "critic": 0.4 },
-  "customer_colors": { "villager": "#7fb069", "fisher": "#3d5a80", "tourist": "#ee6c4d", "critic": "#2b2d42", "regular": "#9c89b8" },
-  "tip": { "ratio": 0.2, "min_stars": 4, "min_patience_ratio": 0.5 },
-  "test_stock": { "fish_001": 5, "fish_002": 5, "fish_003": 8 }
+  "customer_weights": {
+    "villager": 5,
+    "fisher": 3,
+    "tourist": 2,
+    "critic": 0.4
+  },
+  "customer_colors": {
+    "villager": "#7fb069",
+    "fisher": "#3d5a80",
+    "tourist": "#ee6c4d",
+    "critic": "#2b2d42",
+    "regular": "#9c89b8"
+  },
+  "tip": {
+    "ratio": 0.2,
+    "min_stars": 4,
+    "min_patience_ratio": 0.5
+  },
+  "test_stock": {
+    "fish_001": 5,
+    "fish_002": 5,
+    "fish_003": 10,
+    "fish_004": 4,
+    "fish_005": 3,
+    "fish_006": 3,
+    "fish_009": 2,
+    "fish_011": 2
+  }
 }

@@ -1,11 +1,16 @@
 {
-  "_comment": "하루 사이클·정산 수치 (M3). 전부 임시값. special_min_rarity는 기획서상 희귀(rare)지만, M3에서 잡을 수 있는 물고기가 전부 일반이라 프로토타입 동안 common으로 둔다.",
+  "_comment": "하루 사이클·정산 수치. 전부 임시값.",
   "start_money": 100,
   "daily_payment_base": 80,
   "daily_payment_growth": 10,
   "reputation_rate": 0.3,
   "max_menu": 4,
   "max_specials": 1,
-  "special_min_rarity": "common",
-  "save_path": "user://save.json"
+  "special_min_rarity": "rare",
+  "save_path": "user://save.json",
+  "fire_reputation_penalty": 0.1,
+  "side_dishes_per_day": 3,
+  "side_dish_patience": 0.3,
+  "swap_patience": 0.5,
+  "swap_satisfaction_penalty": 0.5
 }

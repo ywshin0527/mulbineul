@@ -20,9 +20,29 @@ func _run() -> void:
 	_unmount(main)
 
 	# 아침 잠수: 물고기를 잡아 보트에 보관한 것처럼
+	GameState.upgrade_levels = { "harpoon_gun": 1, "trap": 1, "lantern": 1, "suit_lv2": 1 }
 	var ocean = await _mount("res://scenes/ocean/ocean.tscn", 1.0)
 	if ocean:
 		check(ocean.fishes.size() > 0, "물고기가 생성됨")
+		var species := {}
+		for f in ocean.fishes:
+			species[f.fish_id] = true
+		check(species.size() >= 8, "여러 구역의 물고기 %d종 생성" % species.size())
+		check(ocean.pickups.size() > 0 and ocean.jellies.size() > 0 and ocean.predators.size() > 0, "전복·해파리·포식자 생성")
+		check(is_equal_approx(ocean.allowed_depth, 40.0), "잠수복 Lv2 -> 40m 제한")
+		ocean._select_tool("harpoon")
+		check(ocean.tool == "harpoon", "작살총 선택")
+		var ammo_before: int = ocean.ammo
+		ocean._fire_harpoon()
+		check(ocean.ammo == ammo_before - 1, "작살 발사")
+		ocean._select_tool("hand")
+		ocean._pick_up()
+		ocean._select_tool("trap")
+		ocean.diver.teleport(Vector3(0, -14.0, 10))
+		ocean._use_trap()
+		check(GameState.traps.size() == 1, "덫 설치")
+		ocean.diver.teleport(Vector3(0, -0.5, 22))
+		await _wait(0.3)
 		ocean.bag.append({ "fish": "fish_001", "size": 1 })
 		ocean.bag.append({ "fish": "fish_001", "size": 1 })
 		ocean.bag.append({ "fish": "fish_003", "size": 1 })
@@ -63,6 +83,88 @@ func _run() -> void:
 		await _wait(0.2)
 		_unmount(rest)
 
+	# 탄 요리 대처 + 화재 + 서비스 반찬 (새 식당)
+	GameState.icebox = []
+	for fid in ["fish_001", "fish_001", "fish_001", "fish_003", "fish_003"]:
+		GameState.add_fish(fid)
+	GameState.today_menu = [{ "recipe": "rcp_001", "special": false }, { "recipe": "rcp_003", "special": false }]
+	var rest2 = await _mount("res://scenes/restaurant/restaurant.tscn", 0.3)
+	if rest2:
+		rest2._try_spawn()
+		await _wait(6.0)
+		if rest2.tickets.size() >= 1:
+			var t2 = rest2.tickets[0]
+			var id2 := int(t2["id"])
+			rest2._on_side_dish(id2)
+			check(int(rest2.stats["side_dishes"]) == 1, "서비스 반찬")
+			rest2._on_cook(id2)
+			await _wait(0.2)
+			rest2.hud.cook_overlay.abort()
+			rest2._on_cook_done({ "burnt": true, "rescue": true, "fire": false, "judgments": [] })
+			await _wait(0.2)
+			check(rest2.hud.cook_overlay.is_active(), "탄 요리 대처 메뉴 열림")
+			var cat_before: int = GameState.cat_fed
+			rest2.hud.cook_overlay._on_choice("cat")
+			await _wait(0.2)
+			check(GameState.cat_fed == cat_before + 1, "길고양이에게 주기")
+			check(rest2.cooking_ticket == null and t2["state"] == "waiting", "주문이 다시 대기 상태")
+			rest2._on_fire()
+			check(rest2._cook_block(t2) != "", "불난 뒤 화구 잠김")
+		else:
+			check(false, "두 번째 식당 손님 주문")
+		rest2._end_service()
+		await _wait(0.2)
+		_unmount(rest2)
+
+	# 새 미니게임 단독
+	var cook: Dictionary = DataDB.cooking
+	var results := []
+	var fry = preload("res://scenes/restaurant/fry_game.gd").new()
+	fry.setup({ "sec": 0.3 }, cook["fry"])
+	fry.finished.connect(func(r): results.append(["fry", r]))
+	add_child(fry)
+	var slice = preload("res://scenes/restaurant/slice_game.gd").new()
+	slice.setup({ "mode": "gauge", "count": 2 }, cook["slice"], 1.0, cook["summary"])
+	slice.finished.connect(func(r): results.append(["slice", r]))
+	add_child(slice)
+	var rhythm = preload("res://scenes/restaurant/slice_game.gd").new()
+	rhythm.setup({ "mode": "rhythm", "count": 2 }, cook["slice"], 1.0, cook["summary"])
+	rhythm.finished.connect(func(r): results.append(["rhythm", r]))
+	add_child(rhythm)
+	var order = preload("res://scenes/restaurant/boil_game.gd").new()
+	order.setup(cook["recipes"]["rcp_005"][1], cook["boil"])
+	order.finished.connect(func(r): results.append(["order", r]))
+	add_child(order)
+	var reduce = preload("res://scenes/restaurant/boil_game.gd").new()
+	reduce.setup(cook["recipes"]["rcp_008"][1], cook["boil"])
+	reduce.finished.connect(func(r): results.append(["reduce", r]))
+	add_child(reduce)
+	var plate = preload("res://scenes/restaurant/plate_game.gd").new()
+	plate.setup({ "items": 2 }, cook["plate"])
+	plate.finished.connect(func(r): results.append(["plate", r]))
+	add_child(plate)
+	fry.temp = 0.55              # 초록 구간에서 시작
+	await _wait(0.3)
+	slice._press()
+	slice._press()
+	for ing in cook["recipes"]["rcp_005"][1]["order"]:
+		order._on_ingredient(ing, Button.new())
+	reduce._turn_off()
+	plate.placed = [plate.targets[0], plate.targets[1]]
+	plate._finish()
+	await _wait(3.0)
+	var kinds := {}
+	for r in results:
+		kinds[r[0]] = r[1]
+	check(kinds.get("slice") in ["perfect", "good", "bad"], "썰기(게이지) 판정")
+	check(kinds.get("rhythm") is String, "썰기(박자) 놓치면 끝남")
+	check(kinds.get("order") == "perfect", "끓이기 순서 정확 -> Perfect")
+	check(kinds.get("reduce") == "bad", "바로 불 끄면 Bad")
+	check(kinds.get("plate") == "perfect", "정확히 놓으면 Perfect")
+	check(kinds.has("fry"), "튀기기 끝남")
+	for g in [fry, slice, rhythm, order, reduce, plate]:
+		g.queue_free()
+
 	# 조리 미니게임 단독
 	var grill = preload("res://scenes/restaurant/grill_game.gd").new()
 	grill.setup({ "sides": [1.0, 1.0] }, DataDB.cooking["grill"], 0, 10.0)
@@ -84,9 +186,13 @@ func _run() -> void:
 
 	# 정산 → 다음 날 + 저장
 	var day_before: int = GameState.day
+	GameState.money = 5000
 	var settle = await _mount("res://scenes/ui/settlement.tscn", 0.3)
 	if settle:
 		check(GameState.day == day_before + 1, "다음 날로 넘어감")
+		settle._buy("bag")
+		check(int(GameState.upgrade_levels.get("bag", 0)) == 1, "상점에서 가방 구매")
+		await _wait(0.2)
 		_unmount(settle)
 	check(GameState.has_save(), "저장 파일 생성")
 	var money: int = GameState.money

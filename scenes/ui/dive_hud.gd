@@ -23,6 +23,7 @@ var _status: Label
 var _bag_box: HBoxContainer
 var _bag_label: Label
 var _prompt: Label
+var _tool: Label
 var _msg: Label
 var _msg_t := 0.0
 var _vig_mat: ShaderMaterial
@@ -108,8 +109,14 @@ func setup(bag_cap: int) -> void:
 	_place(_bag_label, 0.5, 1, 0.5, 1, -200, -36, 200, -12)
 	_root.add_child(_bag_label)
 
+	# 도구 (하단 중앙, 가방 위)
+	_tool = _label("", 17)
+	_tool.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_tool, 0.5, 1, 0.5, 1, -400, -165, 400, -135)
+	_root.add_child(_tool)
+
 	# 조작 안내 (좌하단)
-	var help := _label("WASD 이동 · Space/Ctrl 상승/하강 · Shift 대시\nE/클릭 뜰채 · Q 놓아주기 · Esc 마우스 풀기", 14)
+	var help := _label("WASD 이동 · Space/Ctrl 상승/하강 · Shift 대시\n1~4/휠 도구 · E/클릭 사용 · Q 놓아주기 · Esc 마우스", 14)
 	help.modulate = Color(1, 1, 1, 0.75)
 	_place(help, 0, 1, 0, 1, 20, -60, 520, -12)
 	_root.add_child(help)
@@ -135,7 +142,11 @@ func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 
-func update_status(oxygen: float, oxygen_max: float, depth: float, clock: String, at_boat: bool) -> void:
+func set_tool(text: String) -> void:
+	_tool.text = text
+
+
+func update_status(oxygen: float, oxygen_max: float, depth: float, clock: String, at_boat: bool, zone_name: String = "") -> void:
 	_oxy_bar.max_value = oxygen_max
 	_oxy_bar.value = oxygen
 	var ratio := oxygen / oxygen_max if oxygen_max > 0.0 else 0.0
@@ -145,7 +156,7 @@ func update_status(oxygen: float, oxygen_max: float, depth: float, clock: String
 		_oxy_fill.bg_color = Color("f2c14e")
 	else:
 		_oxy_fill.bg_color = Color("e4572e")
-	var text := "%s\n수심 %.1f m" % [clock, depth]
+	var text := "%s\n%s · 수심 %.1f m" % [clock, zone_name, depth]
 	if at_boat:
 		text += "\n[보트]"
 	_status.text = text

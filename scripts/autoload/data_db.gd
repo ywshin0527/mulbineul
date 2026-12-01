@@ -116,15 +116,26 @@ func _validate() -> void:
 		for req in upgrades[id].get("requires", []):
 			if not upgrades.has(req):
 				errors.append("upgrade %s: 선행 '%s' 없음" % [id, req])
-	for key in ["oxygen", "movement", "net", "startle", "zones", "fish_ai"]:
+	for key in ["oxygen", "movement", "net", "startle", "world", "tools", "hazards", "fish_ai"]:
 		if not dive.has(key):
 			errors.append("dive.json: '%s' 없음" % key)
 	for id in dive.get("fish_ai", {}):
 		if not fish.has(id):
 			errors.append("dive.json fish_ai: 알 수 없는 물고기 '%s'" % id)
-	for id in dive.get("zones", {}):
-		if not zones.has(id):
-			errors.append("dive.json zones: 알 수 없는 구역 '%s'" % id)
+	for s in dive.get("world", {}).get("strips", []):
+		if not zones.has(s.get("zone", "")):
+			errors.append("dive.json world: 알 수 없는 구역 '%s'" % s.get("zone"))
+	for zid in dive.get("trap_yields", {}):
+		for fid in dive["trap_yields"][zid]:
+			if not fish.has(fid):
+				errors.append("dive.json trap_yields: 알 수 없는 물고기 '%s'" % fid)
+	for fid in dive.get("pickups", {}):
+		if not fish.has(fid):
+			errors.append("dive.json pickups: 알 수 없는 물고기 '%s'" % fid)
+	for t in dive.get("tools", {}).values():
+		var req := String(t.get("requires", ""))
+		if req != "" and not upgrades.has(req):
+			errors.append("dive.json tools: 알 수 없는 업그레이드 '%s'" % req)
 	for id in restaurant.get("customer_weights", {}):
 		if not customers.has(id):
 			errors.append("restaurant.json: 알 수 없는 손님 '%s'" % id)

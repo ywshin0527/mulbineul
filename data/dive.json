@@ -1,5 +1,5 @@
 {
-  "_comment": "잠수 파트 밸런스 수치 (M1). 전부 임시값 — 직접 플레이해보며 조정한다.",
+  "_comment": "잠수 파트 밸런스 수치. 전부 임시값 — 직접 플레이해보며 조정한다. 월드는 보트(z=+)에서 -z 방향으로 갈수록 깊어지는 띠 4개.",
   "morning_real_sec": 240,
   "clock_start_min": 360,
   "clock_end_min": 720,
@@ -7,17 +7,33 @@
   "oxygen": {
     "max": 100,
     "base_drain_per_sec": 1.2,
-    "depth_factor": 0.04,
+    "depth_factor": 0.025,
     "dash_mult": 2.0,
     "refill_per_sec": 50
   },
   "movement": {
     "swim_speed": 4.0,
     "dash_speed": 7.5,
-    "vertical_speed": 3.0,
+    "vertical_speed": 4.0,
     "accel": 3.0,
     "drag": 1.5,
     "mouse_sens": 0.003
+  },
+  "world": {
+    "half_width": 35,
+    "bottom": 140,
+    "strips": [
+      { "zone": "shallow_reef", "z_from": 30,  "z_to": -10,  "floor": 15 },
+      { "zone": "kelp_forest",  "z_from": -10, "z_to": -45,  "floor": 40 },
+      { "zone": "reef_cliff",   "z_from": -45, "z_to": -80,  "floor": 80 },
+      { "zone": "deep_canyon",  "z_from": -80, "z_to": -115, "floor": 110 }
+    ],
+    "colors": {
+      "shallow_reef": "#1b7f99",
+      "kelp_forest": "#14606f",
+      "reef_cliff": "#0d3550",
+      "deep_canyon": "#050d1c"
+    }
   },
   "net": {
     "range": 2.6,
@@ -27,6 +43,21 @@
     "perfect_ratio": 0.4,
     "timeout_sweeps": 4
   },
+  "tools": {
+    "net":     { "name": "뜰채",   "requires": "" },
+    "harpoon": { "name": "작살총", "requires": "harpoon_gun", "ammo": 6, "range": 14.0, "aim_tolerance": 0.9, "perfect_ratio": 0.35 },
+    "trap":    { "name": "덫",     "requires": "trap", "max_traps": 3, "catch_chance": 0.75, "floor_distance": 2.5, "collect_range": 2.5 },
+    "hand":    { "name": "맨손",   "requires": "", "range": 2.2 }
+  },
+  "trap_yields": {
+    "kelp_forest": ["fish_006"],
+    "reef_cliff": ["fish_008", "fish_010"]
+  },
+  "pickups": {
+    "fish_004": { "zone": "shallow_reef", "count": 6 }
+  },
+  "lantern": { "min_depth": 30, "range": 16.0, "energy": 2.2 },
+  "cat": { "feed_to_befriend": 5, "hint_chance": 0.6, "hint_min_rarity": "rare" },
   "startle": {
     "notice_radius": 6.0,
     "base_gain": 0.15,
@@ -35,12 +66,25 @@
     "flee_sec": 3.0,
     "after_flee": 0.7
   },
-  "zones": {
-    "shallow_reef": { "size": 70, "floor_depth": 15 }
+  "hazards": {
+    "jellyfish": { "zones": ["kelp_forest", "reef_cliff"], "count": 12, "radius": 0.9, "oxygen_loss": 10, "slow_sec": 3.0, "slow_mult": 0.5, "drift_speed": 0.4, "cooldown_sec": 2.0 },
+    "predators": [
+      { "id": "moray", "name": "곰치", "zone": "reef_cliff",  "count": 3, "territory": 6.0, "trigger_sec": 2.5, "speed": 5.5, "cooldown_sec": 6.0, "color": "#6b5b2a", "scale": [0.25, 0.3, 1.6] },
+      { "id": "shark", "name": "상어", "zone": "deep_canyon", "count": 2, "territory": 9.0, "trigger_sec": 2.0, "speed": 6.5, "cooldown_sec": 6.0, "color": "#5d6d7e", "scale": [0.6, 0.8, 2.6] }
+    ],
+    "currents": [
+      { "zone": "reef_cliff", "count": 2, "size": [14, 24, 12], "push": [0.0, -1.2, -2.5] }
+    ]
   },
   "fish_ai": {
     "fish_001": { "schools": 3, "school_size": 5, "speed": 2.2, "flee_speed": 6.0, "sensitivity": 0.8, "depth": "mid",    "scatter_radius": 0, "color": "#4f7ea8", "scale": [0.18, 0.25, 0.7] },
     "fish_002": { "schools": 4, "school_size": 3, "speed": 2.0, "flee_speed": 6.5, "sensitivity": 1.3, "depth": "mid",    "scatter_radius": 6, "color": "#b8c4cc", "scale": [0.15, 0.22, 0.55] },
-    "fish_003": { "schools": 10, "school_size": 1, "speed": 0.8, "flee_speed": 3.0, "sensitivity": 0.6, "depth": "bottom", "scatter_radius": 0, "color": "#e88d6a", "scale": [0.12, 0.12, 0.3] }
+    "fish_003": { "schools": 10, "school_size": 1, "speed": 0.8, "flee_speed": 3.0, "sensitivity": 0.6, "depth": "bottom", "scatter_radius": 0, "color": "#e88d6a", "scale": [0.12, 0.12, 0.3] },
+    "fish_005": { "schools": 5, "school_size": 1, "speed": 3.0, "flee_speed": 7.5, "sensitivity": 1.4, "depth": "mid",    "scatter_radius": 0, "color": "#e5989b", "scale": [0.22, 0.35, 0.8] },
+    "fish_006": { "schools": 3, "school_size": 3, "speed": 1.6, "flee_speed": 6.0, "sensitivity": 1.0, "depth": "mid",    "scatter_radius": 0, "color": "#f2e9e4", "scale": [0.2, 0.2, 0.6] },
+    "fish_007": { "schools": 6, "school_size": 1, "speed": 0.6, "flee_speed": 4.0, "sensitivity": 0.7, "depth": "bottom", "scatter_radius": 0, "color": "#a68a64", "scale": [0.6, 0.08, 0.7] },
+    "fish_009": { "schools": 2, "school_size": 3, "speed": 5.0, "flee_speed": 9.0, "sensitivity": 0.9, "depth": "mid",    "scatter_radius": 0, "color": "#34495e", "scale": [0.35, 0.45, 1.4] },
+    "fish_011": { "schools": 4, "school_size": 1, "speed": 0.7, "flee_speed": 3.0, "sensitivity": 0.4, "depth": "bottom", "scatter_radius": 0, "color": "#4a3f35", "scale": [0.6, 0.45, 0.9], "lure": true },
+    "fish_012": { "schools": 1, "school_size": 1, "speed": 3.5, "flee_speed": 8.0, "sensitivity": 1.2, "depth": "mid",    "scatter_radius": 0, "color": "#f4c542", "scale": [0.25, 0.4, 0.7], "spawn_every_days": 7 }
   }
 }

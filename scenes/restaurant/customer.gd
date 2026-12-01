@@ -18,6 +18,8 @@ var cooked := false              # 이 손님 몫 요리가 이미 만들어졌�
 var served_stars := 0
 var served_quality := 0.0
 var served_patience_ratio := 0.0
+var price_mult := 1.0            # 살린 탄 요리 등 가격 보정
+var sat_penalty := 0.0           # 메뉴를 바꿔 권한 경우 만족도 감소
 
 var _color := Color.WHITE
 var _path: Array = []
@@ -102,7 +104,14 @@ func patience_ratio() -> float:
 	return clampf(patience / patience_max, 0.0, 1.0) if patience_max > 0.0 else 0.0
 
 
-func serve(stars: int, quality: float) -> void:
+## 인내심을 최대치 대비 비율만큼 회복 (서비스 반찬, 메뉴 바꿔 권하기)
+func add_patience(ratio: float) -> void:
+	patience = minf(patience_max, patience + patience_max * ratio)
+	_update_label()
+
+
+func serve(stars: int, quality: float, mult: float = 1.0) -> void:
+	price_mult = mult
 	served_stars = stars
 	served_quality = quality
 	served_patience_ratio = patience_ratio()

@@ -1,7 +1,8 @@
 extends Control
 ## 굽기 미니게임: 익힘 게이지가 오른다. 초록에서 뒤집기/꺼내기.
 ## 1/2/3 = 약불/중불/강불, Space(또는 버튼) = 뒤집기·꺼내기. 빨강에 닿으면 탄다.
-## 결과: 면마다 판정 배열, 또는 "burnt".
+## 결과: 면마다 판정 배열, 또는 { burnt, rescue, fire }.
+## 빨강에 들어간 뒤 3초 안에 꺼내면 살리기 가능, 5초 넘게 두면 불이 난다.
 
 signal finished(result)
 
@@ -23,12 +24,15 @@ var judgments: Array = []
 var green := Vector2(0.6, 0.8)
 var yellow_end := 0.9
 var _done := false
+var _red_t := 0.0
+var timer_warn := false          # 타이머 종: 노랑 진입 1초 전에 알림
 var _info: Label
 var _flip_btn: Button
 var _heat_btns: Array = []
 
 
-func setup(step: Dictionary, grill_cfg: Dictionary, stove_lvl: int, stove_pct_per_level: float) -> void:
+func setup(step: Dictionary, grill_cfg: Dictionary, stove_lvl: int, stove_pct_per_level: float, warn: bool = false) -> void:
+	timer_warn = warn
 	cfg = grill_cfg
 	sides = step.get("sides", [5])
 	stove_level = stove_lvl
@@ -72,9 +76,16 @@ func _process(delta: float) -> void:
 		return
 	var mults: Array = cfg.get("heat_mults", [0.6, 1.0, 1.6])
 	var center := (green.x + green.y) / 2.0
-	doneness += KitchenRules.grill_rate(float(sides[side]), center, float(mults[heat])) * delta
-	if KitchenRules.grill_zone(doneness, green.x, green.y, yellow_end) == "burnt":
-		_finish("burnt")
+	var rate := KitchenRules.grill_rate(float(sides[side]), center, float(mults[heat]))
+	doneness += rate * delta
+	var zone := KitchenRules.grill_zone(doneness, green.x, green.y, yellow_end)
+	if zone == "burnt":
+		_red_t += delta
+		_info.text = "탄다! 빨리 꺼내요 (%.1f초)" % _red_t
+		if _red_t >= float(cfg.get("fire_sec", 5.0)):
+			_finish({ "burnt": true, "rescue": false, "fire": true })
+	elif timer_warn and doneness < green.y and (green.y - doneness) / rate <= 1.0:
+		_info.text = "땡! 곧 노랑이에요"
 	queue_redraw()
 
 
@@ -104,6 +115,9 @@ func _set_heat(i: int) -> void:
 
 func _flip() -> void:
 	if _done:
+		return
+	if KitchenRules.grill_zone(doneness, green.x, green.y, yellow_end) == "burnt":
+		_finish({ "burnt": true, "rescue": _red_t <= float(cfg.get("rescue_sec", 3.0)), "fire": false })
 		return
 	judgments.append(KitchenRules.judge_grill_side(doneness, green.x, green.y, yellow_end,
 		float(cfg.get("perfect_ratio", 0.5))))

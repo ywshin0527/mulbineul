@@ -68,3 +68,34 @@ static func can_be_special(recipe: Dictionary, caught_today: Array, fish_db: Dic
 			if rarity_rank(String(fish_db.get(fid, {}).get("rarity", "common"))) >= rarity_rank(min_rarity):
 				return true
 	return false
+
+
+# --- M4: 업그레이드·화재 -----------------------------------------------------
+
+## 다음 단계 가격: 기본가 × (현재 레벨 + 1)
+static func upgrade_cost(up: Dictionary, level: int) -> int:
+	return int(up.get("cost", 0)) * (level + 1)
+
+
+## 상점 표시용 상태: { level, max, cost, can, reason }
+static func upgrade_status(up: Dictionary, levels: Dictionary, money: int) -> Dictionary:
+	var id := String(up.get("id", ""))
+	var level := int(levels.get(id, 0))
+	var max_level := int(up.get("max_level", 1))
+	var cost := upgrade_cost(up, level)
+	var reason := ""
+	if level >= max_level:
+		reason = "최대"
+	else:
+		for req in up.get("requires", []):
+			if int(levels.get(req, 0)) <= 0:
+				reason = "선행 필요"
+				break
+		if reason == "" and money < cost:
+			reason = "돈 부족"
+	return { "level": level, "max": max_level, "cost": cost, "can": reason == "", "reason": reason }
+
+
+## 불이 난 날은 평판 감소
+static func fire_penalty(rep: float, fires: int, penalty: float) -> float:
+	return clampf(rep - penalty, 1.0, 5.0) if fires > 0 else rep

@@ -11,7 +11,8 @@ const HudScript = preload("res://scenes/ui/restaurant_hud.gd")
 const DOOR := Vector3(6.5, 0, 4.2)
 const OUTSIDE := Vector3(9.5, 0, 4.2)
 const AISLE_X := 4.2
-const TABLES := [Vector3(-3.2, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(-3.2, 0, 2.6), Vector3(0.8, 0, 2.6)]
+const TABLES := [Vector3(-3.2, 0, -0.8), Vector3(0.8, 0, -0.8), Vector3(-3.2, 0, 2.6), Vector3(0.8, 0, 2.6),
+	Vector3(-5.7, 0, 0.9), Vector3(-5.7, 0, 3.6)]
 const SEAT_OFFSET := Vector3(0, 0, 0.95)
 
 var rcfg: Dictionary
@@ -31,10 +32,13 @@ var elapsed := 0.0
 var spawn_t := 0.0
 var service_over := false
 var _out_of_stock_warned := false
+var stove_lock := 0.0            # 불이 난 뒤 화구를 못 쓰는 남은 시간
+var _lock_refresh := 0.0
+var table_count := 4
 
 var stats := {
 	"served": 0, "angry": 0, "burnt": 0, "sales": 0, "tips": 0,
-	"sat": [], "sat_w": [],
+	"sat": [], "sat_w": [], "fires": 0, "side_dishes": 0, "cat_fed": 0,
 }
 
 
@@ -51,11 +55,11 @@ func _ready() -> void:
 				if item.get("special", false):
 					specials[item["recipe"]] = true
 	else:
-		# 단독 테스트: 해금된 레시피 전부
-		for rid in GameState.unlocked_recipes:
-			if cooking_recipes.has(rid):
-				menu.append(rid)
-	for i in TABLES.size():
+		# 단독 테스트: 조리 데이터가 있는 레시피 전부
+		for rid in cooking_recipes:
+			menu.append(rid)
+	table_count = mini(TABLES.size(), int(rcfg["base_tables"]) + int(GameState.upgrade_levels.get("table", 0)))
+	for i in table_count:
 		table_users.append(null)
 
 	var debug_stock := GameState.icebox.is_empty() and not DayCycle.active
@@ -73,7 +77,10 @@ func _ready() -> void:
 	hud.serve_requested.connect(_on_serve)
 	hud.restart_requested.connect(_on_results_primary)
 	hud.menu_requested.connect(func(): DayCycle.quit_to_menu())
+	hud.side_dish_requested.connect(_on_side_dish)
 	hud.cook_overlay.done.connect(_on_cook_done)
+	hud.cook_overlay.burnt_choice.connect(_on_burnt_choice)
+	hud.cook_overlay.fire_started.connect(_on_fire)
 	GameState.inventory_changed.connect(_refresh_stock)
 
 	spawn_t = float(rcfg["first_spawn_sec"])
@@ -100,6 +107,12 @@ func _process(delta: float) -> void:
 		if progress < float(rcfg["last_call_progress"]):
 			_try_spawn()
 
+	if stove_lock > 0.0:
+		stove_lock -= delta
+		_lock_refresh -= delta
+		if _lock_refresh <= 0.0 or stove_lock <= 0.0:
+			_lock_refresh = 1.0
+			_refresh_tickets()
 	hud.update_ticket_bars(tickets)
 	var clock := _clock_text(progress)
 	hud.update_top(clock, GameState.money, stats["sales"] + stats["tips"], stats["served"])
@@ -197,14 +210,14 @@ func _on_angry(c) -> void:
 
 func _on_finished_eating(c) -> void:
 	var recipe: Dictionary = DataDB.recipes[c.recipe_id]
-	var price := KitchenRules.payment(_menu_price(c.recipe_id), float(c.data.get("pay_mult", 1.0)))
+	var price := roundi(KitchenRules.payment(_menu_price(c.recipe_id), float(c.data.get("pay_mult", 1.0))) * c.price_mult)
 	var tip_cfg: Dictionary = rcfg["tip"]
 	var tip := KitchenRules.tip(price, c.served_stars, c.served_patience_ratio,
 		int(tip_cfg["min_stars"]), float(tip_cfg["min_patience_ratio"]), float(tip_cfg["ratio"]))
 	GameState.add_money(price + tip)
 	stats["sales"] += price
 	stats["tips"] += tip
-	stats["sat"].append(KitchenRules.satisfaction(c.served_quality, c.served_patience_ratio))
+	stats["sat"].append(maxf(0.0, KitchenRules.satisfaction(c.served_quality, c.served_patience_ratio) - c.sat_penalty))
 	stats["sat_w"].append(float(c.data.get("review_weight", 1)))
 	_free_table(c)
 	if tip > 0:
@@ -228,45 +241,70 @@ func _on_cook(ticket_id: int) -> void:
 	if cooking_ticket != null or service_over:
 		return
 	var t = _ticket_by_id(ticket_id)
-	if t == null or t["state"] != "waiting":
+	if t == null or t["state"] != "waiting" or _cook_block(t) != "":
 		return
+	if not _take_for(t):
+		hud.show_message("재료가 부족해요", 2.0)
+		return
+	cooking_ticket = t
+	_start_overlay(t)
+	_refresh_tickets()
+
+
+## 재료를 꺼내 주문에 연결한다
+func _take_for(t) -> bool:
 	var recipe: Dictionary = DataDB.recipes[t["recipe"]]
 	var res := KitchenRules.take_ingredients(recipe, GameState.icebox, DataDB.fish)
 	if not res["ok"]:
-		hud.show_message("재료가 부족해요", 2.0)
-		return
+		return false
 	GameState.icebox = res["icebox"]
 	GameState.inventory_changed.emit()
 	t["state"] = "cooking"
 	t["freshness"] = res["freshness"]
-	if t["customer"] != null:
+	if t["customer"] != null and is_instance_valid(t["customer"]):
 		t["customer"].cooked = true
-	cooking_ticket = t
-	var stove := int(GameState.upgrade_levels.get("stove", 0))
-	var stove_pct := float(DataDB.upgrades["stove"]["effect"]["green_zone_pct_per_level"])
-	hud.cook_overlay.start(recipe["name"], ccfg["recipes"][t["recipe"]], ccfg, stove, stove_pct)
-	_refresh_tickets()
+	return true
+
+
+func _start_overlay(t) -> void:
+	var levels: Dictionary = GameState.upgrade_levels
+	var slow: Dictionary = ccfg.get("slow_penalty", {}).get(t["recipe"], {})
+	var ctx := {
+		"stove_level": int(levels.get("stove", 0)),
+		"stove_pct": float(DataDB.upgrades["stove"]["effect"]["green_zone_pct_per_level"]),
+		"knife_mult": KitchenRules.knife_mult(int(levels.get("knife", 0)), float(DataDB.upgrades["knife"]["effect"]["judge_window_pct_per_level"])),
+		"timer_warn": int(levels.get("kitchen_timer", 0)) > 0,
+		"slow_step_sec": float(slow.get("step_sec", 0.0)),
+	}
+	hud.cook_overlay.start(DataDB.recipes[t["recipe"]]["name"], ccfg["recipes"][t["recipe"]], ccfg, ctx)
 
 
 func _on_cook_done(result: Dictionary) -> void:
 	var t = cooking_ticket
-	cooking_ticket = null
 	if t == null:
 		return
 	var c = t["customer"]
+	var alive: bool = c != null and is_instance_valid(c)
 	if result["burnt"]:
-		stats["burnt"] += 1
-		if c != null and is_instance_valid(c):
-			t["state"] = "waiting"
-			c.cooked = false
-			hud.show_message("앗, 탔어요! 재료를 버렸어요 — 재고가 있으면 다시 만들 수 있어요", 3.5)
-		else:
-			tickets.erase(t)
-		_refresh_tickets()
+		if not result.get("rescue_failed", false):
+			stats["burnt"] += 1
+		var others := _swap_candidates(t)
+		hud.cook_overlay.show_burnt_menu({
+			"rescue": result.get("rescue", false),
+			"remake": alive and KitchenRules.portions_available(DataDB.recipes[t["recipe"]], GameState.icebox, DataDB.fish) > 0,
+			"swap": alive and not others.is_empty(),
+		})
 		return
+	cooking_ticket = null
 	var stars := Scoring.judgments_to_stars(result["judgments"])
-	var quality := Scoring.final_quality(stars, float(t["freshness"]))
-	if c == null or not is_instance_valid(c):
+	var freshness := maxf(0.0, float(t["freshness"]) - _slow_freshness(t, int(result.get("slow_steps", 0))))
+	var price_mult := 1.0
+	if result.get("rescued", false):
+		var capped := Scoring.rescue_burnt(stars, 100)
+		stars = int(capped[0])
+		price_mult = float(capped[1]) / 100.0
+	var quality := Scoring.final_quality(stars, freshness)
+	if not alive:
 		tickets.erase(t)
 		hud.show_message("손님이 떠나서 요리가 남았어요…", 2.5)
 		_refresh_tickets()
@@ -274,8 +312,95 @@ func _on_cook_done(result: Dictionary) -> void:
 	t["state"] = "ready"
 	t["stars"] = stars
 	t["quality"] = quality
-	hud.show_message("%s 완성! %d성 — [서빙]을 눌러 주세요" % [t["recipe_name"], stars], 2.5)
+	t["price_mult"] = price_mult
+	var note := " (살린 요리: 가격 -30%)" if result.get("rescued", false) else ""
+	hud.show_message("%s 완성! %d성%s — [서빙]을 눌러 주세요" % [t["recipe_name"], stars, note], 2.5)
 	_refresh_tickets()
+
+
+func _slow_freshness(t, slow_steps: int) -> float:
+	var slow: Dictionary = ccfg.get("slow_penalty", {}).get(t["recipe"], {})
+	return float(slow.get("freshness", 0.0)) * slow_steps
+
+
+## 탄 요리 대처 선택
+func _on_burnt_choice(action: String) -> void:
+	var t = cooking_ticket
+	if t == null:
+		return
+	var c = t["customer"]
+	var alive: bool = c != null and is_instance_valid(c)
+	match action:
+		"rescue":
+			return     # 조리 창이 살리기 미니게임을 이어서 진행
+		"remake":
+			if alive and _take_for(t):
+				hud.show_message("다시 만들어요 — 재료 1개 더 썼어요", 2.0)
+				_start_overlay(t)
+				_refresh_tickets()
+				return
+			hud.show_message("재료가 없어서 다시 만들 수 없어요", 2.0)
+		"swap":
+			var others := _swap_candidates(t)
+			if alive and not others.is_empty():
+				var eco: Dictionary = DataDB.economy
+				var rid: String = others[rng.randi() % others.size()]
+				t["recipe"] = rid
+				t["recipe_name"] = DataDB.recipes[rid]["name"]
+				c.recipe_id = rid
+				c.sat_penalty += float(eco.get("swap_satisfaction_penalty", 0.5))
+				c.start_waiting(t["recipe_name"])
+				c.add_patience(float(eco.get("swap_patience", 0.5)))
+				hud.show_message("%s(으)로 바꿔 권했어요" % t["recipe_name"], 2.5)
+		"cat":
+			GameState.cat_fed += 1
+			stats["cat_fed"] += 1
+			var need := int(DataDB.dive["cat"]["feed_to_befriend"])
+			if GameState.cat_fed == need:
+				hud.show_message("길고양이가 단골이 됐어요! 가끔 아침에 희귀 물고기 위치를 알려줄 거예요", 4.0)
+			else:
+				hud.show_message("길고양이가 맛있게 먹었어요 (%d/%d)" % [mini(GameState.cat_fed, need), need], 2.5)
+		_:
+			hud.show_message("탄 요리를 버렸어요", 2.0)
+	cooking_ticket = null
+	if alive:
+		t["state"] = "waiting"
+		c.cooked = false
+	else:
+		tickets.erase(t)
+	_refresh_tickets()
+
+
+func _swap_candidates(t) -> Array:
+	var out: Array = []
+	for rid in menu:
+		if rid != t["recipe"] and KitchenRules.portions_available(DataDB.recipes[rid], GameState.icebox, DataDB.fish) - _pending_orders(rid) > 0:
+			out.append(rid)
+	return out
+
+
+func _on_fire() -> void:
+	stove_lock = float(ccfg["fire"]["lockout_sec"])
+	_lock_refresh = 0.0
+	stats["fires"] += 1
+	hud.show_message("불이 났어요! 화구는 %d초 동안 쓸 수 없어요" % int(stove_lock), 3.0)
+
+
+func _on_side_dish(ticket_id: int) -> void:
+	var t = _ticket_by_id(ticket_id)
+	if t == null or _side_left() <= 0:
+		return
+	var c = t["customer"]
+	if c == null or not is_instance_valid(c):
+		return
+	c.add_patience(float(DataDB.economy.get("side_dish_patience", 0.3)))
+	stats["side_dishes"] += 1
+	hud.show_message("서비스 반찬을 냈어요 — %s 손님이 조금 더 기다려 줘요" % c.data.get("name", ""), 2.0)
+	_refresh_tickets()
+
+
+func _side_left() -> int:
+	return int(DataDB.economy.get("side_dishes_per_day", 3)) - int(stats["side_dishes"])
 
 
 func _on_serve(ticket_id: int) -> void:
@@ -285,7 +410,7 @@ func _on_serve(ticket_id: int) -> void:
 	var c = t["customer"]
 	tickets.erase(t)
 	if c != null and is_instance_valid(c) and c.state == "waiting":
-		c.serve(int(t["stars"]), float(t["quality"]))
+		c.serve(int(t["stars"]), float(t["quality"]), float(t.get("price_mult", 1.0)))
 		stats["served"] += 1
 	_refresh_tickets()
 
@@ -304,13 +429,18 @@ func _ticket_for(c):
 	return null
 
 
-func _can_cook(t) -> bool:
-	return KitchenRules.portions_available(DataDB.recipes[t["recipe"]], GameState.icebox, DataDB.fish) > 0
+## 조리할 수 없는 이유 (빈 문자열이면 가능)
+func _cook_block(t) -> String:
+	if KitchenRules.portions_available(DataDB.recipes[t["recipe"]], GameState.icebox, DataDB.fish) <= 0:
+		return "재료 부족"
+	if stove_lock > 0.0 and KitchenRules.needs_fire(ccfg["recipes"][t["recipe"]]):
+		return "화구 정리 중 %d초" % ceili(stove_lock)
+	return ""
 
 
 func _refresh_tickets() -> void:
 	# 버튼의 pressed 처리 도중 그 버튼을 지우지 않도록 다음 프레임에 다시 그린다
-	hud.call_deferred("refresh_tickets", tickets, cooking_ticket != null, _can_cook)
+	hud.call_deferred("refresh_tickets", tickets, cooking_ticket != null, _cook_block, _side_left())
 
 
 func _refresh_stock() -> void:
@@ -344,7 +474,7 @@ func _end_service() -> void:
 	_refresh_tickets()
 
 	# 오늘 기록을 정산으로 넘긴다
-	for key in ["served", "angry", "burnt", "sales", "tips"]:
+	for key in ["served", "angry", "burnt", "sales", "tips", "fires", "side_dishes", "cat_fed"]:
 		GameState.today[key] = stats[key]
 	GameState.today["sat"] = stats["sat"]
 	GameState.today["sat_w"] = stats["sat_w"]
@@ -353,7 +483,7 @@ func _end_service() -> void:
 	var lines := PackedStringArray([
 		"서빙한 손님  %d명" % stats["served"],
 		"화나서 떠난 손님  %d명" % stats["angry"],
-		"탄 요리  %d개" % stats["burnt"],
+		"탄 요리  %d개 · 불 %d번 · 서비스 반찬 %d번" % [stats["burnt"], stats["fires"], stats["side_dishes"]],
 		"",
 		"매출  %dG   ·   팁  %dG" % [stats["sales"], stats["tips"]],
 		"합계  %dG   (소지금 %dG)" % [stats["sales"] + stats["tips"], GameState.money],
@@ -421,7 +551,8 @@ func _build_world() -> void:
 	_box(Vector3(-1.2, 0.5, -4.3), Vector3(1.2, 1.0, 1.0), Color("8fd3e8"))
 
 	# 테이블과 의자
-	for tpos in TABLES:
+	for i in table_count:
+		var tpos: Vector3 = TABLES[i]
 		_box(tpos + Vector3(0, 0.75, 0), Vector3(1.4, 0.08, 1.0), Color("c08a5b"))
 		_box(tpos + Vector3(0, 0.37, 0), Vector3(0.15, 0.74, 0.15), Color("7a5232"))
 		_box(tpos + SEAT_OFFSET + Vector3(0, 0.25, 0.15), Vector3(0.5, 0.5, 0.5), Color("7a5232"))

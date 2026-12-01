@@ -187,3 +187,65 @@ static func pick_weighted(weights: Dictionary, roll: float) -> String:
 		if roll < acc:
 			return last
 	return last
+
+
+# --- M4: 미니게임 판정 -------------------------------------------------------
+
+const JUDGE_POINTS := { "perfect": 5.0, "good": 3.0, "bad": 1.0 }
+
+
+## 여러 번의 판정을 하나로 요약 (썰기 8번 → 한 단계 판정)
+static func summarize(judgments: Array, perfect_min: float, good_min: float) -> String:
+	if judgments.is_empty():
+		return "bad"
+	var total := 0.0
+	for j in judgments:
+		total += float(JUDGE_POINTS.get(String(j), 1.0))
+	var avg := total / judgments.size()
+	if avg >= perfect_min:
+		return "perfect"
+	return "good" if avg >= good_min else "bad"
+
+
+## 오차(초·게이지 거리·px 등)가 작을수록 좋은 판정
+static func judge_error(err: float, perfect: float, good: float) -> String:
+	var e := absf(err)
+	if e <= perfect:
+		return "perfect"
+	return "good" if e <= good else "bad"
+
+
+## 튀김 기름 온도 구간: "cold" / "green" / "hot" / "red"
+static func fry_zone(temp: float, green_start: float, green_end: float, red_start: float) -> String:
+	if temp < green_start:
+		return "cold"
+	if temp <= green_end:
+		return "green"
+	return "hot" if temp < red_start else "red"
+
+
+## 비율(초록 유지 비율, 젓기 성공 비율)이 높을수록 좋은 판정
+static func judge_ratio(ratio: float, perfect_ratio: float, good_ratio: float) -> String:
+	if ratio >= perfect_ratio:
+		return "perfect"
+	return "good" if ratio >= good_ratio else "bad"
+
+
+## 재료 투입 순서 실수 횟수 → 판정
+static func judge_mistakes(mistakes: int) -> String:
+	if mistakes <= 0:
+		return "perfect"
+	return "good" if mistakes == 1 else "bad"
+
+
+## 불을 쓰는 단계가 있는 레시피인지 (화재 후 화구 잠금 대상)
+static func needs_fire(steps: Array) -> bool:
+	for st in steps:
+		if String(st.get("type", "")) in ["grill", "fry", "boil"]:
+			return true
+	return false
+
+
+## 칼 업그레이드: 판정 허용 범위 배율
+static func knife_mult(level: int, pct_per_level: float) -> float:
+	return 1.0 + level * pct_per_level / 100.0

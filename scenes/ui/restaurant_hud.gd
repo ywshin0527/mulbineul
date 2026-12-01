@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal cook_requested(ticket_id: int)
 signal serve_requested(ticket_id: int)
+signal side_dish_requested(ticket_id: int)
 signal restart_requested
 signal menu_requested
 
@@ -65,7 +66,7 @@ func setup() -> void:
 	scroll.add_child(_tickets_box)
 
 	# 조작 안내
-	var help := _label("주문표에서 [조리] → 미니게임 → [서빙]\n손질: 점선을 따라 드래그 · 굽기: 1/2/3 불 세기, Space 뒤집기", 14)
+	var help := _label("주문표 [조리] → 미니게임 → [서빙] · [반찬]은 하루 3번 인내심 회복\n손질: 점선 드래그 · 굽기: 1/2/3 불, Space 뒤집기 · 튀기기: Space 누르고 있기 · 썰기·젓기·불 끄기: Space", 14)
 	help.modulate = Color(1, 1, 1, 0.8)
 	_place(help, 0, 1, 0, 1, 16, -56, 620, -10)
 	_root.add_child(help)
@@ -99,8 +100,10 @@ func update_stock(stock_lines: PackedStringArray) -> void:
 	_stock.text = "\n".join(stock_lines)
 
 
-## tickets: restaurant.gd 의 주문표 배열. can_cook(ticket) 결과로 조리 버튼 활성화.
-func refresh_tickets(tickets: Array, cooking_busy: bool, can_cook: Callable) -> void:
+## tickets: restaurant.gd 의 주문표 배열.
+## cook_block(ticket) -> String: 조리할 수 없는 이유 (빈 문자열이면 조리 가능)
+## side_left: 오늘 남은 서비스 반찬 수
+func refresh_tickets(tickets: Array, cooking_busy: bool, cook_block: Callable, side_left: int = 0) -> void:
 	for c in _tickets_box.get_children():
 		_tickets_box.remove_child(c)
 		c.queue_free()
@@ -130,9 +133,9 @@ func refresh_tickets(tickets: Array, cooking_busy: bool, can_cook: Callable) -> 
 		var id := int(t["id"])
 		match String(t["state"]):
 			"waiting":
-				var ok: bool = can_cook.call(t)
-				btn.text = "조리" if ok else "재료 부족"
-				btn.disabled = cooking_busy or not ok
+				var reason: String = cook_block.call(t)
+				btn.text = "조리" if reason == "" else reason
+				btn.disabled = cooking_busy or reason != ""
 				btn.pressed.connect(func(): cook_requested.emit(id))
 			"cooking":
 				btn.text = "조리 중…"
@@ -140,7 +143,18 @@ func refresh_tickets(tickets: Array, cooking_busy: bool, can_cook: Callable) -> 
 			"ready":
 				btn.text = "서빙"
 				btn.pressed.connect(func(): serve_requested.emit(id))
-		vb.add_child(btn)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(btn)
+		if t["state"] in ["waiting", "cooking"] and side_left > 0:
+			var side := Button.new()
+			side.focus_mode = Control.FOCUS_NONE
+			side.text = "반찬 (%d)" % side_left
+			side.tooltip_text = "서비스 반찬: 인내심 회복"
+			side.pressed.connect(func(): side_dish_requested.emit(id))
+			row.add_child(side)
+		vb.add_child(row)
 		_tickets_box.add_child(card)
 
 

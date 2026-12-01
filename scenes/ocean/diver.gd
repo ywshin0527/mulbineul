@@ -7,6 +7,11 @@ const SURFACE_Y := -0.3   # 수면 바로 아래까지만 올라갈 수 있다
 var cfg: Dictionary = {}
 var frozen := false        # 뜰채 미니게임·결과 화면 중 이동 정지
 var camera: Camera3D
+var external_push := Vector3.ZERO   # 해류 (ocean.gd가 매 프레임 설정)
+var lantern: OmniLight3D
+
+var _slow_t := 0.0
+var _slow_mult := 1.0
 
 var _pivot: Node3D
 var _spring: SpringArm3D
@@ -92,13 +97,20 @@ func _physics_process(delta: float) -> void:
 	var moving := input != Vector2.ZERO or vert != 0.0
 	_dashing = not frozen and moving and Input.is_action_pressed("dash")
 	var speed := float(cfg.get("dash_speed", 7.5)) if _dashing else float(cfg.get("swim_speed", 4.0))
-	var wish := dir * speed + Vector3.UP * vert * float(cfg.get("vertical_speed", 3.0))
+	var vspeed := float(cfg.get("vertical_speed", 3.0))
+	if _dashing:
+		vspeed *= float(cfg.get("dash_speed", 7.5)) / float(cfg.get("swim_speed", 4.0))
+	var wish := dir * speed + Vector3.UP * vert * vspeed
+	if _slow_t > 0.0:
+		_slow_t -= delta
+		wish *= _slow_mult
 	if frozen:
 		wish = Vector3.ZERO
 
 	# 물속 관성: 목표 속도로 천천히 수렴, 손을 떼면 천천히 멈춘다
 	var rate := float(cfg.get("accel", 3.0)) if wish != Vector3.ZERO else float(cfg.get("drag", 1.5))
 	velocity = velocity.lerp(wish, 1.0 - exp(-rate * delta))
+	velocity += external_push * delta * 2.0
 	move_and_slide()
 
 	if global_position.y > SURFACE_Y:
@@ -110,6 +122,26 @@ func _physics_process(delta: float) -> void:
 		_model.rotation.y = lerp_angle(_model.rotation.y, atan2(-velocity.x, -velocity.z), minf(1.0, 8.0 * delta))
 	_model.rotation.x = lerpf(_model.rotation.x, clampf(velocity.y * 0.15, -0.6, 0.6), minf(1.0, 5.0 * delta))
 	_update_pivot()
+
+
+## 해파리 등에 쏘여 잠시 느려짐
+func slow(sec: float, mult: float) -> void:
+	_slow_t = sec
+	_slow_mult = mult
+
+
+func is_slowed() -> bool:
+	return _slow_t > 0.0
+
+
+func add_lantern(light_range: float, energy: float) -> void:
+	lantern = OmniLight3D.new()
+	lantern.light_color = Color("fff1c9")
+	lantern.omni_range = light_range
+	lantern.light_energy = energy
+	lantern.position = Vector3(0, 0.4, -0.8)
+	lantern.visible = false
+	add_child(lantern)
 
 
 func is_dashing() -> bool:
