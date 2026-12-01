@@ -91,6 +91,7 @@ func _ready() -> void:
 	if _level("lantern") > 0:
 		var lan: Dictionary = cfg["lantern"]
 		diver.add_lantern(float(lan["range"]), float(lan["energy"]))
+	_add_marine_snow()
 	_spawn_fish()
 	_spawn_pickups()
 	_spawn_hazards()
@@ -113,6 +114,8 @@ func _ready() -> void:
 	hud.show_message(intro, 5.0)
 	_cat_hint()
 
+	Sfx.loop("bgm", "bgm_day", -18.0)
+	Sfx.loop("amb", "ocean", -10.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -156,6 +159,11 @@ func _process(delta: float) -> void:
 			float(ox["depth_factor"]), diver.is_dashing(), float(ox["dash_mult"])) * delta
 		if oxygen <= 0.0:
 			_forced_return()
+
+	if not at_boat and oxygen < oxygen_max * 0.25:
+		Sfx.loop("heart", "heartbeat", -4.0)
+	else:
+		Sfx.stop("heart")
 
 	var net_cfg: Dictionary = cfg["net"]
 	if net_target != null:
@@ -284,6 +292,7 @@ func _try_add_to_bag(fish_id: String) -> bool:
 
 
 func _caught_message(judgment: String, fish_id: String) -> String:
+	Sfx.play(judgment if judgment in ["perfect", "good"] else "pickup")
 	var first: bool = GameState.register_dex(fish_id)
 	return "%s! %s 포획%s" % [judgment.capitalize(), DataDB.get_fish(fish_id)["name"], "  (도감 등록!)" if first else ""]
 
@@ -328,6 +337,7 @@ func _resolve_net(judgment: String) -> void:
 		f.held = false
 		f.start_flee(diver.global_position, true)
 		if not DiveRules.is_caught(judgment):
+			Sfx.play("bad")
 			hud.show_message("Bad… %s를 놓쳤어요!" % DataDB.get_fish(f.fish_id)["name"])
 
 
@@ -368,6 +378,7 @@ func _fire_harpoon() -> void:
 		hud.show_message("작살이 떨어졌어요 — 보트에서 다시 채워요", 2.0)
 		return
 	ammo -= 1
+	Sfx.play("bubble", -8.0, 0.7)
 	var cam: Camera3D = diver.camera
 	var origin := cam.global_position
 	var dir := -cam.global_transform.basis.z
@@ -554,11 +565,13 @@ func _update_hazards(delta: float, ppos: Vector3) -> void:
 				oxygen -= float(jcfg["oxygen_loss"])
 				diver.slow(float(jcfg["slow_sec"]), float(jcfg["slow_mult"]))
 				_jelly_cd = float(jcfg["cooldown_sec"])
+				Sfx.play("hurt")
 				hud.show_message("해파리에 쏘였어요! 산소 -%d, 잠시 느려져요" % int(jcfg["oxygen_loss"]), 2.0)
 				break
 	# 곰치·상어
 	for pr in predators:
 		if pr.update(delta, ppos) == "hit":
+			Sfx.play("hurt", -2.0)
 			if bag.is_empty():
 				hud.show_message("%s에게 물릴 뻔했어요!" % pr.cfg["name"], 2.0)
 			else:
@@ -639,6 +652,7 @@ func _bank_bag() -> void:
 		today_banked.append(it["fish"])
 		GameState.today["caught"].append(it["fish"])
 	var n := bag.size()
+	Sfx.play("coin")
 	bag.clear()
 	hud.update_bag(bag, bag_cap)
 	hud.show_message("보트에 %d마리 보관했어요" % n, 2.0)
@@ -651,6 +665,7 @@ func _forced_return() -> void:
 	bag = bag.slice(0, keep)
 	diver.teleport(BOAT_SPAWN)
 	oxygen = oxygen_max
+	Sfx.play("splash", 0.0)
 	hud.update_bag(bag, bag_cap)
 	hud.show_message("산소 부족! 강제 귀환 — 물고기 %d마리를 잃었어요" % lost, 4.0)
 
@@ -662,6 +677,8 @@ func _end_morning() -> void:
 		_bank_bag()
 	diver.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sfx.stop("heart")
+	Sfx.stop("amb")
 
 	var counts := {}
 	for id in today_banked:
@@ -878,8 +895,11 @@ func _build_world() -> void:
 		var zf := float(s["z_from"])
 		var zt := float(s["z_to"])
 		var h := bottom - floor_d
-		_add_box(Vector3(0, -(floor_d + h / 2.0), (zf + zt) / 2.0), Vector3(half_width * 2.0 + 20.0, h, zf - zt),
+		var slab := _add_box(Vector3(0, -(floor_d + h / 2.0), (zf + zt) / 2.0), Vector3(half_width * 2.0 + 20.0, h, zf - zt),
 			floor_colors.get(s["zone"], Color.GRAY), true)
+		var slab_mesh := slab.get_child(0) as MeshInstance3D
+		if slab_mesh != null:
+			slab_mesh.material_override = Look.caustics(floor_colors.get(s["zone"], Color.GRAY))
 		_decorate_strip(s)
 
 	# 보이지 않는 경계벽
@@ -953,6 +973,34 @@ func _decorate_strip(s: Dictionary) -> void:
 				_add_box(Vector3(rng.randf_range(-lim, lim), floor_y + sz.y / 2.0, rng.randf_range(zt, zf)), sz, Color("161a1f"), true)
 
 
+## 떠다니는 바다 눈(입자). 잠수부를 따라다닌다.
+func _add_marine_snow() -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 150
+	p.lifetime = 8.0
+	p.preprocess = 8.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(12, 7, 12)
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 180.0
+	p.initial_velocity_min = 0.02
+	p.initial_velocity_max = 0.15
+	p.gravity = Vector3(0, -0.03, 0)
+	var dot := SphereMesh.new()
+	dot.radius = 0.025
+	dot.height = 0.05
+	dot.radial_segments = 4
+	dot.rings = 2
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.9, 0.97, 1.0, 0.7)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dot.material = m
+	p.mesh = dot
+	diver.add_child(p)
+
+
 func _add_coral(base: Vector3, h: float, color: Color) -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = rng.randf_range(0.15, 0.5)
@@ -988,10 +1036,7 @@ func _add_box(pos: Vector3, size: Vector3, color: Color, collide: bool) -> Node3
 
 
 func _mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.9
-	return m
+	return Look.mat(color)
 
 
 func _arr_to_vec(a) -> Vector3:

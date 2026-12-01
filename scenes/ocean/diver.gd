@@ -162,8 +162,5 @@ func _update_pivot() -> void:
 func _mesh(m: Mesh, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.8
-	mi.material_override = mat
+	mi.material_override = Look.mat(color)
 	return mi

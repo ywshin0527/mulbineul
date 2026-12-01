@@ -18,6 +18,7 @@ var cooked := false              # 이 손님 몫 요리가 이미 만들어졌�
 var served_stars := 0
 var served_quality := 0.0
 var served_patience_ratio := 0.0
+var npc_id := ""                 # 단골 NPC면 id
 var price_mult := 1.0            # 살린 탄 요리 등 가격 보정
 var sat_penalty := 0.0           # 메뉴를 바꿔 권한 경우 만족도 감소
 
@@ -61,6 +62,19 @@ func _ready() -> void:
 	head.material_override = _mat(Color("f1c27d"))
 	head.position.y = 1.3
 	add_child(head)
+
+	# 단골은 모자를 써서 구분
+	if npc_id != "":
+		var hat_mesh := CylinderMesh.new()
+		hat_mesh.top_radius = 0.16
+		hat_mesh.bottom_radius = 0.26
+		hat_mesh.height = 0.18
+		hat_mesh.radial_segments = 8
+		var hat := MeshInstance3D.new()
+		hat.mesh = hat_mesh
+		hat.material_override = _mat(_color.darkened(0.35))
+		hat.position.y = 1.52
+		add_child(hat)
 
 	_label = Label3D.new()
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -168,7 +182,4 @@ func _walk(path: Array, delta: float) -> bool:
 
 
 func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.8
-	return m
+	return Look.mat(c)

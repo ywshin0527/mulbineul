@@ -5,6 +5,7 @@ extends Node3D
 signal fled(fish)
 
 const DiveRules = preload("res://scripts/core/dive_rules.gd")
+const FishModel = preload("res://scenes/ocean/fish_model.gd")
 
 var fish_id := ""
 var ai: Dictionary = {}          # dive.json fish_ai 항목
@@ -22,7 +23,7 @@ var _flee_time := 0.0
 var _flee_dir := Vector3.ZERO
 var _vel := Vector3.ZERO
 var _t := 0.0
-var _tail: MeshInstance3D
+var _tail: Node3D
 
 
 func setup(id: String, ai_cfg: Dictionary, startle_conf: Dictionary, school_ref, off: Vector3,
@@ -43,18 +44,14 @@ func _ready() -> void:
 	var sc: Array = ai.get("scale", [0.2, 0.25, 0.6])
 	var size := Vector3(float(sc[0]), float(sc[1]), float(sc[2]))
 
-	var body_mesh := BoxMesh.new()
-	body_mesh.size = size
-	var body := MeshInstance3D.new()
-	body.mesh = body_mesh
-	var body_mat := _mat(color)
-	# 희귀도는 미세한 발광으로 표시
-	if rarity == "rare" or rarity == "legendary":
-		body_mat.emission_enabled = true
-		body_mat.emission = color
-		body_mat.emission_energy_multiplier = 0.6 if rarity == "rare" else 1.5
-	body.material_override = body_mat
-	add_child(body)
+	var glow := 0.0
+	if rarity == "rare":
+		glow = 0.6
+	elif rarity == "legendary":
+		glow = 1.5
+	var model := FishModel.build(String(ai.get("shape", "fish")), size, color, glow)
+	add_child(model["root"])
+	_tail = model["tail"]
 	# 아귀: 머리 앞 발광 미끼
 	if ai.get("lure", false):
 		var lure_mesh := SphereMesh.new()
@@ -69,20 +66,12 @@ func _ready() -> void:
 		lure.material_override = lure_mat
 		lure.position = Vector3(0, size.y * 0.7, -size.z * 0.75)
 		add_child(lure)
-		var glow := OmniLight3D.new()
-		glow.light_color = Color("b8f2e6")
-		glow.light_energy = 1.2
-		glow.omni_range = 4.0
-		glow.position = lure.position
-		add_child(glow)
-
-	var tail_mesh := BoxMesh.new()
-	tail_mesh.size = Vector3(size.x * 0.4, size.y * 0.9, size.z * 0.35)
-	_tail = MeshInstance3D.new()
-	_tail.mesh = tail_mesh
-	_tail.material_override = _mat(color.darkened(0.25))
-	_tail.position = Vector3(0, 0, size.z * 0.6)
-	add_child(_tail)
+		var lure_light := OmniLight3D.new()
+		lure_light.light_color = Color("b8f2e6")
+		lure_light.light_energy = 1.2
+		lure_light.omni_range = 4.0
+		lure_light.position = lure.position
+		add_child(lure_light)
 
 
 func is_fleeing() -> bool:
@@ -154,7 +143,4 @@ func _wiggle(freq: float) -> void:
 
 
 func _mat(color: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = 0.6
-	return m
+	return Look.mat(color)

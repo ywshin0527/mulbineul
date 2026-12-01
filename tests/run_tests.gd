@@ -9,6 +9,7 @@ const DiveRules = preload("res://scripts/core/dive_rules.gd")
 const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
 const EconomyRules = preload("res://scripts/core/economy_rules.gd")
 const GameStateScript = preload("res://scripts/autoload/game_state.gd")
+const NpcRules = preload("res://scripts/core/npc_rules.gd")
 
 var _passed := 0
 var _failed := 0
@@ -22,6 +23,7 @@ func _initialize() -> void:
 	_test_economy_rules()
 	_test_save_roundtrip()
 	_test_m4_rules()
+	_test_npc_rules()
 	print("\n결과: %d 통과, %d 실패" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -287,4 +289,27 @@ func _test_m4_rules() -> void:
 	check(EconomyRules.upgrade_status(db.upgrades["lantern"], {}, 9999)["can"], "랜턴 구매 가능")
 	check(is_equal_approx(EconomyRules.fire_penalty(3.0, 1, 0.1), 2.9), "불난 날 평판 -0.1")
 	check(is_equal_approx(EconomyRules.fire_penalty(3.0, 0, 0.1), 3.0), "불 안 나면 그대로")
+	db.free()
+
+
+func _test_npc_rules() -> void:
+	var db = DataDBScript.new()
+	db.load_all()
+	check(db.npcs.size() == 3, "단골 3명")
+	var list: Array = db.npc_cfg["npcs"]
+	var gain: Dictionary = db.npc_cfg["affinity_gain"]
+	check(NpcRules.pick_regular(list, [], 0.0) == "npc_grandma", "첫 단골 선택")
+	check(NpcRules.pick_regular(list, ["npc_grandma"], 0.0) == "npc_captain", "오늘 온 단골은 제외")
+	check(NpcRules.pick_regular(list, ["npc_grandma", "npc_captain", "npc_blogger"], 0.5) == "", "다 왔으면 없음")
+	check(is_equal_approx(NpcRules.affinity_delta(4.5, false, gain), 1.0), "아주 만족 +1")
+	check(is_equal_approx(NpcRules.affinity_delta(4.5, true, gain), 1.5), "좋아하는 메뉴 보너스")
+	check(is_equal_approx(NpcRules.affinity_delta(3.0, false, gain), 0.5), "보통 +0.5")
+	check(is_equal_approx(NpcRules.affinity_delta(1.0, true, gain), -0.5), "불만이면 보너스 없이 -0.5")
+	check(NpcRules.mood(4.2, gain) == "great" and NpcRules.mood(3.0, gain) == "ok" and NpcRules.mood(0.0, gain) == "bad", "대사 종류")
+	var grandma: Dictionary = db.npcs["npc_grandma"]
+	check(not NpcRules.reward_due(grandma, { "affinity": 2.5 }), "호감도 2.5는 아직")
+	check(NpcRules.reward_due(grandma, { "affinity": 3.0 }), "호감도 3이면 보상")
+	check(not NpcRules.reward_due(grandma, { "affinity": 5.0, "rewarded": true }), "보상은 한 번만")
+	check(NpcRules.pick_line(grandma, "arrive", 0.0) != "", "대사 고르기")
+	check(grandma["reward"]["recipe"] == "rcp_005", "할머니 보상 = 해물탕")
 	db.free()

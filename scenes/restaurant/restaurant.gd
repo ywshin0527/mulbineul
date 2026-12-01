@@ -7,6 +7,7 @@ const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
 const Scoring = preload("res://scripts/core/scoring.gd")
 const CustomerScript = preload("res://scenes/restaurant/customer.gd")
 const HudScript = preload("res://scenes/ui/restaurant_hud.gd")
+const NpcRules = preload("res://scripts/core/npc_rules.gd")
 
 const DOOR := Vector3(6.5, 0, 4.2)
 const OUTSIDE := Vector3(9.5, 0, 4.2)
@@ -87,6 +88,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh_stock()
 	_refresh_tickets()
+	Sfx.stop("amb")
+	Sfx.stop("heart")
+	Sfx.loop("bgm", "bgm_night", -14.0)
 	if debug_stock:
 		hud.show_message("아이스박스가 비어 있어 테스트용 재료를 채웠어요", 5.0)
 	elif menu.is_empty():
@@ -107,6 +111,12 @@ func _process(delta: float) -> void:
 		if progress < float(rcfg["last_call_progress"]):
 			_try_spawn()
 
+	var sizzling: bool = cooking_ticket != null and hud.cook_overlay.is_active() \
+		and KitchenRules.needs_fire(ccfg["recipes"].get(cooking_ticket["recipe"], []))
+	if sizzling:
+		Sfx.loop("sizzle", "sizzle", -16.0)
+	else:
+		Sfx.stop("sizzle")
 	if stove_lock > 0.0:
 		stove_lock -= delta
 		_lock_refresh -= delta
@@ -136,10 +146,26 @@ func _try_spawn() -> void:
 
 	var type_id := KitchenRules.pick_weighted(rcfg["customer_weights"], rng.randf())
 	var cdata: Dictionary = DataDB.customers[type_id]
+	var base_patience := float(cdata["patience_sec"])
+	var color := Color(String(rcfg["customer_colors"].get(type_id, "#ffffff")))
+	# 단골 NPC 방문
+	var npc_id := ""
+	if rng.randf() < float(DataDB.npc_cfg.get("visit_chance", 0.0)):
+		npc_id = NpcRules.pick_regular(DataDB.npc_cfg.get("npcs", []), GameState.today["regulars"], rng.randf())
+	if npc_id != "":
+		var npc: Dictionary = DataDB.npcs[npc_id]
+		type_id = "regular"
+		cdata = DataDB.customers["regular"].duplicate()
+		cdata["name"] = npc["name"]
+		base_patience = float(npc["patience_sec"])
+		color = Color(String(npc["color"]))
+		GameState.today["regulars"].append(npc_id)
+		var fav := String(npc["favorite"])
+		if menu.has(fav) and KitchenRules.portions_available(DataDB.recipes[fav], GameState.icebox, DataDB.fish) - _pending_orders(fav) > 0:
+			recipe_id = fav
 	var interior := int(GameState.upgrade_levels.get("interior", 0))
 	var patience_pct := float(DataDB.upgrades["interior"]["effect"]["patience_pct_per_level"])
-	var patience := float(cdata["patience_sec"]) * (1.0 + interior * patience_pct / 100.0)
-	var color := Color(String(rcfg["customer_colors"].get(type_id, "#ffffff")))
+	var patience := base_patience * (1.0 + interior * patience_pct / 100.0)
 
 	var seat: Vector3 = TABLES[table] + SEAT_OFFSET
 	var path := [Vector3(AISLE_X, 0, DOOR.z), Vector3(AISLE_X, 0, seat.z), seat]
@@ -148,6 +174,7 @@ func _try_spawn() -> void:
 	var c = CustomerScript.new()
 	c.setup(type_id, cdata, color, path, exit_path, patience, float(rcfg["walk_speed"]), float(rcfg["eat_sec"]))
 	c.recipe_id = recipe_id
+	c.npc_id = npc_id
 	c.table_index = table
 	c.position = DOOR
 	add_child(c)
@@ -190,6 +217,9 @@ func _on_arrived(c) -> void:
 	})
 	_next_ticket += 1
 	c.start_waiting(recipe["name"])
+	if c.npc_id != "":
+		var npc: Dictionary = DataDB.npcs[c.npc_id]
+		hud.show_message("%s: \"%s\"" % [npc["name"], NpcRules.pick_line(npc, "arrive", rng.randf())], 4.0)
 	_refresh_tickets()
 
 
@@ -204,7 +234,11 @@ func _on_angry(c) -> void:
 			t["customer"] = null       # 요리는 끝까지 하지만 받을 손님이 없다
 		else:
 			tickets.erase(t)
-	hud.show_message("%s 손님이 기다리다 화가 나서 떠났어요" % c.data.get("name", ""), 3.0)
+	Sfx.play("angry")
+	if c.npc_id != "":
+		_npc_after_meal(c, 0.0)
+	else:
+		hud.show_message("%s 손님이 기다리다 화가 나서 떠났어요" % c.data.get("name", ""), 3.0)
 	_refresh_tickets()
 
 
@@ -217,13 +251,56 @@ func _on_finished_eating(c) -> void:
 	GameState.add_money(price + tip)
 	stats["sales"] += price
 	stats["tips"] += tip
-	stats["sat"].append(maxf(0.0, KitchenRules.satisfaction(c.served_quality, c.served_patience_ratio) - c.sat_penalty))
+	var sat := maxf(0.0, KitchenRules.satisfaction(c.served_quality, c.served_patience_ratio) - c.sat_penalty)
+	stats["sat"].append(sat)
 	stats["sat_w"].append(float(c.data.get("review_weight", 1)))
 	_free_table(c)
-	if tip > 0:
+	Sfx.play("coin")
+	if c.npc_id != "":
+		_npc_after_meal(c, sat)
+	elif tip > 0:
 		hud.show_message("+%dG  (팁 +%dG)" % [price, tip], 2.5)
 	else:
 		hud.show_message("+%dG" % price, 2.0)
+
+
+## 단골: 대사, 호감도 변화, 보상
+func _npc_after_meal(c, sat: float) -> void:
+	var npc: Dictionary = DataDB.npcs[c.npc_id]
+	var gain: Dictionary = DataDB.npc_cfg.get("affinity_gain", {})
+	var st := GameState.npc(c.npc_id)
+	var delta := NpcRules.affinity_delta(sat, c.recipe_id == npc["favorite"] and sat > 0.0, gain)
+	st["affinity"] = float(st["affinity"]) + delta
+	st["visits"] = int(st["visits"]) + 1
+	var line := NpcRules.pick_line(npc, NpcRules.mood(sat, gain), rng.randf())
+	hud.show_message("%s: \"%s\"  (호감도 %+.1f → %.1f)" % [npc["name"], line, delta, st["affinity"]], 4.5)
+	if NpcRules.reward_due(npc, st):
+		st["rewarded"] = true
+		_grant_npc_reward(npc)
+
+
+func _grant_npc_reward(npc: Dictionary) -> void:
+	var rw: Dictionary = npc["reward"]
+	var result := ""
+	match String(rw.get("type", "")):
+		"recipe":
+			var rid := String(rw["recipe"])
+			if not GameState.unlocked_recipes.has(rid):
+				GameState.unlocked_recipes.append(rid)
+			result = "새 레시피: %s" % DataDB.recipes[rid]["name"]
+		"upgrade":
+			var uid := String(rw["upgrade"])
+			if int(GameState.upgrade_levels.get(uid, 0)) <= 0:
+				GameState.upgrade_levels[uid] = 1
+				result = "선물: %s" % DataDB.upgrades[uid]["name"]
+			else:
+				GameState.add_money(int(rw.get("gold", 0)))
+				result = "선물: %dG" % int(rw.get("gold", 0))
+		"reputation":
+			GameState.set_reputation(GameState.reputation + float(rw.get("amount", 0.0)))
+			result = "평판 +%.1f" % float(rw.get("amount", 0.0))
+	Sfx.play("perfect", -2.0)
+	hud.show_message("%s: \"%s\"  — %s!" % [npc["name"], rw.get("text", ""), result], 7.0)
 
 
 func _menu_price(recipe_id: String) -> int:
@@ -313,6 +390,7 @@ func _on_cook_done(result: Dictionary) -> void:
 	t["stars"] = stars
 	t["quality"] = quality
 	t["price_mult"] = price_mult
+	Sfx.play("perfect" if stars >= 4 else ("good" if stars >= 2 else "bad"))
 	var note := " (살린 요리: 가격 -30%)" if result.get("rescued", false) else ""
 	hud.show_message("%s 완성! %d성%s — [서빙]을 눌러 주세요" % [t["recipe_name"], stars, note], 2.5)
 	_refresh_tickets()
@@ -380,6 +458,7 @@ func _swap_candidates(t) -> Array:
 
 
 func _on_fire() -> void:
+	Sfx.play("fire", 0.0)
 	stove_lock = float(ccfg["fire"]["lockout_sec"])
 	_lock_refresh = 0.0
 	stats["fires"] += 1
@@ -466,6 +545,7 @@ func _refresh_stock() -> void:
 
 func _end_service() -> void:
 	service_over = true
+	Sfx.stop("sizzle")
 	cooking_ticket = null
 	for c in customers:
 		if is_instance_valid(c):
@@ -573,10 +653,7 @@ func _box(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	m.size = size
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.85
-	mi.material_override = mat
+	mi.material_override = Look.mat(color)
 	mi.position = pos
 	add_child(mi)
 	return mi

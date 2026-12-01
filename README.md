@@ -65,5 +65,5 @@ godot --headless --path . --script res://tests/run_tests.gd
 - [x] M2 식당 프로토타입
 - [x] M3 하루 사이클 연결
 - [x] M4 콘텐츠 확장
-- [ ] M5 아트·사운드·UI
+- [x] M5 아트·사운드·UI
 - [ ] M6 밸런스·엔딩

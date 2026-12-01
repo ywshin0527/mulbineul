@@ -18,6 +18,8 @@
 - `data/economy.json` — 시작 자금, 일일 빚 상환액, 평판 반영 비율, 메뉴판 제한, 특선 기준, 저장 경로.
 - `scripts/autoload/data_db.gd` (DataDB) — JSON 로드 + 참조 검증. 새 필드/파일 추가 시 `_validate()`도 갱신.
 - `scripts/autoload/game_state.gd` (GameState) — 날짜·돈·아이스박스·평판·빚·업그레이드·도감 + `today`(오늘 기록)·`today_menu`. 전역 상태는 여기에만. `save_game()/load_game()` → `user://save.json`.
+- `scripts/autoload/sfx.gd` (Sfx) — 효과음·배경음을 코드로 합성. `Sfx.play("perfect")`, `Sfx.loop("bgm", "bgm_night")`. 실제 음원으로 바꿀 땐 같은 이름으로 streams에 넣기.
+- `scripts/autoload/look.gd` (Look) — 전역 UI 테마, `Look.mat(color)` 툰 재질, `Look.caustics(color)` 바닥 물결 빛 셰이더.
 - `scripts/autoload/day_cycle.gd` (DayCycle) — 씬 전환. `go("morning"|"prep"|"night"|"settlement")`. `active == false`면 단독 테스트 모드(저장 안 함, 결과 화면에서 재시작).
 - `scripts/core/` — 판정·점수·신선도 등 **순수 함수**. Node/씬에 의존하지 않는다. `preload`로 사용.
 - `scenes/ocean/`(낮), `scenes/restaurant/`(밤), `scenes/ui/`. 낮/밤은 별도 씬, DayCycle이 전환.
@@ -32,6 +34,8 @@
   - `scenes/ui/restaurant_hud.gd` 식당 HUD(주문표 버튼, 아이스박스, 결과).
 - `scripts/core/dive_rules.gd` — 산소 소모, 놀람, 뜰채 판정, 가방, 시계 순수 함수.
 - `scripts/core/kitchen_rules.gd` — 손질·굽기 판정, 재고·인분 계산, 가격·팁·만족도 순수 함수.
+- `scripts/core/npc_rules.gd` — 단골 고르기·호감도·대사·보상 시점 순수 함수. 데이터는 `data/npcs.json`.
+- `scenes/ocean/fish_model.gd` — 물고기·포식자 로우폴리 모델 조립(shape: fish/deep/flat/shrimp/squid/angler/eel/shark).
 - `scripts/core/economy_rules.gd` — 평판 반영, 빚 상환, 신선도 하락·폐기, 레시피 해금, 특선 조건 순수 함수.
 - `scenes/ui/menu_board.gd` 저녁 준비(메뉴 최대 4개 + 특선), `scenes/ui/settlement.gd` 정산(적용 후 다음 날로 넘기고 저장) + 업그레이드 상점.
 
@@ -56,8 +60,12 @@
 - 판정 Perfect/Good/Bad 평균 → 1~5성. 오늘의 특선 +30%. 탄 요리 살리기 → 최대 2성, -30%.
 - 메뉴 최대 4개, 동시 테이블 4개, 시작 레시피 rcp_001~003.
 
+## 단골 NPC (M5)
+- 순자 할머니(좋아함: 새우 소금구이, 보상: 해물탕 레시피), 박 선장(고등어구이, 덫 또는 300G), 맛집 블로거 하은(도미회, 평판 +0.3).
+- 영업 중 30% 확률로 하루 한 번씩 방문. 만족도에 따라 호감도 ±, 3 이상이면 보상 1회. 호감도는 저장된다.
+
 ## 마일스톤
-M0 세팅(완료) → M1 잠수 프로토(완료) → M2 식당 프로토(완료) → M3 하루 사이클·저장(완료) → M4 콘텐츠 확장(완료) → M5 아트·사운드 → M6 밸런스·엔딩.
+M0 세팅(완료) → M1 잠수 프로토(완료) → M2 식당 프로토(완료) → M3 하루 사이클·저장(완료) → M4 콘텐츠 확장(완료) → M5 아트·사운드·단골(완료) → M6 밸런스·엔딩.
 한 번에 한 마일스톤만 작업하고, 끝나면 만든 것과 에디터에서 확인하는 방법을 정리한다.
 
 ## 미확정 사항
@@ -65,7 +73,7 @@ M0 세팅(완료) → M1 잠수 프로토(완료) → M2 식당 프로토(완료
 - 업그레이드 가격, 손님 인내심 초 단위 값은 임시 수치.
 - 강제 귀환 시 50% 손실은 **가방(아직 보트에 안 맡긴 것)** 에만 적용. 보트에 보관한 물고기는 안전.
 - 아침 시간은 `dive.json` morning_real_sec=240(4분)으로 시작.
-- M4에서 아직 안 한 것: 날씨(맑음/흐림/폭풍)와 요일별 출현 확률, 취향 힌트 주문("매콤한 거"), 해물탕 해금 퀘스트(마을 할머니 — M5 단골 NPC와 함께). 해물탕은 '영업만' 테스트 모드에서만 조리 가능.
+- M4에서 아직 안 한 것: 날씨(맑음/흐림/폭풍)와 요일별 출현 확률, 취향 힌트 주문("매콤한 거"), 
 - 문어·장어는 덫 전용이라 바다에 헤엄치는 모습은 없다(덫 결과로만 획득). 전복은 바닥에서 맨손으로 줍는 오브젝트.
 - 황금 금눈돔은 `day % 7 == 0`인 날만 출현.
 - 식당을 바로 시작했는데 아이스박스가 비어 있으면 `test_stock`으로 채운다(개발용).

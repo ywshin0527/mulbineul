@@ -24,6 +24,8 @@ var unlocked_recipes: Array = START_RECIPES.duplicate()
 var traps: Array = []
 ## 길고양이에게 탄 생선을 준 횟수 (일정 횟수면 단골이 되어 희귀 물고기 위치를 알려줌)
 var cat_fed: int = 0
+## 단골 NPC 상태: id -> { "affinity": float, "rewarded": bool, "visits": int }
+var npc_state: Dictionary = {}
 
 ## 오늘 하루 기록 (저장하지 않음)
 var today: Dictionary = {}
@@ -46,6 +48,7 @@ func reset() -> void:
 	unlocked_recipes = START_RECIPES.duplicate()
 	traps = []
 	cat_fed = 0
+	npc_state = {}
 	begin_day()
 
 
@@ -54,7 +57,7 @@ func begin_day() -> void:
 	today = {
 		"caught": [], "served": 0, "angry": 0, "burnt": 0,
 		"sales": 0, "tips": 0, "sat": [], "sat_w": [],
-		"fires": 0, "side_dishes": 0, "cat_fed": 0,
+		"fires": 0, "side_dishes": 0, "cat_fed": 0, "regulars": [],
 	}
 	today_menu = []
 
@@ -78,6 +81,12 @@ func register_dex(fish_id: String) -> bool:
 	return true
 
 
+func npc(id: String) -> Dictionary:
+	if not npc_state.has(id):
+		npc_state[id] = { "affinity": 0.0, "rewarded": false, "visits": 0 }
+	return npc_state[id]
+
+
 func set_reputation(value: float) -> void:
 	reputation = clampf(value, 1.0, 5.0)
 	reputation_changed.emit(reputation)
@@ -95,7 +104,7 @@ func to_dict() -> Dictionary:
 		"day": day, "money": money, "reputation": reputation, "arrears": arrears,
 		"icebox": icebox, "upgrade_levels": upgrade_levels,
 		"dex": dex, "unlocked_recipes": unlocked_recipes,
-		"traps": traps, "cat_fed": cat_fed,
+		"traps": traps, "cat_fed": cat_fed, "npc_state": npc_state,
 	}
 
 
@@ -113,6 +122,7 @@ func from_dict(d: Dictionary) -> void:
 	unlocked_recipes = d.get("unlocked_recipes", START_RECIPES.duplicate())
 	traps = d.get("traps", [])
 	cat_fed = int(d.get("cat_fed", 0))
+	npc_state = d.get("npc_state", {})
 	begin_day()
 
 

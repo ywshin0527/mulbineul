@@ -14,6 +14,8 @@ var dive: Dictionary = {}       # data/dive.json 원본 (잠수 밸런스)
 var restaurant: Dictionary = {} # data/restaurant.json 원본 (영업 밸런스)
 var cooking: Dictionary = {}    # data/cooking.json 원본 (조리 미니게임)
 var economy: Dictionary = {}    # data/economy.json 원본 (정산·저장)
+var npc_cfg: Dictionary = {}    # data/npcs.json 원본 (단골)
+var npcs: Dictionary = {}       # id -> 단골 NPC
 
 ## load_all() 이후 데이터 참조 오류 목록. 비어 있으면 정상.
 var errors: PackedStringArray = []
@@ -41,6 +43,9 @@ func load_all(dir: String = DATA_DIR) -> bool:
 	cooking = cook_raw if typeof(cook_raw) == TYPE_DICTIONARY else {}
 	var eco_raw: Variant = _read_json(dir + "economy.json")
 	economy = eco_raw if typeof(eco_raw) == TYPE_DICTIONARY else {}
+	var npc_raw: Variant = _read_json(dir + "npcs.json")
+	npc_cfg = npc_raw if typeof(npc_raw) == TYPE_DICTIONARY else {}
+	npcs = _index(npc_cfg, "npcs")
 	_validate()
 	return errors.is_empty()
 
@@ -151,3 +156,12 @@ func _validate() -> void:
 			types.append(st.get("type", ""))
 		if types.size() != recipes[id].get("steps", []).size():
 			errors.append("cooking.json %s: 단계 수가 recipes.json과 다름" % id)
+	for id in npcs:
+		var n: Dictionary = npcs[id]
+		if not recipes.has(n.get("favorite", "")):
+			errors.append("npc %s: 좋아하는 메뉴 '%s' 없음" % [id, n.get("favorite")])
+		var rw: Dictionary = n.get("reward", {})
+		if rw.get("type") == "recipe" and not recipes.has(rw.get("recipe", "")):
+			errors.append("npc %s: 보상 레시피 없음" % id)
+		if rw.get("type") == "upgrade" and not upgrades.has(rw.get("upgrade", "")):
+			errors.append("npc %s: 보상 업그레이드 없음" % id)

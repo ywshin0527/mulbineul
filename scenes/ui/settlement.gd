@@ -140,6 +140,12 @@ func _apply_settlement() -> PackedStringArray:
 
 	lines.append("")
 	lines.append("도감 %d / %d종" % [GameState.dex.size(), DataDB.fish.size()])
+	var visited: Array = t.get("regulars", [])
+	if not visited.is_empty():
+		var parts := PackedStringArray()
+		for nid in visited:
+			parts.append("%s %.1f" % [DataDB.npcs[nid]["name"], float(GameState.npc(nid)["affinity"])])
+		lines.append("오늘 온 단골 (호감도): " + ", ".join(parts))
 
 	# 다음 날로 넘기고 저장
 	GameState.advance_day()

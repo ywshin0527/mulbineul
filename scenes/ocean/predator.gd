@@ -1,4 +1,6 @@
 extends Node3D
+
+const FishModel = preload("res://scenes/ocean/fish_model.gd")
 ## 곰치·상어: 영역(territory)에 오래 머물면 쫓아온다. 맞으면 가방의 물고기 1마리 손실.
 ## update()가 "hit"을 돌려주면 ocean.gd가 손실 처리.
 
@@ -19,22 +21,9 @@ func _ready() -> void:
 	_t = randf() * 10.0
 	position = home
 	var sc: Array = cfg.get("scale", [0.3, 0.3, 1.5])
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(float(sc[0]), float(sc[1]), float(sc[2]))
-	var body := MeshInstance3D.new()
-	body.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(String(cfg.get("color", "#555555")))
-	body.material_override = mat
-	add_child(body)
-	# 지느러미
-	var fin_mesh := BoxMesh.new()
-	fin_mesh.size = Vector3(0.05, float(sc[1]) * 0.8, float(sc[2]) * 0.25)
-	var fin := MeshInstance3D.new()
-	fin.mesh = fin_mesh
-	fin.material_override = mat
-	fin.position = Vector3(0, float(sc[1]) * 0.6, 0)
-	add_child(fin)
+	var model := FishModel.build(String(cfg.get("shape", "eel")), Vector3(float(sc[0]), float(sc[1]), float(sc[2])),
+		Color(String(cfg.get("color", "#555555"))))
+	add_child(model["root"])
 
 
 func update(delta: float, diver_pos: Vector3) -> String:

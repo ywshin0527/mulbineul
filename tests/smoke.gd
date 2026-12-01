@@ -12,6 +12,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	print("[smoke] 시작")
+	check(Sfx.streams.size() >= 10, "효과음 %d개 합성" % Sfx.streams.size())
+	check(get_tree().root.theme != null, "UI 테마 적용")
 	DayCycle.active = true
 	GameState.reset()
 
@@ -110,6 +112,15 @@ func _run() -> void:
 			check(rest2.cooking_ticket == null and t2["state"] == "waiting", "주문이 다시 대기 상태")
 			rest2._on_fire()
 			check(rest2._cook_block(t2) != "", "불난 뒤 화구 잠김")
+			# 단골: 순자 할머니에게 세 번 아주 만족 → 해물탕 비법
+			var fake = preload("res://scenes/restaurant/customer.gd").new()
+			fake.npc_id = "npc_grandma"
+			fake.recipe_id = "rcp_001"
+			for n in 3:
+				rest2._npc_after_meal(fake, 5.0)
+			check(GameState.unlocked_recipes.has("rcp_005"), "단골 보상으로 해물탕 해금")
+			check(bool(GameState.npc("npc_grandma")["rewarded"]), "보상은 한 번")
+			fake.free()
 		else:
 			check(false, "두 번째 식당 손님 주문")
 		rest2._end_service()
