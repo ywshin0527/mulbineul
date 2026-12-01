@@ -20,6 +20,7 @@ var hud
 var rng := RandomNumberGenerator.new()
 
 var menu: Array = []             # 오늘 파는 레시피 id
+var specials: Dictionary = {}    # 오늘의 특선 레시피 id -> true
 var table_users: Array = []      # 테이블별 손님 (없으면 null)
 var customers: Array = []
 var tickets: Array = []          # 주문표
@@ -42,13 +43,22 @@ func _ready() -> void:
 	rcfg = DataDB.restaurant
 	ccfg = DataDB.cooking
 	var cooking_recipes: Dictionary = ccfg.get("recipes", {})
-	for rid in GameState.unlocked_recipes:
-		if cooking_recipes.has(rid):
-			menu.append(rid)
+	if DayCycle.active:
+		# 저녁 준비에서 고른 메뉴판
+		for item in GameState.today_menu:
+			if cooking_recipes.has(item["recipe"]):
+				menu.append(item["recipe"])
+				if item.get("special", false):
+					specials[item["recipe"]] = true
+	else:
+		# 단독 테스트: 해금된 레시피 전부
+		for rid in GameState.unlocked_recipes:
+			if cooking_recipes.has(rid):
+				menu.append(rid)
 	for i in TABLES.size():
 		table_users.append(null)
 
-	var debug_stock := GameState.icebox.is_empty()
+	var debug_stock := GameState.icebox.is_empty() and not DayCycle.active
 	if debug_stock:
 		var stock: Dictionary = rcfg.get("test_stock", {})
 		for fid in stock:
@@ -61,8 +71,8 @@ func _ready() -> void:
 	hud.setup()
 	hud.cook_requested.connect(_on_cook)
 	hud.serve_requested.connect(_on_serve)
-	hud.restart_requested.connect(func(): get_tree().reload_current_scene())
-	hud.menu_requested.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
+	hud.restart_requested.connect(_on_results_primary)
+	hud.menu_requested.connect(func(): DayCycle.quit_to_menu())
 	hud.cook_overlay.done.connect(_on_cook_done)
 	GameState.inventory_changed.connect(_refresh_stock)
 
@@ -72,8 +82,10 @@ func _ready() -> void:
 	_refresh_tickets()
 	if debug_stock:
 		hud.show_message("아이스박스가 비어 있어 테스트용 재료를 채웠어요", 5.0)
+	elif menu.is_empty():
+		hud.show_message("메뉴판이 비어 있어 손님을 받을 수 없어요…", 5.0)
 	else:
-		hud.show_message("18:00 — 영업 시작!", 3.0)
+		hud.show_message("Day %d · 18:00 — 영업 시작!" % GameState.day, 3.0)
 
 
 func _process(delta: float) -> void:
@@ -185,7 +197,7 @@ func _on_angry(c) -> void:
 
 func _on_finished_eating(c) -> void:
 	var recipe: Dictionary = DataDB.recipes[c.recipe_id]
-	var price := KitchenRules.payment(int(recipe["base_price"]), float(c.data.get("pay_mult", 1.0)))
+	var price := KitchenRules.payment(_menu_price(c.recipe_id), float(c.data.get("pay_mult", 1.0)))
 	var tip_cfg: Dictionary = rcfg["tip"]
 	var tip := KitchenRules.tip(price, c.served_stars, c.served_patience_ratio,
 		int(tip_cfg["min_stars"]), float(tip_cfg["min_patience_ratio"]), float(tip_cfg["ratio"]))
@@ -199,6 +211,10 @@ func _on_finished_eating(c) -> void:
 		hud.show_message("+%dG  (팁 +%dG)" % [price, tip], 2.5)
 	else:
 		hud.show_message("+%dG" % price, 2.0)
+
+
+func _menu_price(recipe_id: String) -> int:
+	return Scoring.menu_price(int(DataDB.recipes[recipe_id]["base_price"]), specials.has(recipe_id))
 
 
 func _free_table(c) -> void:
@@ -309,7 +325,8 @@ func _refresh_stock() -> void:
 	for rid in menu:
 		var r: Dictionary = DataDB.recipes[rid]
 		var n := KitchenRules.portions_available(r, GameState.icebox, DataDB.fish)
-		lines.append("  %s  %dG  · %d인분" % [r["name"], int(r["base_price"]), n])
+		var mark := " [특선]" if specials.has(rid) else ""
+		lines.append("  %s%s  %dG  · %d인분" % [r["name"], mark, _menu_price(rid), n])
 	hud.update_stock(lines)
 	if hud != null and tickets.size() > 0:
 		_refresh_tickets()
@@ -326,6 +343,12 @@ func _end_service() -> void:
 	tickets.clear()
 	_refresh_tickets()
 
+	# 오늘 기록을 정산으로 넘긴다
+	for key in ["served", "angry", "burnt", "sales", "tips"]:
+		GameState.today[key] = stats[key]
+	GameState.today["sat"] = stats["sat"]
+	GameState.today["sat_w"] = stats["sat_w"]
+
 	var avg := KitchenRules.weighted_average(stats["sat"], stats["sat_w"])
 	var lines := PackedStringArray([
 		"서빙한 손님  %d명" % stats["served"],
@@ -337,9 +360,18 @@ func _end_service() -> void:
 		"",
 		"평균 만족도  %.1f / 5" % avg if not stats["sat"].is_empty() else "평균 만족도  -",
 		"",
-		"(평판 반영·신선도 하락·다음 날은 M3에서 연결됩니다)",
 	])
-	hud.show_results("24:00 — 영업 끝", lines)
+	if DayCycle.active:
+		hud.show_results("24:00 — 영업 끝", lines, "정산하기", "처음 화면 (오늘 진행 취소)")
+	else:
+		hud.show_results("24:00 — 영업 끝", lines)
+
+
+func _on_results_primary() -> void:
+	if DayCycle.active:
+		DayCycle.go("settlement")
+	else:
+		get_tree().reload_current_scene()
 
 
 func _clock_text(progress: float) -> String:

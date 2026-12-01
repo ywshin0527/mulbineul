@@ -13,6 +13,7 @@ var upgrades: Dictionary = {}
 var dive: Dictionary = {}       # data/dive.json 원본 (잠수 밸런스)
 var restaurant: Dictionary = {} # data/restaurant.json 원본 (영업 밸런스)
 var cooking: Dictionary = {}    # data/cooking.json 원본 (조리 미니게임)
+var economy: Dictionary = {}    # data/economy.json 원본 (정산·저장)
 
 ## load_all() 이후 데이터 참조 오류 목록. 비어 있으면 정상.
 var errors: PackedStringArray = []
@@ -38,6 +39,8 @@ func load_all(dir: String = DATA_DIR) -> bool:
 	restaurant = rest_raw if typeof(rest_raw) == TYPE_DICTIONARY else {}
 	var cook_raw: Variant = _read_json(dir + "cooking.json")
 	cooking = cook_raw if typeof(cook_raw) == TYPE_DICTIONARY else {}
+	var eco_raw: Variant = _read_json(dir + "economy.json")
+	economy = eco_raw if typeof(eco_raw) == TYPE_DICTIONARY else {}
 	_validate()
 	return errors.is_empty()
 

@@ -7,6 +7,8 @@ const Scoring = preload("res://scripts/core/scoring.gd")
 const DataDBScript = preload("res://scripts/autoload/data_db.gd")
 const DiveRules = preload("res://scripts/core/dive_rules.gd")
 const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
+const EconomyRules = preload("res://scripts/core/economy_rules.gd")
+const GameStateScript = preload("res://scripts/autoload/game_state.gd")
 
 var _passed := 0
 var _failed := 0
@@ -17,6 +19,8 @@ func _initialize() -> void:
 	_test_scoring()
 	_test_dive_rules()
 	_test_kitchen_rules()
+	_test_economy_rules()
+	_test_save_roundtrip()
 	print("\n결과: %d 통과, %d 실패" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -44,6 +48,7 @@ func _test_data() -> void:
 	check(db.dive.has("fish_ai") and db.dive["fish_ai"].size() == 3, "잠수 AI 데이터 3종")
 	check(db.cooking.get("recipes", {}).size() == 3, "조리 데이터 3종")
 	check(db.restaurant.has("customer_weights"), "영업 데이터 로드")
+	check(db.economy.has("daily_payment_base"), "정산 데이터 로드")
 	db.free()
 
 
@@ -162,3 +167,63 @@ func _test_kitchen_rules() -> void:
 	check(is_equal_approx(KitchenRules.weighted_average([5.0, 0.0], [1.0, 3.0]), 1.25), "평론가 3배 가중")
 	check(KitchenRules.pick_weighted({ "a": 1, "b": 3 }, 0.1) == "a", "가중 선택 a")
 	check(KitchenRules.pick_weighted({ "a": 1, "b": 3 }, 0.5) == "b", "가중 선택 b")
+
+
+func _test_economy_rules() -> void:
+	check(is_equal_approx(EconomyRules.reputation_after_day(1.0, 4.0, true, 0.3), 1.9), "평판 1.0 + 만족도 4 -> 1.9")
+	check(is_equal_approx(EconomyRules.reputation_after_day(3.0, 0.0, false, 0.3), 3.0), "손님 없으면 평판 그대로")
+	check(is_equal_approx(EconomyRules.reputation_after_day(4.9, 5.0, true, 1.0), 5.0), "평판 최대 5")
+	check(is_equal_approx(EconomyRules.reputation_after_day(1.2, 0.0, true, 1.0), 1.0), "평판 최소 1")
+
+	check(EconomyRules.payment_due(1, 80, 10, 0) == 80, "1일차 상환 80G")
+	check(EconomyRules.payment_due(3, 80, 10, 50) == 150, "3일차 100G + 밀린 50G")
+	var ok := EconomyRules.settle_payment(100, 80)
+	check(ok["paid"] == 80 and ok["shortfall"] == 0 and ok["money"] == 20, "다 갚음")
+	var short := EconomyRules.settle_payment(50, 80)
+	check(short["paid"] == 50 and short["shortfall"] == 30 and short["money"] == 0, "30G 밀림")
+
+	var ice := [{ "fish": "fish_001", "freshness": 100.0 }, { "fish": "fish_002", "freshness": 50.0 }]
+	var d0 := EconomyRules.decay_icebox(ice, 0)
+	check(d0["icebox"].size() == 1 and int(d0["spoiled"]) == 1, "50% 재료는 하루 지나 상함")
+	check(is_equal_approx(float(d0["icebox"][0]["freshness"]), 70.0), "100% -> 70%")
+	check(float(ice[0]["freshness"]) == 100.0, "원본 재고는 그대로")
+
+	var db = DataDBScript.new()
+	db.load_all()
+	var unlocks := EconomyRules.new_unlocks(db.recipes, ["rcp_001", "rcp_002", "rcp_003"], 2.0, { "fish_005": 1 })
+	check(unlocks.has("rcp_004"), "도미 첫 포획 -> 도미회")
+	check(unlocks.has("rcp_006"), "평판 2성 -> 전복죽")
+	check(not unlocks.has("rcp_008"), "평판 4성 전엔 아귀찜 없음")
+	check(not unlocks.has("rcp_007"), "참치 안 잡았으면 초밥 없음")
+	check(not unlocks.has("rcp_005"), "퀘스트 레시피는 자동 해금 안 됨")
+	check(not unlocks.has("rcp_001"), "이미 가진 레시피 제외")
+
+	check(EconomyRules.can_be_special(db.recipes["rcp_001"], ["fish_001"], db.fish, "common"), "오늘 잡은 고등어 -> 특선 가능")
+	check(not EconomyRules.can_be_special(db.recipes["rcp_001"], ["fish_001"], db.fish, "rare"), "희귀 기준이면 고등어는 불가")
+	check(not EconomyRules.can_be_special(db.recipes["rcp_001"], ["fish_002"], db.fish, "common"), "오늘 안 잡았으면 불가")
+	check(EconomyRules.can_be_special(db.recipes["rcp_007"], ["fish_009"], db.fish, "rare"), "오늘 잡은 참치 -> 특선")
+	db.free()
+
+
+func _test_save_roundtrip() -> void:
+	var a = GameStateScript.new()
+	a.day = 7
+	a.money = 1234
+	a.reputation = 2.5
+	a.arrears = 40
+	a.icebox = [{ "fish": "fish_003", "freshness": 70.0 }]
+	a.upgrade_levels = { "bag": 1 }
+	a.dex = { "fish_003": 2 }
+	a.unlocked_recipes = ["rcp_001", "rcp_004"]
+	# JSON을 거쳐도 같은 상태로 돌아오는지
+	var restored: Variant = JSON.parse_string(JSON.stringify(a.to_dict()))
+	var b = GameStateScript.new()
+	b.from_dict(restored)
+	check(b.day == 7 and b.money == 1234 and b.arrears == 40, "저장: 날짜·돈·빚")
+	check(is_equal_approx(b.reputation, 2.5), "저장: 평판")
+	check(b.icebox.size() == 1 and b.icebox[0]["fish"] == "fish_003", "저장: 아이스박스")
+	check(typeof(b.upgrade_levels["bag"]) == TYPE_INT and b.upgrade_levels["bag"] == 1, "저장: 업그레이드 레벨은 정수")
+	check(b.dex.has("fish_003") and b.unlocked_recipes.has("rcp_004"), "저장: 도감·레시피")
+	check(b.today.has("caught") and b.today_menu.is_empty(), "불러오면 오늘 기록은 새로")
+	a.free()
+	b.free()

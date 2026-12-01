@@ -72,9 +72,9 @@ func _ready() -> void:
 	hud = HudScript.new()
 	add_child(hud)
 	hud.setup(bag_cap)
-	hud.restart_requested.connect(func(): get_tree().reload_current_scene())
-	hud.menu_requested.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
-	hud.show_message("06:00 — 잠수 시작! 보트로 돌아오면 산소가 차고 잡은 물고기가 보관돼요.", 5.0)
+	hud.restart_requested.connect(_on_results_primary)
+	hud.menu_requested.connect(func(): DayCycle.quit_to_menu())
+	hud.show_message("Day %d · 06:00 — 잠수 시작! 보트로 돌아오면 산소가 차고 잡은 물고기가 보관돼요." % GameState.day, 5.0)
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -253,6 +253,7 @@ func _bank_bag() -> void:
 	for it in bag:
 		GameState.add_fish(it["fish"])
 		today_banked.append(it["fish"])
+		GameState.today["caught"].append(it["fish"])
 	var n := bag.size()
 	bag.clear()
 	hud.update_bag(bag, bag_cap)
@@ -293,9 +294,17 @@ func _end_morning() -> void:
 	lines.append("")
 	lines.append("합계 %d마리 · 기본가 %dG" % [today_banked.size(), total])
 	lines.append("도감 %d / %d종" % [GameState.dex.size(), DataDB.fish.size()])
-	lines.append("")
-	lines.append("(M3에서 이 물고기들로 밤 영업이 이어집니다)")
-	hud.show_results("12:00 — 아침 잠수 끝", lines)
+	if DayCycle.active:
+		hud.show_results("12:00 — 아침 잠수 끝", lines, "저녁 준비하러 가기", "처음 화면 (오늘 진행 취소)")
+	else:
+		hud.show_results("12:00 — 아침 잠수 끝", lines)
+
+
+func _on_results_primary() -> void:
+	if DayCycle.active:
+		DayCycle.go("prep")
+	else:
+		get_tree().reload_current_scene()
 
 
 # --- 물고기 ---------------------------------------------------------------

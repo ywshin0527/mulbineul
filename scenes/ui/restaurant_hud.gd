@@ -20,6 +20,8 @@ var _msg_t := 0.0
 var _results: PanelContainer
 var _results_title: Label
 var _results_body: Label
+var _primary_btn: Button
+var _secondary_btn: Button
 var _bars := {}                  # ticket id -> ProgressBar
 
 
@@ -153,7 +155,9 @@ func update_ticket_bars(tickets: Array) -> void:
 			bar.modulate = Color("8ee58e") if r > 0.5 else (Color("f2c14e") if r > 0.25 else Color("ff6b5b"))
 
 
-func show_results(title: String, lines: PackedStringArray) -> void:
+func show_results(title: String, lines: PackedStringArray, primary: String = "다시 영업", secondary: String = "처음 화면") -> void:
+	_primary_btn.text = primary
+	_secondary_btn.text = secondary
 	_results_title.text = title
 	_results_body.text = "\n".join(lines)
 	_results.visible = true
@@ -185,10 +189,12 @@ func _build_results() -> void:
 	again.text = "다시 영업"
 	again.pressed.connect(func(): restart_requested.emit())
 	buttons.add_child(again)
+	_primary_btn = again
 	var menu := Button.new()
 	menu.text = "처음 화면"
 	menu.pressed.connect(func(): menu_requested.emit())
 	buttons.add_child(menu)
+	_secondary_btn = menu
 	_results.visible = false
 
 

@@ -1,33 +1,55 @@
 extends Node
 ## 전역 게임 상태. 오토로드 이름: GameState
-## 날짜·돈·재고·평판·업그레이드는 여기에만 둔다. 씬은 시그널로만 통신한다.
+## 날짜·돈·재고·평판·업그레이드·빚은 여기에만 둔다. 씬은 시그널로만 통신한다.
+## 저장은 하루가 시작될 때(아침 직전) 자동으로 한다. 하루 도중 종료하면 그날 아침부터 다시.
 
 signal money_changed(value: int)
 signal reputation_changed(value: float)
 signal inventory_changed
 signal day_changed(day: int)
 
-const START_MONEY := 100
-const START_BAG_SLOTS := 8
+const START_RECIPES := ["rcp_001", "rcp_002", "rcp_003"]
+const DEFAULT_SAVE := "user://save.json"
 
 var day: int = 1
-var money: int = START_MONEY
+var money: int = 100
 var reputation: float = 1.0          # 1.0 ~ 5.0 (별점)
+var arrears: int = 0                 # 밀린 상환금
 ## 아이스박스 재고: [{ "fish": "fish_001", "freshness": 100.0 }, ...]
 var icebox: Array = []
 var upgrade_levels: Dictionary = {}  # upgrade id -> level
 var dex: Dictionary = {}             # fish id -> 처음 잡은 날짜
-var unlocked_recipes: Array = ["rcp_001", "rcp_002", "rcp_003"]
+var unlocked_recipes: Array = START_RECIPES.duplicate()
+
+## 오늘 하루 기록 (저장하지 않음)
+var today: Dictionary = {}
+## 오늘 메뉴판: [{ "recipe": id, "special": bool }]
+var today_menu: Array = []
+
+
+func _ready() -> void:
+	reset()
 
 
 func reset() -> void:
 	day = 1
-	money = START_MONEY
+	money = int(_economy().get("start_money", 100))
 	reputation = 1.0
+	arrears = 0
 	icebox = []
 	upgrade_levels = {}
 	dex = {}
-	unlocked_recipes = ["rcp_001", "rcp_002", "rcp_003"]
+	unlocked_recipes = START_RECIPES.duplicate()
+	begin_day()
+
+
+## 하루 기록 초기화
+func begin_day() -> void:
+	today = {
+		"caught": [], "served": 0, "angry": 0, "burnt": 0,
+		"sales": 0, "tips": 0, "sat": [], "sat_w": [],
+	}
+	today_menu = []
 
 
 func add_money(amount: int) -> void:
@@ -56,12 +78,14 @@ func set_reputation(value: float) -> void:
 
 func advance_day() -> void:
 	day += 1
+	begin_day()
 	day_changed.emit(day)
 
 
 func to_dict() -> Dictionary:
 	return {
-		"day": day, "money": money, "reputation": reputation,
+		"version": 1,
+		"day": day, "money": money, "reputation": reputation, "arrears": arrears,
 		"icebox": icebox, "upgrade_levels": upgrade_levels,
 		"dex": dex, "unlocked_recipes": unlocked_recipes,
 	}
@@ -69,9 +93,58 @@ func to_dict() -> Dictionary:
 
 func from_dict(d: Dictionary) -> void:
 	day = int(d.get("day", 1))
-	money = int(d.get("money", START_MONEY))
+	money = int(d.get("money", 100))
 	reputation = float(d.get("reputation", 1.0))
+	arrears = int(d.get("arrears", 0))
 	icebox = d.get("icebox", [])
-	upgrade_levels = d.get("upgrade_levels", {})
+	upgrade_levels = {}
+	var levels: Dictionary = d.get("upgrade_levels", {})
+	for k in levels:
+		upgrade_levels[k] = int(levels[k])
 	dex = d.get("dex", {})
-	unlocked_recipes = d.get("unlocked_recipes", ["rcp_001", "rcp_002", "rcp_003"])
+	unlocked_recipes = d.get("unlocked_recipes", START_RECIPES.duplicate())
+	begin_day()
+
+
+# --- 저장 / 불러오기 ---------------------------------------------------------
+
+func save_path() -> String:
+	return String(_economy().get("save_path", DEFAULT_SAVE))
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path())
+
+
+func save_game() -> bool:
+	var f := FileAccess.open(save_path(), FileAccess.WRITE)
+	if f == null:
+		push_error("저장 실패: %s" % error_string(FileAccess.get_open_error()))
+		return false
+	f.store_string(JSON.stringify(to_dict(), "\t"))
+	f.close()
+	return true
+
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path()))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("저장 파일을 읽을 수 없어요: " + save_path())
+		return false
+	from_dict(parsed)
+	return true
+
+
+## 저장 파일의 날짜 (없으면 0) — 시작 화면 표시용
+func peek_save_day() -> int:
+	if not has_save():
+		return 0
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(save_path()))
+	return int(parsed.get("day", 0)) if typeof(parsed) == TYPE_DICTIONARY else 0
+
+
+func _economy() -> Dictionary:
+	var db = get_node_or_null("/root/DataDB")
+	return db.economy if db != null else {}
