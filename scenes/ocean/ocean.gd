@@ -122,6 +122,15 @@ func _ready() -> void:
 	Sfx.loop("bgm", "bgm_day", -18.0)
 	Sfx.loop("amb", "ocean", -10.0)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Overlay.paused_allowed = true
+	Overlay.resumed.connect(_on_resumed)
+	if DayCycle.active and Settings.first_time("tut_dive"):
+		Overlay.call_deferred("show_card", "첫 잠수", "물고기를 잡아 오늘 밤 메뉴를 정해요!\n\nWASD·마우스로 헤엄치고, Space/Ctrl로 위아래.\n물고기 가까이 천천히 다가가서 E(또는 클릭) → 바늘이 초록일 때 한 번 더!\n산소가 줄어들면 노란 줄이 있는 보트로 돌아와요. 잡은 물고기도 보트에 보관돼요.\n\nEsc: 일시정지·설정·조작법")
+
+
+func _on_resumed() -> void:
+	if not morning_over and is_inside_tree():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(delta: float) -> void:
@@ -181,9 +190,15 @@ func _process(delta: float) -> void:
 	var zone_color := Color(String(world["colors"].get(zone_id, "#1b7f99")))
 	var target_color := zone_color.darkened(clampf(depth / 120.0, 0.0, 0.6))
 	_water_color = _water_color.lerp(target_color, minf(1.0, 2.0 * delta))
-	env.background_color = _water_color
-	env.fog_light_color = _water_color
-	env.fog_density = lerpf(0.02, 0.07, clampf(depth / 110.0, 0.0, 1.0))
+	if diver.camera.global_position.y > 0.05:
+		# 카메라가 물 밖이면 하늘
+		env.background_color = Color("9fd8f0")
+		env.fog_light_color = Color("cdeefa")
+		env.fog_density = 0.004
+	else:
+		env.background_color = _water_color
+		env.fog_light_color = _water_color
+		env.fog_density = lerpf(0.02, 0.07, clampf(depth / 110.0, 0.0, 1.0))
 	if diver.lantern != null:
 		diver.lantern.visible = depth > float(cfg["lantern"]["min_depth"])
 
@@ -199,9 +214,6 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if morning_over:
-		return
-	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -298,6 +310,9 @@ func _try_add_to_bag(fish_id: String) -> bool:
 
 func _caught_message(judgment: String, fish_id: String) -> String:
 	Sfx.play(judgment if judgment in ["perfect", "good"] else "pickup")
+	var fd: Dictionary = DataDB.get_fish(fish_id)
+	var col := Color("ffe08a") if fd.get("rarity", "common") in ["rare", "legendary"] else Color("bff6ff")
+	Overlay.popup_center("+ %s" % fd.get("name", ""), col, 34)
 	var first: bool = GameState.register_dex(fish_id)
 	return "%s! %s 포획%s" % [judgment.capitalize(), DataDB.get_fish(fish_id)["name"], "  (도감 등록!)" if first else ""]
 
@@ -571,12 +586,16 @@ func _update_hazards(delta: float, ppos: Vector3) -> void:
 				diver.slow(float(jcfg["slow_sec"]), float(jcfg["slow_mult"]))
 				_jelly_cd = float(jcfg["cooldown_sec"])
 				Sfx.play("hurt")
+				Overlay.flash(Color(1.0, 0.4, 0.8), 0.3)
+				diver.shake(0.15)
 				hud.show_message("해파리에 쏘였어요! 산소 -%d, 잠시 느려져요" % int(jcfg["oxygen_loss"]), 2.0)
 				break
 	# 곰치·상어
 	for pr in predators:
 		if pr.update(delta, ppos) == "hit":
 			Sfx.play("hurt", -2.0)
+			Overlay.flash(Color(1, 0.1, 0.1), 0.45)
+			diver.shake(0.35)
 			if bag.is_empty():
 				hud.show_message("%s에게 물릴 뻔했어요!" % pr.cfg["name"], 2.0)
 			else:
@@ -658,6 +677,7 @@ func _bank_bag() -> void:
 		GameState.today["caught"].append(it["fish"])
 	var n := bag.size()
 	Sfx.play("coin")
+	Overlay.popup_center("보트에 %d마리 보관!" % n, Color("ffe08a"), 30)
 	bag.clear()
 	hud.update_bag(bag, bag_cap)
 	hud.show_message("보트에 %d마리 보관했어요" % n, 2.0)
@@ -682,6 +702,7 @@ func _end_morning() -> void:
 		_bank_bag()
 	diver.frozen = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Overlay.paused_allowed = false
 	Sfx.stop("heart")
 	Sfx.stop("amb")
 
@@ -884,14 +905,23 @@ func _build_world() -> void:
 	surf_mesh.size = Vector2(half_width * 2.0 + 120.0, span_z + 120.0)
 	var surf := MeshInstance3D.new()
 	surf.mesh = surf_mesh
-	var surf_mat := StandardMaterial3D.new()
-	surf_mat.albedo_color = Color(0.55, 0.85, 0.95, 0.45)
-	surf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	surf_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	surf_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	surf.material_override = surf_mat
+	surf_mesh.subdivide_width = 60
+	surf_mesh.subdivide_depth = 60
+	surf.material_override = Look.water()
 	surf.position.z = mid_z
 	add_child(surf)
+
+	# 수면에서 내려오는 빛줄기 (얕은 곳일수록 잘 보인다)
+	for i in 14:
+		var ray_mesh := QuadMesh.new()
+		ray_mesh.size = Vector2(rng.randf_range(2.0, 5.0), rng.randf_range(14.0, 26.0))
+		var ray := MeshInstance3D.new()
+		ray.mesh = ray_mesh
+		ray.material_override = Look.light_ray()
+		ray.position = Vector3(rng.randf_range(-half_width + 4, half_width - 4), -ray_mesh.size.y / 2.0, rng.randf_range(z_back + 20.0, z_front - 2.0))
+		ray.rotation = Vector3(0.18, rng.randf_range(0.0, TAU), 0)
+		ray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ray)
 
 	# 구역별 바닥 덩어리 (계단식이라 경계가 절벽이 된다)
 	var floor_colors := { "shallow_reef": Color("d9c38f"), "kelp_forest": Color("8f8a6a"), "reef_cliff": Color("4f5659"), "deep_canyon": Color("1f2328") }

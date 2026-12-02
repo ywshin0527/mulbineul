@@ -16,8 +16,10 @@ config/icon="res://icon.svg"
 DataDB="*res://scripts/autoload/data_db.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 DayCycle="*res://scripts/autoload/day_cycle.gd"
+Settings="*res://scripts/autoload/settings.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
 Look="*res://scripts/autoload/look.gd"
+Overlay="*res://scripts/autoload/overlay.gd"
 
 [display]
 

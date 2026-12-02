@@ -37,7 +37,22 @@ func test_scene(phase: String) -> void:
 
 
 func go(phase: String) -> void:
-	get_tree().change_scene_to_file(SCENES[phase])
+	var card := ""
+	if active:
+		match phase:
+			"morning":
+				card = "Day %d · 아침" % GameState.day
+			"night":
+				card = "Day %d · 밤 영업" % GameState.day
+			"contest":
+				card = "바다 축제 요리 대회"
+	var overlay = get_node_or_null("/root/Overlay")
+	if overlay == null:
+		get_tree().change_scene_to_file(SCENES[phase])
+		return
+	if card != "":
+		overlay.call_deferred("title_card", card)
+	overlay.change_scene(SCENES[phase])
 
 
 func quit_to_menu() -> void:

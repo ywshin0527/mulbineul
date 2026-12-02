@@ -22,7 +22,9 @@
 - `scripts/autoload/game_state.gd` (GameState) — 날짜·돈·아이스박스·평판·빚·업그레이드·도감 + `today`(오늘 기록)·`today_menu`. 전역 상태는 여기에만. `save_game()/load_game()` → `user://save.json`.
 - `scripts/autoload/sfx.gd` (Sfx) — 효과음·배경음을 코드로 합성. `Sfx.play("perfect")`, `Sfx.loop("bgm", "bgm_night")`. 실제 음원으로 바꿀 땐 같은 이름으로 streams에 넣기.
 - `scripts/autoload/look.gd` (Look) — 전역 UI 테마, `Look.mat(color)` 툰 재질, `Look.caustics(color)` 바닥 물결 빛 셰이더.
-- `scripts/autoload/day_cycle.gd` (DayCycle) — 씬 전환. `go("morning"|"prep"|"night"|"settlement")`. `active == false`면 단독 테스트 모드(저장 안 함, 결과 화면에서 재시작).
+- `scripts/autoload/settings.gd` (Settings) — 볼륨·마우스 감도·전체화면·튜토리얼 본 여부. `user://settings.json` (게임 저장과 별개).
+- `scripts/autoload/overlay.gd` (Overlay) — 페이드 전환(`change_scene`), 타이틀 카드, Esc 일시정지·설정·조작법, 튜토리얼 카드(`show_card`), 떠오르는 글자(`popup`), 화면 번쩍임(`flash`). 씬은 `Overlay.paused_allowed = true`로 Esc 일시정지를 허용.
+- `scripts/autoload/day_cycle.gd` (DayCycle) — 씬 전환. `go("morning"|"prep"|"night"|"settlement"|"contest")` — Overlay를 통해 페이드 전환. `active == false`면 단독 테스트 모드(저장 안 함, 결과 화면에서 재시작).
 - `scripts/core/` — 판정·점수·신선도 등 **순수 함수**. Node/씬에 의존하지 않는다. `preload`로 사용.
 - `scenes/ocean/`(낮), `scenes/restaurant/`(밤), `scenes/ui/`. 낮/밤은 별도 씬, DayCycle이 전환.
   - `ocean.gd` 잠수 씬 컨트롤러: 보트(z=+20)에서 -z로 갈수록 깊어지는 띠 4개, 수심 제한(장비), 도구 1~4(뜰채·작살총·덫·맨손), 위험 요소, 덫 회수, 고양이 힌트.

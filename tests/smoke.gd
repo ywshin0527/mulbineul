@@ -12,6 +12,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	print("[smoke] 시작")
+	# 튜토리얼 카드는 게임을 일시정지시키므로 스모크 테스트에선 이미 본 것으로
+	Settings.seen = { "tut_dive": true, "tut_night": true }
+	check(AudioServer.get_bus_index("Music") != -1 and AudioServer.get_bus_index("SFX") != -1, "오디오 버스(배경음·효과음)")
+	Overlay.popup_center("smoke")
+	Overlay.flash()
 	check(Sfx.streams.size() >= 10, "효과음 %d개 합성" % Sfx.streams.size())
 	check(get_tree().root.theme != null, "UI 테마 적용")
 	DayCycle.active = true
@@ -240,6 +245,16 @@ func _run() -> void:
 	if broke:
 		check(broke.game_over and GameState.day == day_b, "3일 연속 미상환 → 파산, 날짜 안 넘어감")
 		_unmount(broke)
+
+	# 일시정지·설정 메뉴
+	Overlay.paused_allowed = true
+	Overlay.toggle_pause()
+	check(get_tree().paused, "Esc 일시정지")
+	Overlay.toggle_pause()
+	check(not get_tree().paused, "일시정지 해제")
+	Overlay.paused_allowed = false
+	await _wait(4.0)
+	check(Sfx.streams.has("bgm_night") and Sfx.streams.has("bgm_day"), "배경음 나눠서 합성 완료")
 
 	await _wait(0.3)          # queue_free된 노드가 정리되도록
 	print("[smoke] 끝 — 실패 %d건" % _failed)

@@ -10,6 +10,8 @@ var camera: Camera3D
 var external_push := Vector3.ZERO   # 해류 (ocean.gd가 매 프레임 설정)
 var lantern: OmniLight3D
 
+var _shake := 0.0
+var _bubbles: CPUParticles3D
 var _slow_t := 0.0
 var _slow_mult := 1.0
 
@@ -80,11 +82,12 @@ func _ready() -> void:
 	_spring.add_child(camera)
 	camera.current = true
 	_update_pivot()
+	_add_bubbles()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var sens := float(cfg.get("mouse_sens", 0.003))
+		var sens := float(cfg.get("mouse_sens", 0.003)) * Settings.mouse_mult
 		_yaw -= event.relative.x * sens
 		_pitch = clampf(_pitch - event.relative.y * sens, -1.3, 0.9)
 
@@ -144,6 +147,39 @@ func add_lantern(light_range: float, energy: float) -> void:
 	add_child(lantern)
 
 
+## 다쳤을 때 카메라 흔들림
+func shake(amount: float = 0.25) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _add_bubbles() -> void:
+	_bubbles = CPUParticles3D.new()
+	_bubbles.amount = 24
+	_bubbles.lifetime = 1.6
+	_bubbles.local_coords = false
+	_bubbles.emitting = false
+	_bubbles.position = Vector3(0, 0.45, -0.5)
+	_bubbles.direction = Vector3(0, 1, 0)
+	_bubbles.spread = 25.0
+	_bubbles.initial_velocity_min = 0.6
+	_bubbles.initial_velocity_max = 1.4
+	_bubbles.gravity = Vector3(0, 0.8, 0)
+	_bubbles.scale_amount_min = 0.5
+	_bubbles.scale_amount_max = 1.2
+	var m := SphereMesh.new()
+	m.radius = 0.04
+	m.height = 0.08
+	m.radial_segments = 6
+	m.rings = 3
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.85, 0.97, 1.0, 0.6)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.material = mat
+	_bubbles.mesh = m
+	add_child(_bubbles)
+
+
 func is_dashing() -> bool:
 	return _dashing
 
@@ -157,6 +193,18 @@ func teleport(pos: Vector3) -> void:
 func _update_pivot() -> void:
 	_pivot.global_position = global_position + Vector3(0, 0.6, 0)
 	_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	if camera != null:
+		if _shake > 0.0:
+			camera.h_offset = randf_range(-_shake, _shake)
+			camera.v_offset = randf_range(-_shake, _shake)
+			_shake = maxf(0.0, _shake - get_physics_process_delta_time() * 1.2)
+		else:
+			camera.h_offset = 0.0
+			camera.v_offset = 0.0
+	if _bubbles != null:
+		# 물속에서 움직이면 숨 거품, 대시하면 더 많이
+		_bubbles.emitting = global_position.y < -0.6 and (velocity.length() > 1.0 or randf() < 0.02)
+		_bubbles.speed_scale = 1.6 if _dashing else 1.0
 
 
 func _mesh(m: Mesh, color: Color) -> MeshInstance3D:

@@ -31,8 +31,50 @@ void fragment() {
 }
 """
 
+const WATER_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix, depth_draw_opaque;
+uniform vec4 top_color : source_color = vec4(0.22, 0.62, 0.78, 0.85);
+uniform vec4 under_color : source_color = vec4(0.75, 0.93, 1.0, 0.55);
+uniform float wave = 0.25;
+varying vec3 wpos;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME;
+	VERTEX.y += (sin(wpos.x * 0.35 + t * 1.3) + cos(wpos.z * 0.28 + t * 1.1)) * wave;
+}
+void fragment() {
+	float ripple = sin(wpos.x * 1.7 + TIME * 2.0) * sin(wpos.z * 1.3 - TIME * 1.6);
+	float spark = smoothstep(0.82, 1.0, ripple);
+	if (FRONT_FACING) {
+		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		ALBEDO = top_color.rgb + vec3(0.6) * fres + vec3(0.9) * spark * 0.4;
+		ALPHA = top_color.a;
+	} else {
+		// 물속에서 올려다본 수면: 밝게 일렁임
+		ALBEDO = under_color.rgb + vec3(1.0) * spark * 0.5;
+		ALPHA = under_color.a;
+	}
+}
+"""
+
+const RAY_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never, shadows_disabled;
+uniform float strength = 0.12;
+void fragment() {
+	float edge = sin(UV.x * 3.14159);
+	float fade = 1.0 - UV.y;
+	float flicker = 0.75 + 0.25 * sin(TIME * 0.7 + UV.x * 6.0);
+	ALBEDO = vec3(0.75, 0.95, 1.0);
+	ALPHA = edge * fade * strength * flicker;
+}
+"""
+
 var theme: Theme
 var _caustics: Shader
+var _water: Shader
+var _ray: Shader
 
 
 func _ready() -> void:
@@ -40,6 +82,24 @@ func _ready() -> void:
 	get_tree().root.theme = theme
 	_caustics = Shader.new()
 	_caustics.code = CAUSTICS_SHADER
+	_water = Shader.new()
+	_water.code = WATER_SHADER
+	_ray = Shader.new()
+	_ray.code = RAY_SHADER
+
+
+## 출렁이는 수면 (위에서 보면 청록, 물속에서 올려다보면 밝게 일렁임)
+func water() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _water
+	return m
+
+
+## 수면에서 내려오는 빛줄기 (가산 혼합)
+func light_ray() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = _ray
+	return m
 
 
 ## 툰 셰이딩 단색 재질 (로우폴리 + 툰)

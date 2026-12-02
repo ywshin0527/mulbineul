@@ -36,6 +36,8 @@ var _out_of_stock_warned := false
 var stove_lock := 0.0            # 불이 난 뒤 화구를 못 쓰는 남은 시간
 var _lock_refresh := 0.0
 var table_count := 4
+var _cam: Camera3D
+var _steam: CPUParticles3D
 
 var stats := {
 	"served": 0, "angry": 0, "burnt": 0, "sales": 0, "tips": 0,
@@ -91,6 +93,9 @@ func _ready() -> void:
 	Sfx.stop("amb")
 	Sfx.stop("heart")
 	Sfx.loop("bgm", "bgm_night", -14.0)
+	Overlay.paused_allowed = true
+	if DayCycle.active and Settings.first_time("tut_night"):
+		Overlay.call_deferred("show_card", "첫 영업", "손님이 자리에 앉으면 오른쪽 주문표에 주문이 떠요.\n\n[조리] → 미니게임 → 완성되면 [서빙]!\n손님 머리 위 ■ 막대는 인내심이에요. 다 떨어지면 화내며 떠나요.\n급하면 [반찬]으로 시간을 벌 수 있어요 (하루 3번).\n\n굽기: 1/2/3 불 세기, Space 뒤집기 · Esc: 일시정지")
 	if debug_stock:
 		hud.show_message("아이스박스가 비어 있어 테스트용 재료를 채웠어요", 5.0)
 	elif menu.is_empty():
@@ -117,6 +122,8 @@ func _process(delta: float) -> void:
 		Sfx.loop("sizzle", "sizzle", -16.0)
 	else:
 		Sfx.stop("sizzle")
+	if _steam != null:
+		_steam.emitting = sizzling
 	if stove_lock > 0.0:
 		stove_lock -= delta
 		_lock_refresh -= delta
@@ -235,6 +242,7 @@ func _on_angry(c) -> void:
 		else:
 			tickets.erase(t)
 	Sfx.play("angry")
+	_popup_at(c, "화났어요!", Color("ff6b5b"))
 	if c.npc_id != "":
 		_npc_after_meal(c, 0.0)
 	else:
@@ -256,6 +264,7 @@ func _on_finished_eating(c) -> void:
 	stats["sat_w"].append(float(c.data.get("review_weight", 1)))
 	_free_table(c)
 	Sfx.play("coin")
+	_popup_at(c, "+%dG" % (price + tip), Color("ffe08a"))
 	if c.npc_id != "":
 		_npc_after_meal(c, sat)
 	elif tip > 0:
@@ -536,8 +545,19 @@ func _refresh_stock() -> void:
 
 # --- 영업 종료 ---------------------------------------------------------------
 
+## 손님 머리 위에 떠오르는 글자
+func _popup_at(c, text: String, color: Color) -> void:
+	if _cam == null or c == null or not is_instance_valid(c):
+		return
+	var world_pos: Vector3 = c.global_position + Vector3(0, 2.3, 0)
+	if _cam.is_position_behind(world_pos):
+		return
+	Overlay.popup(text, _cam.unproject_position(world_pos), color, 28)
+
+
 func _end_service() -> void:
 	service_over = true
+	Overlay.paused_allowed = false
 	Sfx.stop("sizzle")
 	cooking_ticket = null
 	for c in customers:
@@ -633,12 +653,158 @@ func _build_world() -> void:
 	# 입구 매트
 	_box(DOOR + Vector3(-0.5, 0.01, 0), Vector3(1.4, 0.02, 1.0), Color("a33b3b"))
 
+	_decorate()
+
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = 14.0
 	add_child(cam)
 	cam.look_at_from_position(Vector3(9, 11, 11), Vector3(-0.5, 0, 0.3), Vector3.UP)
 	cam.current = true
+	_cam = cam
+
+
+## 인테리어: 벽 장식, 창문, 조명 갓, 화분, 선반, 메뉴판, 간판, 요리사, 화구 김
+func _decorate() -> void:
+	# 벽 아래 나무 판자 + 몰딩
+	_box(Vector3(0, 0.5, -5.12), Vector3(14, 1.0, 0.06), Color("8a5a3b"))
+	_box(Vector3(-6.97, 0.5, 0), Vector3(0.06, 1.0, 10.4), Color("8a5a3b"))
+	_box(Vector3(0, 1.03, -5.1), Vector3(14, 0.06, 0.1), Color("5b3a29"))
+	_box(Vector3(-6.95, 1.03, 0), Vector3(0.1, 0.06, 10.4), Color("5b3a29"))
+	# 창문 틀 + 달
+	_box(Vector3(1.5, 1.9, -5.09), Vector3(2.6, 1.4, 0.04), Color("5b3a29"))
+	_box(Vector3(1.5, 1.9, -5.07), Vector3(2.3, 1.1, 0.04), Color("24345c"))
+	_box(Vector3(1.5, 1.9, -5.05), Vector3(0.06, 1.1, 0.04), Color("5b3a29"))
+	var moon_mesh := SphereMesh.new()
+	moon_mesh.radius = 0.16
+	moon_mesh.height = 0.32
+	var moon := MeshInstance3D.new()
+	moon.mesh = moon_mesh
+	moon.material_override = Look.mat(Color("fff4c2"), 2.0)
+	moon.position = Vector3(2.1, 2.2, -5.04)
+	add_child(moon)
+	# 조명 갓 (테이블 위)
+	for i in table_count:
+		var tpos: Vector3 = TABLES[i]
+		var shade := CylinderMesh.new()
+		shade.top_radius = 0.12
+		shade.bottom_radius = 0.38
+		shade.height = 0.3
+		shade.radial_segments = 10
+		var lamp := MeshInstance3D.new()
+		lamp.mesh = shade
+		lamp.material_override = Look.mat(Color("f4a259"), 0.6)
+		lamp.position = tpos + Vector3(0, 2.6, 0)
+		add_child(lamp)
+		_box(tpos + Vector3(0, 2.95, 0), Vector3(0.02, 0.5, 0.02), Color("3a2a20"))
+	# 화분
+	for p in [Vector3(-6.4, 0, 4.6), Vector3(3.3, 0, -4.6), Vector3(-6.4, 0, -1.8)]:
+		var pot := CylinderMesh.new()
+		pot.top_radius = 0.28
+		pot.bottom_radius = 0.2
+		pot.height = 0.45
+		var pot_mi := MeshInstance3D.new()
+		pot_mi.mesh = pot
+		pot_mi.material_override = Look.mat(Color("b5651d"))
+		pot_mi.position = p + Vector3(0, 0.22, 0)
+		add_child(pot_mi)
+		for k in 3:
+			var leaf := SphereMesh.new()
+			leaf.radius = 0.3
+			leaf.height = 0.6
+			leaf.radial_segments = 6
+			leaf.rings = 3
+			var leaf_mi := MeshInstance3D.new()
+			leaf_mi.mesh = leaf
+			leaf_mi.material_override = Look.mat(Color("4f9a4b").lerp(Color("7fb069"), k / 3.0))
+			leaf_mi.position = p + Vector3(randf_range(-0.12, 0.12), 0.65 + k * 0.22, randf_range(-0.12, 0.12))
+			add_child(leaf_mi)
+	# 선반과 병들 (주방 벽)
+	_box(Vector3(-3.5, 2.1, -5.0), Vector3(4.0, 0.08, 0.35), Color("6e4b2e"))
+	var jar_colors := [Color("d9a066"), Color("c0392b"), Color("f2efe6"), Color("7fb069"), Color("e5c07b")]
+	for i in 8:
+		var jar := CylinderMesh.new()
+		jar.top_radius = 0.1
+		jar.bottom_radius = 0.12
+		jar.height = randf_range(0.25, 0.45)
+		var jar_mi := MeshInstance3D.new()
+		jar_mi.mesh = jar
+		jar_mi.material_override = Look.mat(jar_colors[i % jar_colors.size()])
+		jar_mi.position = Vector3(-5.2 + i * 0.48, 2.14 + jar.height / 2.0, -4.95)
+		add_child(jar_mi)
+	# 칠판 메뉴판
+	_box(Vector3(4.2, 1.9, -5.08), Vector3(1.8, 1.2, 0.05), Color("2f3b33"))
+	var menu_text := PackedStringArray(["오늘의 메뉴"])
+	for rid in menu:
+		menu_text.append(String(DataDB.recipes[rid]["name"]) + (" ★" if specials.has(rid) else ""))
+	var board := Label3D.new()
+	board.text = "\n".join(menu_text)
+	board.font_size = 28
+	board.pixel_size = 0.0045
+	board.modulate = Color("f2efe6")
+	board.position = Vector3(4.2, 1.95, -5.04)
+	add_child(board)
+	# 요리사 (화구 앞)
+	var chef_body := CapsuleMesh.new()
+	chef_body.radius = 0.3
+	chef_body.height = 1.2
+	var chef := MeshInstance3D.new()
+	chef.mesh = chef_body
+	chef.material_override = Look.mat(Color("f7f7f2"))
+	chef.position = Vector3(-5.2, 0.6, -3.2)
+	add_child(chef)
+	var head := SphereMesh.new()
+	head.radius = 0.22
+	head.height = 0.44
+	var head_mi := MeshInstance3D.new()
+	head_mi.mesh = head
+	head_mi.material_override = Look.mat(Color("f1c27d"))
+	head_mi.position = Vector3(-5.2, 1.4, -3.2)
+	add_child(head_mi)
+	var hat := CylinderMesh.new()
+	hat.top_radius = 0.24
+	hat.bottom_radius = 0.17
+	hat.height = 0.35
+	var hat_mi := MeshInstance3D.new()
+	hat_mi.mesh = hat
+	hat_mi.material_override = Look.mat(Color.WHITE)
+	hat_mi.position = Vector3(-5.2, 1.75, -3.2)
+	add_child(hat_mi)
+	# 화구 김
+	_steam = CPUParticles3D.new()
+	_steam.amount = 30
+	_steam.lifetime = 1.8
+	_steam.emitting = false
+	_steam.position = Vector3(-5.2, 1.2, -4.3)
+	_steam.direction = Vector3(0, 1, 0)
+	_steam.spread = 15.0
+	_steam.initial_velocity_min = 0.4
+	_steam.initial_velocity_max = 0.8
+	_steam.gravity = Vector3(0, 0.3, 0)
+	_steam.scale_amount_min = 0.6
+	_steam.scale_amount_max = 1.6
+	var puff := SphereMesh.new()
+	puff.radius = 0.12
+	puff.height = 0.24
+	puff.radial_segments = 6
+	puff.rings = 3
+	var puff_mat := StandardMaterial3D.new()
+	puff_mat.albedo_color = Color(1, 1, 1, 0.35)
+	puff_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puff_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = puff_mat
+	_steam.mesh = puff
+	add_child(_steam)
+	# 입구 간판
+	var signboard := Label3D.new()
+	signboard.text = "우리 식당"
+	signboard.font_size = 64
+	signboard.pixel_size = 0.006
+	signboard.modulate = Color("ffd28a")
+	signboard.outline_size = 12
+	signboard.position = DOOR + Vector3(-0.5, 2.6, 0)
+	signboard.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(signboard)
 
 
 func _box(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:

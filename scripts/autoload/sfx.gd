@@ -10,14 +10,19 @@ var streams: Dictionary = {}
 var _pool: Array = []
 var _next := 0
 var _loops: Dictionary = {}      # key -> AudioStreamPlayer
+var _pending: Dictionary = {}    # 아직 합성 중인 소리를 loop() 했을 때: key -> [sound, volume_db]
+var ready_all := false
 
 
 func _ready() -> void:
-	_build()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_short()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
 		add_child(p)
 		_pool.append(p)
+	_build_long()   # 배경음 등 긴 소리는 여러 프레임에 나눠 합성 (웹에서 시작 시 멈춤 방지)
 
 
 func play(sound: String, volume_db: float = -6.0, pitch: float = 1.0) -> void:
@@ -33,10 +38,13 @@ func play(sound: String, volume_db: float = -6.0, pitch: float = 1.0) -> void:
 
 func loop(key: String, sound: String, volume_db: float = -14.0) -> void:
 	if not streams.has(sound):
+		_pending[key] = [sound, volume_db]
 		return
+	_pending.erase(key)
 	var p: AudioStreamPlayer = _loops.get(key)
 	if p == null:
 		p = AudioStreamPlayer.new()
+		p.bus = "Music" if key == "bgm" else "SFX"
 		add_child(p)
 		_loops[key] = p
 	if p.stream == streams[sound] and p.playing:
@@ -48,6 +56,7 @@ func loop(key: String, sound: String, volume_db: float = -14.0) -> void:
 
 
 func stop(key: String) -> void:
+	_pending.erase(key)
 	var p: AudioStreamPlayer = _loops.get(key)
 	if p != null:
 		p.stop()
@@ -60,7 +69,7 @@ func stop_all_loops() -> void:
 
 # --- 합성 ---------------------------------------------------------------------
 
-func _build() -> void:
+func _build_short() -> void:
 	streams["perfect"] = _wav(_notes([1047.0, 1319.0, 1568.0], 0.07, 0.25, 0.35))
 	streams["good"] = _wav(_notes([880.0, 1047.0], 0.07, 0.2, 0.3))
 	streams["bad"] = _wav(_sweep(300.0, 140.0, 0.3, 0.35, true))
@@ -72,10 +81,44 @@ func _build() -> void:
 	streams["fire"] = _wav(_alarm(1.2))
 	streams["angry"] = _wav(_sweep(400.0, 200.0, 0.5, 0.35, true))
 	streams["heartbeat"] = _wav(_heartbeat(), true)
-	streams["sizzle"] = _wav(_sizzle(2.0), true)
-	streams["ocean"] = _wav(_noise(4.0, 0.25, 350.0, 0.25), true)
-	streams["bgm_day"] = _wav(_bgm_day(), true)
-	streams["bgm_night"] = _wav(_bgm_night(), true)
+
+
+func _build_long() -> void:
+	await get_tree().process_frame
+	_add_long("sizzle", await _sizzle(2.0))
+	_add_long("ocean", await _noise_async(4.0, 0.25, 350.0, 0.25))
+	_add_long("bgm_day", await _bgm_day())
+	_add_long("bgm_night", await _bgm_night())
+	ready_all = true
+
+
+func _add_long(sound: String, samples: PackedFloat32Array) -> void:
+	streams[sound] = _wav(samples, true)
+	for key in _pending.keys():
+		if _pending[key][0] == sound:
+			loop(key, sound, float(_pending[key][1]))
+
+
+## 합성 루프 중간중간 프레임을 양보한다
+func _yield(i: int) -> void:
+	if i % 6000 == 0:
+		await get_tree().process_frame
+
+
+func _noise_async(dur: float, amp: float, cutoff: float, lfo: float) -> PackedFloat32Array:
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var a := clampf(TAU * cutoff / RATE, 0.0, 1.0)
+	var y := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in n:
+		await _yield(i)
+		y += a * (rng.randf_range(-1.0, 1.0) - y)
+		var t := float(i) / RATE
+		out[i] = y * amp * (0.6 + 0.4 * sin(TAU * lfo * t)) * 3.0
+	return out
 
 
 func _wav(samples: PackedFloat32Array, looped: bool = false) -> AudioStreamWAV:
@@ -153,6 +196,7 @@ func _sizzle(dur: float) -> PackedFloat32Array:
 	rng.seed = 11
 	var prev := 0.0
 	for i in n:
+		await _yield(i)
 		var w := rng.randf_range(-1.0, 1.0)
 		var hp := w - prev          # 고역 통과 → 지글지글
 		prev = w
@@ -195,6 +239,7 @@ func _bgm_day() -> PackedFloat32Array:
 	for k in pattern.size():
 		var f: float = notes[pattern[k]]
 		var s := int(k * step * RATE)
+		await get_tree().process_frame
 		for i in range(s, mini(n, s + int(1.2 * RATE))):
 			var t := float(i - s) / RATE
 			out[i] += (sin(TAU * f * t) + 0.3 * sin(TAU * f * 2.0 * t)) * exp(-t * 3.0) * 0.08
@@ -220,6 +265,7 @@ func _bgm_night() -> PackedFloat32Array:
 			for j in period:
 				buf[j] = rng.randf_range(-1.0, 1.0)
 			var idx := 0
+			await get_tree().process_frame
 			for i in range(start, mini(n, start + int(1.3 * RATE))):
 				var nxt := (idx + 1) % period
 				var v := 0.497 * (buf[idx] + buf[nxt])
