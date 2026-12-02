@@ -10,6 +10,7 @@ const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
 const EconomyRules = preload("res://scripts/core/economy_rules.gd")
 const GameStateScript = preload("res://scripts/autoload/game_state.gd")
 const NpcRules = preload("res://scripts/core/npc_rules.gd")
+const ContestRules = preload("res://scripts/core/contest_rules.gd")
 
 var _passed := 0
 var _failed := 0
@@ -24,6 +25,7 @@ func _initialize() -> void:
 	_test_save_roundtrip()
 	_test_m4_rules()
 	_test_npc_rules()
+	_test_contest_rules()
 	print("\n결과: %d 통과, %d 실패" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -312,4 +314,29 @@ func _test_npc_rules() -> void:
 	check(not NpcRules.reward_due(grandma, { "affinity": 5.0, "rewarded": true }), "보상은 한 번만")
 	check(NpcRules.pick_line(grandma, "arrive", 0.0) != "", "대사 고르기")
 	check(grandma["reward"]["recipe"] == "rcp_005", "할머니 보상 = 해물탕")
+	db.free()
+
+
+func _test_contest_rules() -> void:
+	var w := { "dex": 0.3, "reputation": 0.3, "dish": 0.4 }
+	var full := ContestRules.score(12, 12, 5.0, 5.0, w)
+	check(is_equal_approx(float(full["total"]), 100.0), "만점 100")
+	var zero := ContestRules.score(0, 12, 1.0, 0.0, w)
+	check(is_equal_approx(float(zero["total"]), 0.0), "최저 0")
+	var mid := ContestRules.score(6, 12, 3.0, 4.0, w)
+	check(is_equal_approx(float(mid["total"]), 15.0 + 15.0 + 32.0), "도감 절반·평판 3·요리 4 = 62")
+	var rivals := [{ "score": 52 }, { "score": 66 }, { "score": 80 }]
+	check(ContestRules.rank(85.0, rivals) == 1, "85점 우승")
+	check(ContestRules.rank(80.0, rivals) == 1, "동점이면 플레이어 승")
+	check(ContestRules.rank(70.0, rivals) == 2, "70점 준우승")
+	check(ContestRules.rank(10.0, rivals) == 4, "10점 4위")
+	check(ContestRules.is_bankrupt(3, 3) and not ContestRules.is_bankrupt(2, 3), "연속 3일 미상환이면 파산")
+	check(ContestRules.days_until(25, 30) == 5, "대회까지 5일")
+	check(EconomyRules.payment_due(30, 80, 10, 0, 300) == 300, "상환액 상한 300")
+	check(EconomyRules.payment_due(30, 80, 10, 50, 300) == 350, "상한 + 밀린 돈")
+	var db = DataDBScript.new()
+	db.load_all()
+	var ctx := KitchenRules.cook_context({ "knife": 2, "kitchen_timer": 1 }, db.upgrades, { "step_sec": 8 })
+	check(is_equal_approx(float(ctx["knife_mult"]), 1.2) and ctx["timer_warn"] and is_equal_approx(float(ctx["slow_step_sec"]), 8.0), "조리 컨텍스트")
+	check(db.economy["contest"]["rivals"].size() == 3, "라이벌 3명")
 	db.free()

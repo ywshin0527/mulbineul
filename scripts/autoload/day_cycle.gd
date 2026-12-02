@@ -9,6 +9,7 @@ const SCENES := {
 	"prep": "res://scenes/ui/menu_board.tscn",
 	"night": "res://scenes/restaurant/restaurant.tscn",
 	"settlement": "res://scenes/ui/settlement.tscn",
+	"contest": "res://scenes/ui/contest.tscn",
 }
 
 var active := false

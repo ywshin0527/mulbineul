@@ -14,8 +14,8 @@ static func reputation_after_day(rep: float, avg_satisfaction: float, had_custom
 
 
 ## 그날 갚아야 할 금액 (밀린 금액 포함)
-static func payment_due(day: int, base: int, growth: int, arrears: int) -> int:
-	return base + growth * maxi(day - 1, 0) + arrears
+static func payment_due(day: int, base: int, growth: int, arrears: int, cap: int = 999999) -> int:
+	return mini(base + growth * maxi(day - 1, 0), cap) + arrears
 
 
 ## 가진 돈으로 최대한 갚는다. 결과: { paid, shortfall, money }

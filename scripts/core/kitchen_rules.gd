@@ -249,3 +249,14 @@ static func needs_fire(steps: Array) -> bool:
 ## 칼 업그레이드: 판정 허용 범위 배율
 static func knife_mult(level: int, pct_per_level: float) -> float:
 	return 1.0 + level * pct_per_level / 100.0
+
+
+## 조리 창에 넘길 업그레이드 효과 묶음 (식당·대회 공용)
+static func cook_context(levels: Dictionary, upgrades: Dictionary, slow: Dictionary) -> Dictionary:
+	return {
+		"stove_level": int(levels.get("stove", 0)),
+		"stove_pct": float(upgrades["stove"]["effect"]["green_zone_pct_per_level"]),
+		"knife_mult": knife_mult(int(levels.get("knife", 0)), float(upgrades["knife"]["effect"]["judge_window_pct_per_level"])),
+		"timer_warn": int(levels.get("kitchen_timer", 0)) > 0,
+		"slow_step_sec": float(slow.get("step_sec", 0.0)),
+	}

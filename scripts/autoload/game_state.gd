@@ -26,6 +26,9 @@ var traps: Array = []
 var cat_fed: int = 0
 ## 단골 NPC 상태: id -> { "affinity": float, "rewarded": bool, "visits": int }
 var npc_state: Dictionary = {}
+var missed_streak: int = 0           # 빚을 다 못 갚은 연속 일수
+var contest_done: bool = false
+var contest_result: Dictionary = {}  # { rank, total, recipe, ... }
 
 ## 오늘 하루 기록 (저장하지 않음)
 var today: Dictionary = {}
@@ -49,6 +52,9 @@ func reset() -> void:
 	traps = []
 	cat_fed = 0
 	npc_state = {}
+	missed_streak = 0
+	contest_done = false
+	contest_result = {}
 	begin_day()
 
 
@@ -87,6 +93,18 @@ func npc(id: String) -> Dictionary:
 	return npc_state[id]
 
 
+## 오늘이 요리 대회 날인지
+func is_contest_day() -> bool:
+	return not contest_done and day >= int(_economy().get("contest", {}).get("day", 30))
+
+
+## 대회까지 남은 날 (지났으면 -1)
+func days_to_contest() -> int:
+	if contest_done:
+		return -1
+	return int(_economy().get("contest", {}).get("day", 30)) - day
+
+
 func set_reputation(value: float) -> void:
 	reputation = clampf(value, 1.0, 5.0)
 	reputation_changed.emit(reputation)
@@ -105,6 +123,7 @@ func to_dict() -> Dictionary:
 		"icebox": icebox, "upgrade_levels": upgrade_levels,
 		"dex": dex, "unlocked_recipes": unlocked_recipes,
 		"traps": traps, "cat_fed": cat_fed, "npc_state": npc_state,
+		"missed_streak": missed_streak, "contest_done": contest_done, "contest_result": contest_result,
 	}
 
 
@@ -123,6 +142,9 @@ func from_dict(d: Dictionary) -> void:
 	traps = d.get("traps", [])
 	cat_fed = int(d.get("cat_fed", 0))
 	npc_state = d.get("npc_state", {})
+	missed_streak = int(d.get("missed_streak", 0))
+	contest_done = bool(d.get("contest_done", false))
+	contest_result = d.get("contest_result", {})
 	begin_day()
 
 

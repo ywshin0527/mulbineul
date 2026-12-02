@@ -105,6 +105,11 @@ func _ready() -> void:
 	hud.set_tool(_tool_text())
 
 	var intro := "Day %d · 06:00 — 잠수 시작! (보트에서 멀어질수록 깊어져요)" % GameState.day
+	var dleft := GameState.days_to_contest()
+	if dleft == 0:
+		intro += "  ·  오늘 밤은 바다 축제 요리 대회! 대표 요리 재료를 잡아요"
+	elif dleft > 0 and dleft <= 7:
+		intro += "  ·  요리 대회까지 D-%d" % dleft
 	var ready_traps := 0
 	for tr in GameState.traps:
 		if tr.get("resolved", false):

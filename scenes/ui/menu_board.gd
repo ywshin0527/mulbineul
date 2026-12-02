@@ -43,6 +43,13 @@ func _ready() -> void:
 	margin.add_child(vb)
 
 	vb.add_child(_label("Day %d · 12:00 저녁 준비" % GameState.day, 28))
+	var dleft := GameState.days_to_contest()
+	if GameState.is_contest_day():
+		var notice := _label("오늘은 바다 축제 요리 대회 날! 영업 대신 대회에 나가요. 대표 요리 한 가지를 대회장에서 골라요.", 18)
+		notice.modulate = Color("f2c14e")
+		vb.add_child(notice)
+	elif dleft > 0:
+		vb.add_child(_label("바다 축제 요리 대회까지 D-%d" % dleft, 16))
 	vb.add_child(_label("평판 %.1f성 · 소지금 %dG" % [GameState.reputation, GameState.money], 16))
 	vb.add_child(_label("오늘 잡은 것: " + _caught_text(), 16))
 	vb.add_child(HSeparator.new())
@@ -95,7 +102,7 @@ func _ready() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(spacer)
 	var start := Button.new()
-	start.text = "18:00 영업 시작"
+	start.text = "대회장으로" if GameState.is_contest_day() else "18:00 영업 시작"
 	start.custom_minimum_size = Vector2(0, 48)
 	start.pressed.connect(_on_start)
 	vb.add_child(start)
@@ -143,6 +150,9 @@ func _update_info() -> void:
 
 
 func _on_start() -> void:
+	if GameState.is_contest_day():
+		DayCycle.go("contest")
+		return
 	var menu: Array = []
 	for row in rows:
 		if row["pick"].button_pressed:

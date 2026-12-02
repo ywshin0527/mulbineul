@@ -212,6 +212,35 @@ func _run() -> void:
 	GameState.money = -1
 	check(GameState.load_game() and GameState.money == money, "불러오기")
 
+	# 30일 차 요리 대회
+	GameState.day = 30
+	GameState.contest_done = false
+	GameState.unlocked_recipes = ["rcp_001", "rcp_002", "rcp_003"]
+	GameState.icebox = []
+	GameState.add_fish("fish_001")
+	check(GameState.is_contest_day(), "30일 차는 대회 날")
+	var contest = await _mount("res://scenes/ui/contest.tscn", 0.3)
+	if contest:
+		contest.choose("rcp_001")
+		await _wait(0.2)
+		check(contest.overlay.is_active(), "대회 요리 조리 시작")
+		contest.overlay.abort()
+		contest._on_cook_done({ "burnt": false, "judgments": ["perfect", "perfect"], "slow_steps": 0, "rescued": false })
+		await _wait(0.2)
+		check(GameState.contest_done and int(contest.result.get("rank", 0)) >= 1, "대회 순위 %d위, %.0f점" % [int(contest.result.get("rank", 0)), float(contest.result.get("total", 0))])
+		contest._advance_and_save()
+		check(GameState.day == 31 and not GameState.is_contest_day(), "대회 뒤 자유 플레이 31일 차")
+		_unmount(contest)
+
+	# 파산: 3일 연속 상환 실패
+	GameState.money = 0
+	GameState.missed_streak = 2
+	var day_b: int = GameState.day
+	var broke = await _mount("res://scenes/ui/settlement.tscn", 0.3)
+	if broke:
+		check(broke.game_over and GameState.day == day_b, "3일 연속 미상환 → 파산, 날짜 안 넘어감")
+		_unmount(broke)
+
 	await _wait(0.3)          # queue_free된 노드가 정리되도록
 	print("[smoke] 끝 — 실패 %d건" % _failed)
 	get_tree().quit(1 if _failed > 0 else 0)

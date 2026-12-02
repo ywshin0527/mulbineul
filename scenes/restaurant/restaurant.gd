@@ -344,15 +344,8 @@ func _take_for(t) -> bool:
 
 
 func _start_overlay(t) -> void:
-	var levels: Dictionary = GameState.upgrade_levels
 	var slow: Dictionary = ccfg.get("slow_penalty", {}).get(t["recipe"], {})
-	var ctx := {
-		"stove_level": int(levels.get("stove", 0)),
-		"stove_pct": float(DataDB.upgrades["stove"]["effect"]["green_zone_pct_per_level"]),
-		"knife_mult": KitchenRules.knife_mult(int(levels.get("knife", 0)), float(DataDB.upgrades["knife"]["effect"]["judge_window_pct_per_level"])),
-		"timer_warn": int(levels.get("kitchen_timer", 0)) > 0,
-		"slow_step_sec": float(slow.get("step_sec", 0.0)),
-	}
+	var ctx := KitchenRules.cook_context(GameState.upgrade_levels, DataDB.upgrades, slow)
 	hud.cook_overlay.start(DataDB.recipes[t["recipe"]]["name"], ccfg["recipes"][t["recipe"]], ccfg, ctx)
 
 

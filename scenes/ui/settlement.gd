@@ -5,8 +5,10 @@ extends Control
 
 const KitchenRules = preload("res://scripts/core/kitchen_rules.gd")
 const EconomyRules = preload("res://scripts/core/economy_rules.gd")
+const ContestRules = preload("res://scripts/core/contest_rules.gd")
 const CATEGORY_NAMES := { "dive": "잠수 장비", "kitchen": "주방", "restaurant": "식당" }
 
+var game_over := false
 var _shop_list: VBoxContainer
 var _money_label: Label
 
@@ -39,7 +41,7 @@ func _ready() -> void:
 	vb.add_theme_constant_override("separation", 10)
 	margin.add_child(vb)
 
-	vb.add_child(_label("Day %d 정산" % (GameState.day - 1), 28))
+	vb.add_child(_label(("Day %d 정산 — 파산" % GameState.day) if game_over else ("Day %d 정산" % (GameState.day - 1)), 28))
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 24)
@@ -59,17 +61,31 @@ func _ready() -> void:
 	_shop_list = VBoxContainer.new()
 	_shop_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_shop_list)
-	_refresh_shop()
+	if game_over:
+		_money_label.text = "식당 문을 닫았어요"
+	else:
+		_refresh_shop()
 
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 16)
 	vb.add_child(buttons)
 	var next := Button.new()
-	next.text = "Day %d 시작" % GameState.day
 	next.custom_minimum_size = Vector2(200, 44)
-	next.pressed.connect(func(): DayCycle.go("morning"))
-	buttons.add_child(next)
+	if game_over:
+		next.text = "마지막 저장에서 다시"
+		next.disabled = not GameState.has_save()
+		next.pressed.connect(func(): DayCycle.continue_game())
+		var fresh := Button.new()
+		fresh.text = "새 게임"
+		fresh.custom_minimum_size = Vector2(160, 44)
+		fresh.pressed.connect(func(): DayCycle.new_game())
+		buttons.add_child(next)
+		buttons.add_child(fresh)
+	else:
+		next.text = "Day %d 시작" % GameState.day
+		next.pressed.connect(func(): DayCycle.go("morning"))
+		buttons.add_child(next)
 	var menu := Button.new()
 	menu.text = "처음 화면"
 	menu.custom_minimum_size = Vector2(160, 44)
@@ -92,15 +108,18 @@ func _apply_settlement() -> PackedStringArray:
 
 	# 빚 상환
 	var due := EconomyRules.payment_due(GameState.day, int(eco.get("daily_payment_base", 80)),
-		int(eco.get("daily_payment_growth", 10)), GameState.arrears)
+		int(eco.get("daily_payment_growth", 10)), GameState.arrears, int(eco.get("daily_payment_max", 999999)))
 	var pay := EconomyRules.settle_payment(GameState.money, due)
 	GameState.money = int(pay["money"])
 	GameState.money_changed.emit(GameState.money)
 	GameState.arrears = int(pay["shortfall"])
 	lines.append("빚 상환  %dG / %dG" % [int(pay["paid"]), due])
+	var max_missed := int(eco.get("max_missed_days", 3))
 	if GameState.arrears > 0:
-		lines.append("   → %dG를 못 갚았어요. 내일 상환액에 더해져요." % GameState.arrears)
+		GameState.missed_streak += 1
+		lines.append("   → %dG를 못 갚았어요. 내일 상환액에 더해져요. (연속 %d/%d일)" % [GameState.arrears, GameState.missed_streak, max_missed])
 	else:
+		GameState.missed_streak = 0
 		lines.append("   → 오늘 상환 목표 달성!")
 	lines.append("남은 돈  %dG" % GameState.money)
 	lines.append("")
@@ -146,6 +165,19 @@ func _apply_settlement() -> PackedStringArray:
 		for nid in visited:
 			parts.append("%s %.1f" % [DataDB.npcs[nid]["name"], float(GameState.npc(nid)["affinity"])])
 		lines.append("오늘 온 단골 (호감도): " + ", ".join(parts))
+
+	# 빚을 연속으로 못 갚으면 파산 (다음 날로 넘기지 않고, 저장도 하지 않는다)
+	if ContestRules.is_bankrupt(GameState.missed_streak, max_missed):
+		game_over = true
+		lines.append("")
+		lines.append("빚을 %d일 연속 갚지 못해 식당을 넘기게 됐어요…" % max_missed)
+		return lines
+
+	var dleft := GameState.days_to_contest() - 1
+	if dleft == 0:
+		lines.append("내일은 바다 축제 요리 대회!")
+	elif dleft > 0 and dleft <= 7:
+		lines.append("요리 대회까지 D-%d" % dleft)
 
 	# 다음 날로 넘기고 저장
 	GameState.advance_day()
