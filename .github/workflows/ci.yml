@@ -70,19 +70,19 @@ jobs:
           set -e
           mkdir -p build/web build/windows build/linux
           godot --headless --export-release "Web" build/web/index.html
-          godot --headless --export-release "Windows Desktop" build/windows/Mulbineul.exe
-          godot --headless --export-release "Linux" build/linux/Mulbineul.x86_64
+          godot --headless --export-release "Windows Desktop" build/windows/Dive.exe
+          godot --headless --export-release "Linux" build/linux/Dive.x86_64
           ls -la build/*
           test -f build/web/index.html
-          test -f build/windows/Mulbineul.exe
-          test -f build/linux/Mulbineul.x86_64
+          test -f build/windows/Dive.exe
+          test -f build/linux/Dive.x86_64
 
       - name: 압축
         run: |
           cd build
-          (cd windows && zip -r ../Mulbineul-windows.zip .)
-          (cd linux && zip -r ../Mulbineul-linux.zip .)
-          (cd web && zip -r ../Mulbineul-web.zip .)
+          (cd windows && zip -r ../Dive-windows.zip .)
+          (cd linux && zip -r ../Dive-linux.zip .)
+          (cd web && zip -r ../Dive-web.zip .)
 
       - uses: actions/upload-artifact@v4
         with:

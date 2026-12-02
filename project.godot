@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="물비늘 식당 (Mulbineul)"
+config/name="Dive"
 config/description="낮엔 잠수, 밤엔 요리 - 3D 잠수 채집 + 요리 경영 시뮬레이션"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")

@@ -136,7 +136,7 @@ func _show_result(sc: Dictionary, rivals: Array, place: int) -> void:
 	_body.add_child(_label("도감 %.0f점 + 평판 %.0f점 + 요리 %.0f점 = %.0f점" % [sc["dex"], sc["reputation"], sc["dish"], sc["total"]], 20))
 	_body.add_child(HSeparator.new())
 	var board: Array = rivals.duplicate()
-	board.append({ "name": "물비늘 식당 (나)", "score": float(sc["total"]), "me": true })
+	board.append({ "name": "우리 식당 (나)", "score": float(sc["total"]), "me": true })
 	board.sort_custom(func(a, b): return float(a["score"]) > float(b["score"]) or (float(a["score"]) == float(b["score"]) and a.get("me", false)))
 	for i in board.size():
 		var row := _label("%d위  %s — %.0f점" % [i + 1, board[i]["name"], float(board[i]["score"])], 18)

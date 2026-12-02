@@ -48,7 +48,7 @@ func _ready() -> void:
 	night.pressed.connect(func(): DayCycle.test_scene("night"))
 	row.add_child(night)
 
-	var lines := PackedStringArray(["물비늘 식당", "낮엔 잠수, 밤엔 요리", ""])
+	var lines := PackedStringArray(["Dive", "낮엔 잠수, 밤엔 요리", ""])
 	if db.errors.is_empty():
 		lines.append("데이터 검증: OK")
 	else:
