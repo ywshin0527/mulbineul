@@ -205,6 +205,7 @@ export class Game {
 		this.fov += (this.settings.fov * adsAmt - this.fov) * Math.min(1, dt * 14);
 		cam.fov = this.fov; cam.updateProjectionMatrix();
 		rd.gunCamera.fov = 55; rd.gunCamera.updateProjectionMatrix();
+		this.viewmodel.set(w, this.cfg.skin);
 		this.viewmodel.update(dt, { speed: player.alive ? player.speed : 0, onGround: player.onGround, ads: player.ads, look: this.input.look, weapon: w });
 		this.hud.scope(player.ads && w.scope && player.alive);
 		// 봇
