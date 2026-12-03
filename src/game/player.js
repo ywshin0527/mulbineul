@@ -1,0 +1,145 @@
+import { moveBody, BODY } from '../core/collision.js';
+import { RULES, clamp, currentSpread, bloomAfterShot, bloomRecover } from '../core/rules.js';
+import { WEAPONS, WEAPON_ORDER } from '../core/weapons.js';
+
+export class Player {
+	constructor() {
+		this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 };
+		this.height = BODY.height; this.onGround = true;
+		this.yaw = 0; this.pitch = 0; this.recoil = { pitch: 0, yaw: 0 };
+		this.hp = RULES.maxHealth; this.alive = true;
+		this.slideT = 0; this.slideCd = 0; this.slideDir = { x: 0, z: 0 };
+		this.eye = BODY.eye; this.stepAcc = 0; this.landVel = 0;
+		this.ammo = {}; this.weaponId = 'vx7'; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false; this.unlocked = ['pivot', 'vx7'];
+		this.events = [];
+	}
+	get weapon() { return WEAPONS[this.weaponId]; }
+	get speed() { return Math.hypot(this.vel.x, this.vel.z); }
+
+	resetRound(spawn, facingZ) {
+		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
+		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
+		this.hp = RULES.maxHealth; this.alive = true; this.slideT = 0; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
+		for (const id of WEAPON_ORDER) this.ammo[id] = WEAPONS[id].mag;
+		this.events.length = 0;
+	}
+
+	switchTo(id) {
+		if (!this.unlocked.includes(id) || id === this.weaponId) return false;
+		this.weaponId = id; this.reloadT = 0; this.fireCd = 0.25; this.ads = false; this.events.push({ type: 'swap' }); return true;
+	}
+
+	startReload() {
+		const w = this.weapon;
+		if (this.reloadT > 0 || this.ammo[w.id] >= w.mag) return;
+		this.reloadT = w.reload; this.events.push({ type: 'reload', time: w.reload });
+	}
+
+	update(dt, input, solids, sens, active) {
+		this.events.length = 0;
+		const w = this.weapon;
+		if (active && this.alive) {
+			const k = 0.0022 * sens * (this.ads ? w.adsFov * 1.2 : 1);
+			this.yaw -= input.mouse.dx * k;
+			this.pitch = clamp(this.pitch - input.mouse.dy * k, -1.5, 1.5);
+		}
+		// 반동 회복
+		const rr = 1 - Math.exp(-dt * 7);
+		this.recoil.pitch -= this.recoil.pitch * rr; this.recoil.yaw -= this.recoil.yaw * rr;
+
+		this.ads = active && this.alive && input.mouse.right && this.reloadT <= 0;
+		this.bloom = bloomRecover(w, this.bloom, dt);
+		this.fireCd = Math.max(0, this.fireCd - dt);
+		this.slideCd = Math.max(0, this.slideCd - dt);
+
+		// 무기 교체
+		if (active && this.alive) {
+			WEAPON_ORDER.forEach((id, i) => { if (input.was('Digit' + (i + 1))) this.switchTo(id); });
+			if (input.wheel) {
+				const ul = WEAPON_ORDER.filter(id => this.unlocked.includes(id));
+				const i = ul.indexOf(this.weaponId);
+				this.switchTo(ul[(i + input.wheel + ul.length) % ul.length]);
+			}
+			if (input.was('KeyR')) this.startReload();
+		}
+		if (this.reloadT > 0) {
+			this.reloadT -= dt;
+			if (this.reloadT <= 0) { this.ammo[w.id] = w.mag; this.reloadT = 0; }
+		}
+
+		// 이동
+		let wx = 0, wz = 0;
+		if (active && this.alive) {
+			if (input.down('KeyW')) wz -= 1; if (input.down('KeyS')) wz += 1;
+			if (input.down('KeyA')) wx -= 1; if (input.down('KeyD')) wx += 1;
+		}
+		const l = Math.hypot(wx, wz); if (l > 0) { wx /= l; wz /= l; }
+		const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
+		const dirX = wx * cos + wz * sin, dirZ = -wx * sin + wz * cos;
+		const maxSpeed = RULES.walkSpeed * w.moveMult * (this.ads ? 0.7 : 1);
+		const wasGround = this.onGround, fallV = this.vel.y;
+
+		if (active && this.alive && this.onGround && this.slideT <= 0 && this.slideCd <= 0 && (input.was('ShiftLeft') || input.was('KeyC')) && l > 0) {
+			this.slideT = RULES.slideTime; this.slideDir = { x: dirX, z: dirZ }; this.slideCd = RULES.slideCooldown; this.events.push({ type: 'slide' });
+		}
+		if (this.slideT > 0) {
+			this.slideT -= dt;
+			const f = Math.max(0, this.slideT / RULES.slideTime);
+			const sp = maxSpeed + (RULES.slideSpeed - maxSpeed) * f * f;
+			this.vel.x = this.slideDir.x * sp; this.vel.z = this.slideDir.z * sp;
+			this.height += (1.1 - this.height) * Math.min(1, dt * 18);
+			if (!this.onGround) this.slideT = 0;
+		} else {
+			this.height += (BODY.height - this.height) * Math.min(1, dt * 12);
+			const accel = this.onGround ? RULES.groundAccel : RULES.groundAccel * RULES.airControl;
+			if (l > 0) {
+				this.vel.x += dirX * accel * dt; this.vel.z += dirZ * accel * dt;
+				const sp = Math.hypot(this.vel.x, this.vel.z);
+				if (sp > maxSpeed && this.onGround) { this.vel.x *= maxSpeed / sp; this.vel.z *= maxSpeed / sp; }
+				else if (sp > maxSpeed * 1.15 && !this.onGround) { this.vel.x *= maxSpeed * 1.15 / sp; this.vel.z *= maxSpeed * 1.15 / sp; }
+			} else if (this.onGround) {
+				const sp = Math.hypot(this.vel.x, this.vel.z), drop = Math.min(sp, RULES.friction * dt * Math.max(sp, 2));
+				if (sp > 0) { this.vel.x *= (sp - drop) / sp; this.vel.z *= (sp - drop) / sp; }
+			}
+		}
+		if (active && this.alive && this.onGround && input.was('Space')) { this.vel.y = RULES.jumpSpeed; this.onGround = false; this.slideT = 0; this.events.push({ type: 'jump' }); }
+		this.vel.y -= RULES.gravity * dt;
+		moveBody(this, dt, solids);
+		if (this.onGround && !wasGround && fallV < -6) this.events.push({ type: 'land', v: -fallV });
+		if (this.onGround && this.slideT <= 0 && this.speed > 1) {
+			this.stepAcc += this.speed * dt;
+			if (this.stepAcc > 2.4) { this.stepAcc = 0; this.events.push({ type: 'step' }); }
+		}
+		const eyeTarget = this.height - 0.18;
+		this.eye += (eyeTarget - this.eye) * Math.min(1, dt * 14);
+	}
+
+	// 발사: 가능하면 발사 정보를 반환 (방향은 카메라 기준 + 탄퍼짐)
+	tryFire(input, active) {
+		const w = this.weapon;
+		if (!active || !this.alive || this.reloadT > 0 || this.fireCd > 0) return null;
+		const trigger = w.auto ? input.mouse.left : (input.mouse.left && !this._held);
+		this._held = input.mouse.left;
+		if (!trigger) return null;
+		if (this.ammo[w.id] <= 0) { this.fireCd = 0.25; this.events.push({ type: 'empty' }); this.startReload(); return null; }
+		this.ammo[w.id]--; this.fireCd = w.interval;
+		const spread = currentSpread(w, this.bloom, this.speed, this.ads, this.onGround);
+		this.bloom = bloomAfterShot(w, this.bloom);
+		const rp = w.recoilPitch * (this.ads ? 0.6 : 1), ry = (Math.random() - 0.5) * 2 * w.recoilYaw;
+		this.recoil.pitch += rp; this.recoil.yaw += ry;
+		this.events.push({ type: 'fire' });
+		return { spread, weapon: w };
+	}
+
+	// 반동이 반영된 조준 각도(라디안)
+	aimAngles() {
+		const d = Math.PI / 180;
+		return { yaw: this.yaw + this.recoil.yaw * d, pitch: clamp(this.pitch + this.recoil.pitch * d, -1.55, 1.55) };
+	}
+	eyePos() { return { x: this.pos.x, y: this.pos.y + this.eye, z: this.pos.z }; }
+}
+
+export function anglesToDir(yaw, pitch) {
+	const c = Math.cos(pitch);
+	return { x: -Math.sin(yaw) * c, y: Math.sin(pitch), z: -Math.cos(yaw) * c };
+}

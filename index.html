@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIVAL ZERO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+	<div id="scope" class="hidden"></div>
+	<div id="crosshair"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i><i class="dot"></i><div id="hitmarker"></div></div>
+	<div id="topbar">
+		<div class="side"><span class="who">YOU</span><span id="scoreP" class="pips"></span></div>
+		<div id="timer">90</div>
+		<div class="side r"><span id="botName" class="who">RIVAL</span><span id="scoreB" class="pips"></span></div>
+	</div>
+	<div id="botHp"><i></i></div>
+	<div id="hurtVignette"></div>
+	<div id="dmgInd"></div>
+	<div id="banner"><h1></h1><p></p></div>
+	<div id="count"></div>
+	<div id="floaters"></div>
+	<div id="bottom">
+		<div id="hpBox"><div class="lbl">HP</div><div class="bar"><i id="hpFill"></i></div><b id="hpNum">100</b></div>
+		<div id="ammoBox"><span id="wName">VX-7</span><b id="ammo">30</b><small id="mag">/ 30</small><div id="reloadBar"><i></i></div></div>
+		<div id="slots"></div>
+	</div>
+	<div id="hint">WASD 이동 · Space 점프 · Shift 슬라이드 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · 1-4 무기</div>
+</div>
+
+<div id="screens">
+	<section id="s-menu" class="screen">
+		<div class="brand"><small>DUEL CIRCUIT · NEW MERIDIAN 2087</small><h1>RIVAL<span>ZERO</span></h1></div>
+		<div class="profile"><div class="rank"><b id="rankName">ROOKIE</b><div class="rbar"><i id="rankFill"></i></div><small id="rankNext"></small></div><div class="coins"><b id="coins">0</b> COINS</div></div>
+		<nav class="menu">
+			<button data-go="story" class="primary">스토리 모드</button>
+			<button data-go="quick">퀵 매치</button>
+			<button data-go="armory">무기고</button>
+			<button data-go="settings">설정</button>
+		</nav>
+		<footer>WASD · 마우스 · 크롬/엣지/파이어폭스 권장 · 소리를 켜세요</footer>
+	</section>
+	<section id="s-story" class="screen hidden"><h2>스토리 모드</h2><div id="chapters" class="cards"></div><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-quick" class="screen hidden"><h2>퀵 매치</h2>
+		<div class="form">
+			<label>맵<div id="q-map" class="seg"></div></label>
+			<label>상대 무기<div id="q-weapon" class="seg"></div></label>
+			<label>난이도<div id="q-diff" class="seg"></div></label>
+		</div>
+		<button id="q-start" class="primary">매치 시작</button><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-armory" class="screen hidden"><h2>무기고</h2><p class="sub">스킨은 모든 무기에 적용됩니다. 코인: <b id="coins2">0</b></p><div id="skins" class="cards"></div><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-settings" class="screen hidden"><h2>설정</h2>
+		<div class="form">
+			<label>마우스 감도 <output id="o-sens"></output><input id="i-sens" type="range" min="0.2" max="3" step="0.05"></label>
+			<label>볼륨 <output id="o-vol"></output><input id="i-vol" type="range" min="0" max="1" step="0.05"></label>
+			<label>시야각(FOV) <output id="o-fov"></output><input id="i-fov" type="range" min="70" max="110" step="1"></label>
+		</div>
+		<button id="reset-save" class="ghost">저장 데이터 초기화</button><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-cine" class="screen hidden"><div id="cine"><small id="cine-who"></small><p id="cine-text"></p><span class="next">클릭하거나 Space</span></div></section>
+	<section id="s-pause" class="screen hidden"><h2>일시정지</h2><nav class="menu"><button id="p-resume" class="primary">계속하기</button><button id="p-quit">메뉴로 나가기</button></nav></section>
+	<section id="s-result" class="screen hidden"><h1 id="r-title"></h1><div id="r-score"></div><div id="r-stats"></div><div id="r-rank"></div><nav class="menu"><button id="r-next" class="primary">계속</button><button id="r-retry">다시 하기</button><button id="r-menu">메뉴</button></nav></section>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

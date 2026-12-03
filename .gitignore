@@ -1,10 +1,4 @@
-# Godot 4
-.godot/
-*.import
-export.cfg
-*.translation
-# OS
+node_modules/
+dist/
 .DS_Store
 Thumbs.db
-# Builds
-build/

@@ -1,0 +1,74 @@
+// WebAudio 합성 효과음. 외부 음원 없이 코드로 만든다.
+let ctx = null, master = null, noiseBuf = null, volume = 0.7, ambient = null;
+
+function ensure() {
+	if (ctx) return ctx;
+	const AC = window.AudioContext || window.webkitAudioContext;
+	if (!AC) return null;
+	ctx = new AC();
+	master = ctx.createGain(); master.gain.value = volume;
+	const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+	noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+	const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+	return ctx;
+}
+
+export function resumeAudio() { ensure(); ctx?.state === 'suspended' && ctx.resume(); }
+export function setVolume(v) { volume = v; if (master) master.gain.value = v; }
+
+function out(pan = 0, gain = 1) {
+	const g = ctx.createGain(); g.gain.value = gain;
+	if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(master); } else g.connect(master);
+	return g;
+}
+function noise(dest, t, dur, f0, f1, q, gain, type = 'lowpass') {
+	const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+	const f = ctx.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+	const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+	s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + 0.05);
+}
+function tone(dest, t, dur, f0, f1, gain, type = 'sine') {
+	const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+	const g = ctx.createGain(); g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+	o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.05);
+}
+
+const SOUNDS = {
+	pistol: (d, t) => { noise(d, t, 0.14, 5000, 500, 1, 0.9); tone(d, t, 0.12, 220, 60, 0.7, 'triangle'); },
+	vx7: (d, t) => { noise(d, t, 0.12, 4200, 400, 1.2, 0.8); tone(d, t, 0.1, 160, 50, 0.8, 'triangle'); },
+	breaker: (d, t) => { noise(d, t, 0.4, 3000, 150, 0.8, 1.2); tone(d, t, 0.3, 110, 30, 1.0, 'sawtooth'); },
+	longshot: (d, t) => { noise(d, t, 0.6, 6000, 120, 1, 1.2); tone(d, t, 0.5, 140, 25, 1.0, 'sawtooth'); noise(d, t + 0.08, 0.5, 900, 200, 4, 0.3, 'bandpass'); },
+	reload: (d, t) => { noise(d, t, 0.05, 3000, 1500, 4, 0.5, 'bandpass'); noise(d, t + 0.35, 0.06, 2000, 900, 4, 0.6, 'bandpass'); noise(d, t + 0.7, 0.04, 4000, 2000, 5, 0.5, 'bandpass'); },
+	empty: (d, t) => noise(d, t, 0.04, 4000, 2500, 6, 0.4, 'bandpass'),
+	hit: (d, t) => tone(d, t, 0.06, 1500, 1100, 0.35, 'square'),
+	headshot: (d, t) => { tone(d, t, 0.1, 2400, 1800, 0.4, 'square'); tone(d, t + 0.05, 0.12, 3200, 2600, 0.3, 'square'); },
+	hurt: (d, t) => { tone(d, t, 0.25, 120, 60, 0.7, 'sawtooth'); noise(d, t, 0.2, 800, 200, 1, 0.5); },
+	jump: (d, t) => noise(d, t, 0.12, 600, 1500, 1, 0.25, 'bandpass'),
+	land: (d, t) => { noise(d, t, 0.12, 500, 120, 1, 0.6); tone(d, t, 0.1, 90, 40, 0.5); },
+	slide: (d, t) => noise(d, t, 0.6, 1800, 400, 1, 0.3, 'bandpass'),
+	step: (d, t) => noise(d, t, 0.06, 900, 300, 1, 0.18),
+	beep: (d, t) => tone(d, t, 0.12, 880, 880, 0.3, 'sine'),
+	go: (d, t) => { tone(d, t, 0.3, 1320, 1320, 0.35, 'sine'); tone(d, t, 0.3, 1760, 1760, 0.15, 'sine'); },
+	win: (d, t) => { [523, 659, 784, 1047].forEach((f, i) => tone(d, t + i * 0.12, 0.25, f, f, 0.3, 'triangle')); },
+	lose: (d, t) => { [392, 330, 262].forEach((f, i) => tone(d, t + i * 0.18, 0.35, f, f * 0.95, 0.3, 'triangle')); },
+	click: (d, t) => tone(d, t, 0.04, 1400, 900, 0.2, 'square'),
+	kill: (d, t) => { tone(d, t, 0.12, 700, 1400, 0.3, 'triangle'); },
+};
+
+export function play(name, { pan = 0, gain = 1 } = {}) {
+	if (!ensure() || ctx.state !== 'running') return;
+	const fn = SOUNDS[name]; if (!fn) return;
+	fn(out(pan, gain), ctx.currentTime);
+}
+
+export function startAmbient(kind = 'foundry') {
+	if (!ensure()) return;
+	stopAmbient();
+	const g = ctx.createGain(); g.gain.value = 0.09; g.connect(master);
+	const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+	const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = kind === 'vault' ? 300 : 500; s.connect(f); f.connect(g); s.start();
+	const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = kind === 'vault' ? 55 : 48;
+	const og = ctx.createGain(); og.gain.value = 0.035; const of = ctx.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 160; o.connect(of); of.connect(og); og.connect(master); o.start();
+	ambient = { s, o, g, og };
+}
+export function stopAmbient() { if (!ambient) return; try { ambient.s.stop(); ambient.o.stop(); } catch { /* 이미 정지 */ } ambient = null; }
