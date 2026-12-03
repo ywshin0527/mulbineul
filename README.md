@@ -2,6 +2,8 @@
 
 브라우저에서 바로 플레이하는 3D 1v1 경쟁 FPS (Three.js). 근미래 "듀얼 서킷"의 최하위 결투사 **나인**이 챔피언 **ZERO**에게 도전하는 이야기.
 
+**플레이:** https://ywshin0527.github.io/rival-zero/
+
 ## 실행
 ```bash
 npm install
