@@ -38,6 +38,12 @@ const SOUNDS = {
 	vx7: (d, t) => { noise(d, t, 0.12, 4200, 400, 1.2, 0.8); tone(d, t, 0.1, 160, 50, 0.8, 'triangle'); },
 	breaker: (d, t) => { noise(d, t, 0.4, 3000, 150, 0.8, 1.2); tone(d, t, 0.3, 110, 30, 1.0, 'sawtooth'); },
 	longshot: (d, t) => { noise(d, t, 0.6, 6000, 120, 1, 1.2); tone(d, t, 0.5, 140, 25, 1.0, 'sawtooth'); noise(d, t + 0.08, 0.5, 900, 200, 4, 0.3, 'bandpass'); },
+	// 무기 id와 같은 이름: 새 무기 발사음
+	pivot: (d, t) => { noise(d, t, 0.1, 2200, 500, 1, 0.45); tone(d, t, 0.09, 180, 70, 0.4, 'triangle'); },
+	matchlock: (d, t) => { noise(d, t, 0.7, 2600, 100, 0.8, 1.3); tone(d, t, 0.45, 90, 28, 1.0, 'sawtooth'); noise(d, t + 0.05, 0.9, 1200, 300, 1, 0.35, 'bandpass'); },
+	airsoft: (d, t) => { noise(d, t, 0.05, 6000, 2500, 2, 0.5, 'bandpass'); tone(d, t, 0.05, 700, 300, 0.35, 'square'); },
+	ecannon: (d, t) => { tone(d, t, 0.28, 950, 110, 0.5, 'sawtooth'); tone(d, t, 0.35, 220, 55, 0.7, 'sine'); noise(d, t, 0.2, 5000, 800, 3, 0.35, 'bandpass'); },
+	beam: (d, t) => { tone(d, t, 0.07, 1300, 850, 0.3, 'square'); noise(d, t, 0.05, 5000, 2500, 3, 0.2, 'bandpass'); },
 	reload: (d, t) => { noise(d, t, 0.05, 3000, 1500, 4, 0.5, 'bandpass'); noise(d, t + 0.35, 0.06, 2000, 900, 4, 0.6, 'bandpass'); noise(d, t + 0.7, 0.04, 4000, 2000, 5, 0.5, 'bandpass'); },
 	empty: (d, t) => noise(d, t, 0.04, 4000, 2500, 6, 0.4, 'bandpass'),
 	hit: (d, t) => tone(d, t, 0.06, 1500, 1100, 0.35, 'square'),

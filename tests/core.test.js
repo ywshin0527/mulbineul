@@ -133,3 +133,10 @@ test('무기 데이터: 슬롯 중복 없음, 모델 파일·해금 챕터 유�
 	}
 	assert.ok(WEAPON_ORDER.length <= 9, '숫자키 1~9로 선택 가능해야 한다');
 });
+
+test('모든 동작 무기에 발사음이 등록되어 있다', async () => {
+	const fs = await import('node:fs');
+	const src = fs.readFileSync(new URL('../src/engine/audio.js', import.meta.url), 'utf8');
+	const { WEAPON_ORDER } = await import('../src/core/weapons.js');
+	for (const id of WEAPON_ORDER) assert.match(src, new RegExp('\\n\\t' + id + ': \\(d, t\\)'), `${id} 발사음 없음`);
+});
