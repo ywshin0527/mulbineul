@@ -2,7 +2,7 @@ import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, w
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING } from '../core/story.js';
 import { rankFor } from '../core/rules.js';
-import { buySkin, equipSkin, equipWeapon, isUnlocked } from '../core/progress.js';
+import { buySkin, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 
 const $ = id => document.getElementById(id);
@@ -16,15 +16,21 @@ export function createUi(api) {
 	const quick = { map: 'foundry', weapon: 'vx7', diff: 2 };
 	let cine = null;
 
-	const show = name => { screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'menu') refreshMenu(); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'settings') renderSettings(); };
+	const show = name => {
+		if (name === 'menu') { api.toLobby(); return; }
+		api.lobbyFocus?.(false);
+		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'settings') renderSettings(); };
 	const hideAll = () => screens.forEach(s => s.classList.add('hidden'));
 
-	function refreshMenu() {
+	// 로비 오버레이: 랭크·코인·일일 임무
+	function renderLobby() {
 		const s = api.save(), r = rankFor(s.rp);
 		$('rankName').textContent = r.name; $('rankFill').style.width = r.progress * 100 + '%';
 		$('rankNext').textContent = r.next ? `${r.next}까지 ${r.toNext} RP` : '최고 등급';
 		$('coins').textContent = s.coins;
+		$('lb-list').innerHTML = dailyStatus(s).map(m => `<div class="lb-m ${m.done ? 'done' : ''}"><div class="t"><span>${m.label}</span><em>${m.value}/${m.goal} · 🪙${m.reward}</em></div><div class="bar"><i style="width:${m.value / m.goal * 100}%"></i></div></div>`).join('');
 	}
+	$('lb-shop').onclick = () => { arTab = 'skin'; sfx.play('click'); show('armory'); };
 
 	function renderStory() {
 		const s = api.save(), box = $('chapters'); box.innerHTML = '';
@@ -130,7 +136,7 @@ export function createUi(api) {
 	}
 	$('reset-save').onclick = () => { if (confirm('저장 데이터를 모두 지울까요?')) api.resetSave(); show('menu'); };
 
-	document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.play('click'); show(b.dataset.go); }));
+	document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.play('click'); if (b.dataset.go === 'armory') arTab = 'weapon'; show(b.dataset.go); }));
 
 	function result(r, hasNext) {
 		show('result');
@@ -141,5 +147,5 @@ export function createUi(api) {
 		$('r-next').classList.toggle('hidden', !hasNext);
 	}
 
-	return { show, hideAll, playCine, result, startChapter, ENDING, quick };
+	return { show, hideAll, renderLobby, playCine, result, startChapter, ENDING, quick };
 }

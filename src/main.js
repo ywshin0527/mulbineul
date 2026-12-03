@@ -4,7 +4,7 @@ import { createHud } from './game/hud.js';
 import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
-import { loadSave, writeSave, applyResult, defaultSave, loadoutList } from './core/progress.js';
+import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
 import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
 import { isTouchDevice, createTouchControls } from './game/touch.js';
@@ -16,6 +16,14 @@ const hud = createHud();
 const game = new Game(rd, input, hud);
 let save = loadSave(localStorage);
 let lastCfg = null, lastChapter = null;
+const lobbyEl = document.getElementById('lobby');
+// 로비 오버레이/입력 전환: 다른 화면(무기고 등)이 열리면 로비 입력을 멈춘다
+function lobbyFocus(v) {
+	lobbyEl.classList.toggle('hidden', !v); game.lobbyFrozen = !v;
+	if (game.state === 'lobby') hud.showHud(v);
+	input.enabled = v;
+	if (!v) input.unlock();
+}
 
 const applySettings = () => { game.settings = save.settings; sfx.setVolume(save.settings.volume); };
 applySettings();
@@ -26,10 +34,12 @@ const ui = createUi({
 	markIntro: () => { save.seenIntro = true; writeSave(localStorage, save); },
 	resetSave: () => { save = defaultSave(); writeSave(localStorage, save); applySettings(); },
 	startMatch,
+	toLobby: () => toMenu(),
+	lobbyFocus: v => lobbyFocus(v),
 });
 
 function startMatch(cfg) {
-	sfx.resumeAudio();
+	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
 	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save) };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
@@ -69,11 +79,18 @@ document.getElementById('r-next').onclick = () => { if (lastChapter !== null) ui
 document.addEventListener('pointerdown', () => sfx.resumeAudio(), { once: true });
 
 await preloadWeaponModels();
-const toMenu = () => { game.menuScene(['skyline', 'foundry', 'vault'][Math.floor(Math.random() * 3)]); ui.show('menu'); };
+// 로비로: 이미 로비면 장비만 갱신, 아니면 새로 입장
+const toMenu = () => {
+	save = rollDaily(save); writeSave(localStorage, save);
+	const cfg = { skin: save.skin, loadout: loadoutList(save) };
+	if (game.state === 'lobby') game.lobbyRefresh(cfg); else game.lobbyStart(cfg);
+	ui.hideAll(); ui.renderLobby(); lobbyFocus(true);
+};
+canvas.addEventListener('click', () => { if (game.state === 'lobby' && !game.lobbyFrozen && !input.locked && !input.touch) input.lock(); });
 toMenu();
 let last = performance.now();
 function frame(now) {
-	const dt = Math.min(0.05, (now - last) / 1000); last = now;
+	const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // 첫 프레임의 rAF 시각이 last보다 이를 수 있어 음수 dt 방지
 	game.update(dt);
 	requestAnimationFrame(frame);
 }

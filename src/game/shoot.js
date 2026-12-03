@@ -28,3 +28,13 @@ export function hitscan(origin, dir, range, solids, target) {
 	best.point = { x: origin.x + dir.x * best.t, y: origin.y + dir.y * best.t, z: origin.z + dir.z * best.t };
 	return best;
 }
+
+// 여러 목표 중 가장 먼저 맞는 것(머리/몸통)과 세계 충돌을 비교. 맞으면 hit.target에 목표 객체가 들어간다.
+export function hitscanAny(origin, dir, range, solids, targets) {
+	let best = hitscan(origin, dir, range, solids, null);
+	for (const t of targets) {
+		const h = hitscan(origin, dir, best.t, solids, t);
+		if (h.kind === 'head' || h.kind === 'body') best = { ...h, target: t };
+	}
+	return best;
+}

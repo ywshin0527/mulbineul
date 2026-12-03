@@ -50,10 +50,7 @@ const DEFS = {
 
 export const MAP_IDS = Object.keys(DEFS);
 
-export function buildMap(id) {
-	const def = DEFS[id];
-	if (!def) throw new Error('unknown map ' + id);
-	const props = [...mirror(def.half), ...def.center];
+function assemble(id, name, theme, props, spawns, extra = {}) {
 	const bounds = [
 		{ cx: 0, cz: -HZ - 0.5, w: HX * 2 + 2, h: WALL_H, d: 1, y: 0, kind: 'wall' },
 		{ cx: 0, cz: HZ + 0.5, w: HX * 2 + 2, h: WALL_H, d: 1, y: 0, kind: 'wall' },
@@ -63,10 +60,46 @@ export function buildMap(id) {
 	const floor = { minX: -HX - 2, maxX: HX + 2, minY: -1, maxY: 0, minZ: -HZ - 2, maxZ: HZ + 2 };
 	const solids = [...props, ...bounds].map(e => ({ ...makeBox(e.cx, e.cz, e.w, e.h, e.d, e.y), kind: e.kind, trim: !!e.trim }));
 	const colliders = [floor, ...solids];
-	const spawns = [{ x: 0, z: -24 }, { x: -14, z: -23 }, { x: 14, z: -23 }, { x: 0, z: 24 }, { x: -14, z: 23 }, { x: 14, z: 23 }];
 	const waypoints = [];
 	for (let x = -HX + 2; x <= HX - 2; x += 3)
 		for (let z = -HZ + 2; z <= HZ - 2; z += 3)
 			if (!overlapsAny({ x, y: 0, z }, 0.7, 1.8, solids)) waypoints.push({ x, z });
-	return { id, name: def.name, theme: def.theme, hx: HX, hz: HZ, colliders, solids, spawns, waypoints };
+	return { id, name, theme, hx: HX, hz: HZ, colliders, solids, spawns, waypoints, ...extra };
+}
+
+export function buildMap(id) {
+	const def = DEFS[id];
+	if (!def) throw new Error('unknown map ' + id);
+	const props = [...mirror(def.half), ...def.center];
+	const spawns = [{ x: 0, z: -24 }, { x: -14, z: -23 }, { x: 14, z: -23 }, { x: 0, z: 24 }, { x: -14, z: 23 }, { x: 14, z: 23 }];
+	return assemble(id, def.name, def.theme, props, spawns);
+}
+
+// 로비: 남쪽 광장(스폰) + 북쪽 사격장. 퀵매치 맵 목록(MAP_IDS)에는 포함되지 않는다.
+const LOBBY_THEME = { sky: [0x05030c, 0x1a0b33, 0x3a1466], fog: 0x1a0c33, fogDensity: 0.009, sun: 0xb8a0ff, sunPos: [0, 26, 8],
+	sunPower: 1.7, hemi: [0x8a6cff, 0x1a1030, 1.5], accent: 0x40d0ff, floor: 'tile', wall: 'metal', crate: 'metal', env: 1.0 };
+export function buildLobby() {
+	const props = [
+		B(0, -4, 30, 1.1, 1, 0, 'barrier', true), // 사격장 카운터
+		B(-16.5, -4, 3, 1.1, 1, 0, 'barrier', true), B(16.5, -4, 3, 1.1, 1, 0, 'barrier', true),
+		B(0, 6, 7, 0.35, 7, 0, 'platform', true), // 중앙 단상
+		B(-13, 14, 3, 2.4, 3, 0, 'pillar', true), B(13, 14, 3, 2.4, 3, 0, 'pillar', true),
+		B(-14, 22, 4, 1.2, 3, 0, 'crate', true), B(14, 22, 4, 1.2, 3, 0, 'crate', true),
+	];
+	const range = {
+		counterZ: -4,
+		// move: 좌우 왕복 폭(m), speed: 속도. 거리 표지판은 distLabels
+		targets: [{ x: -10, z: -12, move: 0, speed: 0 }, { x: 0, z: -18, move: 0, speed: 0 }, { x: 10, z: -24, move: 0, speed: 0 },
+			{ x: -4, z: -15, move: 5, speed: 0.6 }, { x: 5, z: -21, move: 6, speed: 0.8 }],
+		respawn: 2.5, color: 0xff6a8a,
+	};
+	const signs = [
+		{ text: 'SHOOTING RANGE', color: '#5ad8ff', x: 0, y: 5.6, z: -27.3, ry: 0, w: 13, h: 2.2 },
+		{ text: 'DUELS', color: '#ff6aa8', x: -19.3, y: 4.6, z: 4, ry: Math.PI / 2, w: 8, h: 2.4 },
+		{ text: 'WEAPONS', color: '#b070ff', x: 19.3, y: 4.6, z: 4, ry: -Math.PI / 2, w: 8, h: 2.4 },
+		{ text: 'RIVAL ZERO', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
+	];
+	const m = assemble('lobby', 'LOBBY', LOBBY_THEME, props, [{ x: 0, z: 16 }], { range, signs });
+	m.waypoints = [];
+	return m;
 }

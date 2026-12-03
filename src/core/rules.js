@@ -124,3 +124,10 @@ export function stepProjectile(pos, vel, gravity, dt) {
 	const v = { x: vel.x, y: vel.y - gravity * dt, z: vel.z };
 	return { pos: { x: pos.x + v.x * dt, y: pos.y + v.y * dt, z: pos.z + v.z * dt }, vel: v };
 }
+
+// 일일 임무: stat은 save.daily의 카운터 이름. 달성하면 코인 지급.
+export const DAILY_MISSIONS = [
+	{ id: 'play', stat: 'play', label: '듀얼 플레이', goal: 1, reward: 30 },
+	{ id: 'kills', stat: 'kills', label: '처치', goal: 15, reward: 80 },
+	{ id: 'wins', stat: 'wins', label: '듀얼에서 승리', goal: 2, reward: 120 },
+];

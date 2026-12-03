@@ -19,6 +19,7 @@ export function createHud() {
 	const arms = ['l', 'r', 't', 'b'].map(c => el.cross.querySelector('.' + c));
 
 	return {
+		lobby(v) { el.hud.classList.toggle('lobby', v); document.body.classList.toggle('in-lobby', v); },
 		showHud(v) { el.hud.classList.toggle('hidden', !v); },
 		setBot(name) { el.botName.textContent = name; },
 		round(n, wins) {

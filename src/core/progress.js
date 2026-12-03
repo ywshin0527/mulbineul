@@ -1,12 +1,27 @@
 // 저장 데이터 순수 함수 (저장소는 외부에서 주입)
 import { SKINS, WEAPONS, DEFAULT_LOADOUT } from './weapons.js';
+import { DAILY_MISSIONS } from './rules.js';
 
 export const SAVE_KEY = 'rival-zero-save-v1';
+
+const emptyDaily = date => ({ date, play: 0, kills: 0, wins: 0, paid: [] });
+export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// 날짜가 바뀌었으면 일일 임무 진행도를 초기화
+export function rollDaily(save, today = todayKey()) {
+	return save.daily?.date === today ? save : { ...save, daily: emptyDaily(today) };
+}
+
+// 화면 표시용: 임무별 진행도/완료 여부
+export function dailyStatus(save) {
+	const d = save.daily ?? emptyDaily('');
+	return DAILY_MISSIONS.map(m => ({ ...m, value: Math.min(m.goal, d[m.stat] ?? 0), done: (d[m.stat] ?? 0) >= m.goal }));
+}
 
 export function defaultSave() {
 	return { rp: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
-		settings: { sens: 1.0, volume: 0.7, fov: 85 }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT } };
+		settings: { sens: 1.0, volume: 0.7, fov: 85 }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
 
 export function loadSave(storage) {
@@ -15,7 +30,7 @@ export function loadSave(storage) {
 		if (!raw) return defaultSave();
 		const d = defaultSave();
 		const s = JSON.parse(raw);
-		return { ...d, ...s, stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout } };
+		return { ...d, ...s, stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
 	} catch { return defaultSave(); }
 }
 
@@ -23,14 +38,17 @@ export function writeSave(storage, save) {
 	try { storage?.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* 저장 실패는 무시 */ }
 }
 
-export function applyResult(save, r) {
-	const s = JSON.parse(JSON.stringify(save));
+export function applyResult(save, r, today = todayKey()) {
+	const s = JSON.parse(JSON.stringify(rollDaily(save, today)));
 	s.rp = Math.max(0, s.rp + r.rp);
 	s.coins += r.coins;
 	s.stats.matches++;
 	if (r.won) s.stats.wins++;
 	s.stats.kills += r.kills; s.stats.deaths += r.deaths; s.stats.headshots += r.headshots;
 	if (r.won && r.chapterIndex !== undefined && r.chapterIndex === s.chapter) s.chapter++;
+	// 일일 임무 진행 + 새로 달성한 임무의 보상 지급
+	s.daily.play++; s.daily.kills += r.kills; if (r.won) s.daily.wins++;
+	for (const m of dailyStatus(s)) if (m.done && !s.daily.paid.includes(m.id)) { s.daily.paid.push(m.id); s.coins += m.reward; }
 	return s;
 }
 

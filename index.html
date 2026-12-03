@@ -28,23 +28,27 @@
 	<div id="bottom">
 		<div id="hpBox"><div class="lbl">HP</div><div class="bar"><i id="hpFill"></i></div><b id="hpNum">100</b></div>
 		<div id="ammoBox"><span id="wName">VX-7</span><b id="ammo">30</b><small id="mag">/ 30</small><div id="reloadBar"><i></i></div></div>
-		<div id="slots"></div>
 	</div>
+	<div id="slots"></div>
 	<div id="hint">WASD 이동 · Space 점프 · Shift 슬라이드 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · 1-4 무기(주·보조·근접·투척) · Q 직전 무기</div>
 </div>
 
+<div id="lobby" class="hidden">
+	<div id="lb-rank"><b id="rankName">ROOKIE</b><div class="rbar"><i id="rankFill"></i></div><small id="rankNext"></small></div>
+	<div id="lb-coins">🪙 <b id="coins">0</b></div>
+	<div id="lb-missions"><h3>일일 임무</h3><div id="lb-list"></div><button id="lb-story" data-go="story">⚑ 스토리 모드</button></div>
+	<button id="lb-play" data-go="quick">플레이</button>
+	<nav id="lb-bar">
+		<button data-go="armory"><i>🔫</i>무기</button>
+		<button data-go="story" class="lb-story2"><i>⚑</i>스토리</button>
+		<button id="lb-shop"><i>🛒</i>상점</button>
+		<button data-go="quick"><i>⚔</i>퀵 매치</button>
+		<button data-go="settings"><i>⚙</i>설정</button>
+	</nav>
+	<div id="lb-hint">화면을 클릭하면 시점 고정 · WASD 이동 · 사격장에서 무기를 연습하세요 · Esc로 마우스를 풀면 메뉴를 누를 수 있어요</div>
+</div>
+
 <div id="screens">
-	<section id="s-menu" class="screen">
-		<div class="brand"><small>DUEL CIRCUIT · NEW MERIDIAN 2087</small><h1>RIVAL<span>ZERO</span></h1></div>
-		<div class="profile"><div class="rank"><b id="rankName">ROOKIE</b><div class="rbar"><i id="rankFill"></i></div><small id="rankNext"></small></div><div class="coins"><b id="coins">0</b> COINS</div></div>
-		<nav class="menu">
-			<button data-go="story" class="primary">스토리 모드</button>
-			<button data-go="quick">퀵 매치</button>
-			<button data-go="armory">무기고</button>
-			<button data-go="settings">설정</button>
-		</nav>
-		<footer>WASD · 마우스 · 크롬/엣지/파이어폭스 권장 · 소리를 켜세요</footer>
-	</section>
 	<section id="s-story" class="screen hidden"><h2>스토리 모드</h2><div id="chapters" class="cards"></div><button class="back" data-go="menu">← 뒤로</button></section>
 	<section id="s-quick" class="screen hidden"><h2>퀵 매치</h2>
 		<div class="form">

@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEAPONS, SKINS } from '../src/core/weapons.js';
-import { explosionDamage, meleeHit, reflectVelocity, stepProjectile, RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
+import { DAILY_MISSIONS, explosionDamage, meleeHit, reflectVelocity, stepProjectile, RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
 import { moveBody, rayBox, rayBoxes, hitboxes, hasLineOfSight, makeBox } from '../src/core/collision.js';
 import { buildMap, MAP_IDS } from '../src/core/maps.js';
 import { CHAPTERS } from '../src/core/story.js';
-import { defaultSave, applyResult, buySkin, equipSkin, loadSave, equipWeapon, loadoutList, isUnlocked } from '../src/core/progress.js';
+import { defaultSave, applyResult, buySkin, equipSkin, loadSave, equipWeapon, loadoutList, isUnlocked, rollDaily, dailyStatus } from '../src/core/progress.js';
 
 test('피해: 헤드샷 배율과 거리 감쇠', () => {
 	const w = WEAPONS.vx7;
@@ -103,13 +103,13 @@ test('스토리 데이터 참조 검증', () => {
 
 test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
 	let s = defaultSave();
-	s = applyResult(s, { rp: 40, coins: 200, kills: 3, deaths: 1, headshots: 1, won: true, chapterIndex: 0 });
+	s = applyResult(s, { rp: 40, coins: 200, kills: 3, deaths: 1, headshots: 1, won: true, chapterIndex: 0 }, '2026-01-01');
 	assert.equal(s.chapter, 1); assert.equal(s.rp, 40); assert.equal(s.stats.wins, 1);
-	s = applyResult(s, { rp: -999, coins: 0, kills: 0, deaths: 3, headshots: 0, won: false });
+	s = applyResult(s, { rp: -999, coins: 0, kills: 0, deaths: 3, headshots: 0, won: false }, '2026-01-01');
 	assert.equal(s.rp, 0);
 	assert.equal(buySkin(s, 'gilded'), null);
 	const bought = buySkin(s, 'crimson');
-	assert.equal(bought.skin, 'crimson'); assert.equal(bought.coins, 200 - SKINS.crimson.price);
+	assert.equal(bought.skin, 'crimson'); assert.equal(bought.coins, 200 + DAILY_MISSIONS[0].reward - SKINS.crimson.price); // '듀얼 플레이' 임무 보상 포함
 	assert.equal(equipSkin(bought, 'aurora'), null);
 	assert.deepEqual(loadSave({ getItem: () => 'not json' }), defaultSave());
 });
@@ -169,4 +169,33 @@ test('모든 동작 무기에 발사음이 등록되어 있다', async () => {
 	const src = fs.readFileSync(new URL('../src/engine/audio.js', import.meta.url), 'utf8');
 	const { WEAPON_ORDER } = await import('../src/core/weapons.js');
 	for (const id of WEAPON_ORDER) assert.match(src, new RegExp('\\n\\t' + id + ': \\(d, t\\)'), `${id} 발사음 없음`);
+});
+
+test('일일 임무: 진행·보상(1회만)·날짜 변경 시 초기화', () => {
+	const day = '2026-03-01';
+	let s = rollDaily(defaultSave(), day);
+	assert.deepEqual(dailyStatus(s).map(m => m.done), [false, false, false]);
+	const win = { rp: 10, coins: 0, kills: 8, deaths: 0, headshots: 0, won: true };
+	s = applyResult(s, win, day); // 플레이 달성
+	assert.equal(dailyStatus(s)[0].done, true); assert.equal(s.coins, DAILY_MISSIONS[0].reward);
+	s = applyResult(s, win, day); // 처치 16 ≥ 15, 승리 2 ≥ 2
+	assert.deepEqual(dailyStatus(s).map(m => m.done), [true, true, true]);
+	const coins = s.coins; assert.equal(coins, DAILY_MISSIONS.reduce((a, m) => a + m.reward, 0));
+	s = applyResult(s, win, day); assert.equal(s.coins, coins); // 보상은 한 번만
+	assert.equal(dailyStatus(s)[1].value, DAILY_MISSIONS[1].goal); // 표시값은 목표치에서 멈춤
+	s = rollDaily(s, '2026-03-02'); assert.deepEqual(dailyStatus(s).map(m => m.done), [false, false, false]);
+	assert.equal(rollDaily(s, '2026-03-02'), s); // 같은 날이면 그대로
+});
+
+test('로비: 스폰·표적이 장애물과 겹치지 않고 맵 안에 있다', async () => {
+	const { buildLobby, MAP_IDS } = await import('../src/core/maps.js');
+	const { overlapsAny } = await import('../src/core/collision.js');
+	const l = buildLobby();
+	assert.ok(!MAP_IDS.includes('lobby'));
+	assert.ok(!overlapsAny({ x: l.spawns[0].x, y: 0, z: l.spawns[0].z }, 0.4, 1.8, l.solids));
+	for (const t of l.range.targets) {
+		assert.ok(Math.abs(t.x) + t.move / 2 < l.hx && t.z > -l.hz && t.z < l.range.counterZ, 'target in range area');
+		for (const dx of [-t.move / 2, 0, t.move / 2]) assert.ok(!overlapsAny({ x: t.x + dx, y: 0, z: t.z }, 0.4, 1.8, l.solids));
+	}
+	assert.ok(l.signs.length > 0 && l.range.respawn > 0);
 });

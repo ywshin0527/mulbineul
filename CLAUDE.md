@@ -19,6 +19,10 @@
 - GLB는 `public/models/`. 주무기 7종은 `tools/gen_weapons.py`(사진 → 실루엣 → 볼륨), 나머지는 `tools/gen_sidearms.py`(절차적 근사 모델).
 - 근접(`melee.reach/arc`, `meleeHit`), 투척(`projectile`/`throwable`, `stepProjectile`·`reflectVelocity`·`explosionDamage`)은 `game.js`의 `playerMelee/playerThrow/updateThrown/explode/shatter`.
 
+## 로비
+- 시작하면 **로비**(`maps.js`의 `buildLobby`: 남쪽 광장 + 북쪽 사격장)에 들어간다. 걸어 다니며 장착 무기로 표적(`Game.dummies`)을 쏴볼 수 있고 죽지 않는다. 메뉴(플레이/스토리/무기/상점/퀵 매치/설정)는 `#lobby` 오버레이, 메뉴 복귀(`show('menu')`)는 항상 로비로 간다. 퀵매치 맵 목록(`MAP_IDS`)에는 로비가 없다.
+- 데스크톱은 화면 클릭으로 포인터 락, Esc로 풀면 메뉴 클릭. 일일 임무는 `rules.js`의 `DAILY_MISSIONS` + `progress.js`(`rollDaily`/`dailyStatus`, 매치 결과 적용 시 진행·보상).
+
 ## 규칙
 - 밸런스 수치는 `core/weapons.js`·`core/rules.js`·`core/maps.js`에만. 코드에 숫자 하드코딩 금지.
 - 계산 로직은 `core/`에 순수 함수로 넣고 `tests/core.test.js`에 테스트 추가.
