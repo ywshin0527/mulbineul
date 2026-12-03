@@ -82,3 +82,30 @@ output { color: var(--ac); }
 #ammoBox.low #ammo { color: var(--ac2); } #reloadBar { height: 4px; background: rgba(255,255,255,.15); margin-top: 4px; opacity: 0; } #reloadBar.on { opacity: 1; } #reloadBar i { display: block; height: 100%; background: var(--ac); width: 0; }
 #slots { position: absolute; right: 36px; bottom: 120px; display: flex; flex-direction: column; gap: 4px; } .slot { padding: 3px 12px; background: rgba(5,8,14,.5); color: var(--dim); font-size: 16px; border-left: 3px solid transparent; } .slot.on { color: #fff; border-color: var(--ac); background: rgba(90,216,255,.2); } .slot.lock { opacity: .3; }
 #hint { position: absolute; bottom: 4px; width: 100%; text-align: center; font-size: 12px; color: rgba(255,255,255,.35); }
+
+/* 모바일 터치 조작 */
+body.is-touch #hint { display: none; }
+body.is-touch #slots { display: none; }
+#touch { position: fixed; inset: 0; z-index: 5; touch-action: none; }
+#touch #t-look { position: absolute; inset: 0; touch-action: none; }
+#touch button, #t-joy { touch-action: none; -webkit-tap-highlight-color: transparent; }
+#t-joy { position: absolute; left: max(4vw, 24px); bottom: max(9vh, 24px); width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.28); display: grid; place-items: center; backdrop-filter: blur(2px); }
+#t-knob { width: 64px; height: 64px; border-radius: 50%; background: rgba(90,216,255,.55); border: 2px solid rgba(255,255,255,.7); box-shadow: 0 0 14px rgba(90,216,255,.6); }
+#touch button { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(10,14,22,.5); color: #fff; font: 700 14px/1 inherit; letter-spacing: .06em; backdrop-filter: blur(2px); }
+#touch button.on { background: rgba(90,216,255,.5); border-color: #fff; transform: scale(.94); }
+#t-fire { right: max(5vw, 24px); bottom: max(11vh, 28px); width: 104px; height: 104px; font-size: 18px; background: rgba(255,74,122,.4) !important; border-color: rgba(255,120,150,.8) !important; }
+#t-ads { right: calc(max(5vw, 24px) + 118px); bottom: max(9vh, 24px); width: 66px; height: 66px; }
+#t-jump { right: max(5vw, 24px); bottom: calc(max(11vh, 28px) + 118px); width: 72px; height: 72px; }
+#t-slide { right: calc(max(5vw, 24px) + 84px); bottom: calc(max(11vh, 28px) + 100px); width: 60px; height: 60px; font-size: 11px; }
+#t-reload { right: calc(max(5vw, 24px) + 130px); bottom: calc(max(11vh, 28px) + 70px); width: 52px; height: 52px; }
+#t-swap { right: calc(max(5vw, 24px) + 190px); bottom: calc(max(11vh, 28px) + 20px); width: 56px; height: 56px; font-size: 16px; }
+#t-prev { right: calc(max(5vw, 24px) + 252px); bottom: calc(max(11vh, 28px) + 20px); width: 56px; height: 56px; font-size: 16px; }
+#touch button.active { background: rgba(90,216,255,.45); border-color: #fff; box-shadow: 0 0 12px rgba(90,216,255,.7); }
+#t-pause { right: 14px; top: 14px; width: 44px; height: 44px; font-size: 18px; }
+@media (max-height: 420px) { #t-joy { width: 124px; height: 124px; } #t-fire { width: 88px; height: 88px; } }
+
+body.is-touch #bottom { padding: 0; }
+body.is-touch #hpBox { position: absolute; left: calc(max(4vw, 24px) + 170px); bottom: 14px; }
+body.is-touch #hpBox .bar { width: 120px; } body.is-touch #hpBox b { font-size: 30px; min-width: 52px; }
+body.is-touch #ammoBox { position: absolute; right: max(5vw, 24px); bottom: calc(max(11vh, 28px) + 205px); }
+body.is-touch #ammo { font-size: 44px; }

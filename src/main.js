@@ -8,6 +8,7 @@ import { WEAPON_ORDER, WEAPONS } from './core/weapons.js';
 import { loadSave, writeSave, applyResult, defaultSave } from './core/progress.js';
 import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
+import { isTouchDevice, createTouchControls } from './game/touch.js';
 
 const canvas = document.getElementById('game');
 const rd = createRenderer(canvas);
@@ -54,6 +55,12 @@ game.onMatchEnd = (r) => {
 input.onLockChange = (locked) => {
 	if (!locked && ['live', 'countdown', 'roundEnd'].includes(game.state)) { game.paused = true; ui.show('pause'); }
 };
+let touch = null;
+if (isTouchDevice()) {
+	document.body.classList.add('is-touch');
+	touch = createTouchControls(input, { onPause: () => input.unlock() });
+	const show = hud.showHud; hud.showHud = (v) => { show(v); touch.show(v); };
+}
 const resume = () => { sfx.resumeAudio(); ui.hideAll(); game.paused = false; input.enabled = true; input.lock(); };
 document.getElementById('p-resume').onclick = resume;
 document.getElementById('p-quit').onclick = () => { game.stopMatch(); game.paused = false; input.enabled = false; toMenu(); };

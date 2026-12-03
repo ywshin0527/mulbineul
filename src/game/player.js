@@ -73,10 +73,12 @@ export class Player {
 			if (input.down('KeyW')) wz -= 1; if (input.down('KeyS')) wz += 1;
 			if (input.down('KeyA')) wx -= 1; if (input.down('KeyD')) wx += 1;
 		}
+		let analog = 1;
+		if (active && this.alive && input.axis) { wx = input.axis.x; wz = input.axis.z; analog = input.axis.mag; }
 		const l = Math.hypot(wx, wz); if (l > 0) { wx /= l; wz /= l; }
 		const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
 		const dirX = wx * cos + wz * sin, dirZ = -wx * sin + wz * cos;
-		const maxSpeed = RULES.walkSpeed * w.moveMult * (this.ads ? 0.7 : 1);
+		const maxSpeed = RULES.walkSpeed * w.moveMult * (this.ads ? 0.7 : 1) * analog;
 		const wasGround = this.onGround, fallV = this.vel.y;
 
 		if (active && this.alive && this.onGround && this.slideT <= 0 && this.slideCd <= 0 && (input.was('ShiftLeft') || input.was('KeyC')) && l > 0) {

@@ -4,7 +4,7 @@ export class Input {
 		this.keys = new Set(); this.pressed = new Set();
 		this.mouse = { left: false, right: false, dx: 0, dy: 0 };
 		this.look = { x: 0, y: 0 }; // 총기 흔들림용 누적
-		this.wheel = 0; this.locked = false; this.enabled = false;
+		this.wheel = 0; this.locked = false; this.enabled = false; this.touch = false; this.axis = null;
 		this.onLockChange = null;
 		this.canvas = canvas;
 		window.addEventListener('keydown', e => {
@@ -25,8 +25,13 @@ export class Input {
 			this.onLockChange?.(this.locked);
 		});
 	}
-	lock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* 잠금 실패 */ } }
-	unlock() { document.exitPointerLock?.(); }
+	lock() {
+		if (this.touch) { this.locked = true; this.onLockChange?.(true); return; }
+		try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* 잠금 실패 */ } }
+	unlock() {
+		if (this.touch) { if (this.locked) { this.locked = false; this.mouse.left = this.mouse.right = false; this.axis = null; this.onLockChange?.(false); } return; }
+		document.exitPointerLock?.();
+	}
 	down(code) { return this.keys.has(code); }
 	was(code) { return this.pressed.has(code); }
 	endFrame() { this.pressed.clear(); this.mouse.dx = this.mouse.dy = 0; this.wheel = 0; }
