@@ -4,8 +4,7 @@ import { createHud } from './game/hud.js';
 import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
-import { WEAPON_ORDER, WEAPONS } from './core/weapons.js';
-import { loadSave, writeSave, applyResult, defaultSave } from './core/progress.js';
+import { loadSave, writeSave, applyResult, defaultSave, loadoutList } from './core/progress.js';
 import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
 import { isTouchDevice, createTouchControls } from './game/touch.js';
@@ -31,8 +30,7 @@ const ui = createUi({
 
 function startMatch(cfg) {
 	sfx.resumeAudio();
-	const unlocked = WEAPON_ORDER.filter(id => WEAPONS[id].unlockChapter <= save.chapter);
-	lastCfg = { ...cfg, skin: save.skin, unlocked };
+	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save) };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
 	game.startMatch(lastCfg);
@@ -60,11 +58,12 @@ if (isTouchDevice()) {
 	document.body.classList.add('is-touch');
 	touch = createTouchControls(input, { onPause: () => input.unlock() });
 	const show = hud.showHud; hud.showHud = (v) => { show(v); touch.show(v); };
+	const upd = hud.update; hud.update = (s) => { upd(s); touch.slots(s); };
 }
 const resume = () => { sfx.resumeAudio(); ui.hideAll(); game.paused = false; input.enabled = true; input.lock(); };
 document.getElementById('p-resume').onclick = resume;
 document.getElementById('p-quit').onclick = () => { game.stopMatch(); game.paused = false; input.enabled = false; toMenu(); };
-document.getElementById('r-menu').onclick = toMenu;
+document.getElementById('r-menu').onclick = () => toMenu();
 document.getElementById('r-retry').onclick = () => { if (lastCfg) startMatch(lastCfg); };
 document.getElementById('r-next').onclick = () => { if (lastChapter !== null) ui.startChapter(save.chapter); };
 document.addEventListener('pointerdown', () => sfx.resumeAudio(), { once: true });

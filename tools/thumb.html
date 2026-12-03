@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent"><canvas id="c"></canvas>
+<script type="module">
+// 무기고 썸네일 렌더러 (tools/gen_thumbs.cjs가 사용). 투명 배경, 3/4 시점.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const name = new URLSearchParams(location.search).get('m'), W = 640, H = 360;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-2, 3, 2); scene.add(key);
+const g = (await new GLTFLoader().loadAsync('/public/models/' + name + '.glb')).scene;
+g.traverse(o => { if (o.isMesh) { o.geometry.deleteAttribute('normal'); o.geometry.computeVertexNormals(); } });
+const b0 = new THREE.Box3().setFromObject(g); g.position.sub(b0.getCenter(new THREE.Vector3()));
+const pivot = new THREE.Group(); pivot.add(g); pivot.rotation.set(0.12, 0.55, 0); scene.add(pivot);
+const cam = new THREE.PerspectiveCamera(24, W / H, 0.01, 100);
+// 회전된 경계 상자 모서리를 투영해 화면의 92%를 채우도록 거리 조절
+const half = b0.getSize(new THREE.Vector3()).multiplyScalar(0.5), corners = [];
+for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) corners.push(new THREE.Vector3(x * half.x, y * half.y, z * half.z));
+pivot.updateMatrixWorld(true);
+let dist = Math.max(half.x, half.y, half.z) * 6;
+for (let k = 0; k < 6; k++) {
+	cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true);
+	let m = 0; for (const c of corners) { const v = c.clone().applyMatrix4(pivot.matrixWorld).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }
+	dist *= m / 0.92 > 0 ? Math.pow(m / 0.92, 0.9) : 1;
+}
+cam.position.set(0, 0, dist); cam.lookAt(0, 0, 0);
+r.render(scene, cam); window.done = true;
+</script>

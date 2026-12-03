@@ -1,13 +1,21 @@
 import { RULES } from '../core/rules.js';
-import { WEAPON_ORDER, WEAPONS } from '../core/weapons.js';
+import { WEAPONS } from '../core/weapons.js';
 
 const $ = id => document.getElementById(id);
+const BASE = import.meta.env?.BASE_URL ?? './';
+// 무기 슬롯 아이콘 (RIVALS 스타일: 둥근 아이콘 + 키 번호 + 남은 탄)
+export const slotKey = s => s.slot + '|' + s.loadout.join(',') + '|' + s.loadout.map(id => s.ammoAll[id]).join(',');
+export const slotHtml = (s, tag = 'div') => s.loadout.map((id, i) => {
+	const w = WEAPONS[id], a = s.ammoAll[id];
+	const txt = w.category === 'melee' ? '' : w.category === 'utility' ? '×' + a : a;
+	return `<${tag} class="slot ${i === s.slot ? 'on' : ''} ${txt === 0 || txt === '×0' ? 'empty' : ''}" data-slot="${i}"><img src="${BASE}models/thumbs/${w.model}.png" alt=""><i>${i + 1}</i><b>${txt}</b></${tag}>`;
+}).join('');
 
 export function createHud() {
 	const el = { hud: $('hud'), scope: $('scope'), cross: $('crosshair'), hit: $('hitmarker'), timer: $('timer'), botHp: $('botHp').firstElementChild,
 		hpFill: $('hpFill'), hpNum: $('hpNum'), hpBox: $('hpBox'), ammo: $('ammo'), mag: $('mag'), wName: $('wName'), ammoBox: $('ammoBox'), reload: $('reloadBar'),
 		banner: $('banner'), count: $('count'), vig: $('hurtVignette'), ind: $('dmgInd'), fl: $('floaters'), slots: $('slots'), sP: $('scoreP'), sB: $('scoreB'), botName: $('botName') };
-	let bannerT = 0, hitT = 0, vigT = 0, slotKey = '';
+	let bannerT = 0, hitT = 0, vigT = 0, lastSlots = '';
 	const arms = ['l', 'r', 't', 'b'].map(c => el.cross.querySelector('.' + c));
 
 	return {
@@ -37,17 +45,17 @@ export function createHud() {
 		scope(on) { el.scope.classList.toggle('hidden', !on); el.cross.style.display = on ? 'none' : ''; },
 		update(s) {
 			el.hpFill.style.width = (s.hp / s.maxHp * 100) + '%'; el.hpNum.textContent = Math.ceil(s.hp); el.hpBox.classList.toggle('low', s.hp <= s.maxHp * 0.3);
-			el.ammo.textContent = s.reloading ? '--' : s.ammo; el.mag.textContent = '/ ' + s.mag; el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', s.ammo <= Math.ceil(s.mag * 0.25));
+			el.ammo.textContent = s.melee ? '∞' : s.reloading ? '--' : s.ammo; el.mag.textContent = s.melee ? '' : '/ ' + s.mag; el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', !s.melee && s.ammo <= Math.ceil(s.mag * 0.25));
 			el.reload.classList.toggle('on', s.reloading); el.reload.firstElementChild.style.width = (s.reloadFrac * 100) + '%';
 			el.timer.textContent = s.time === null ? '' : Math.max(0, Math.ceil(s.time));
 			el.botHp.style.width = (s.botHp / s.maxHp * 100) + '%';
 			// 조준선: 탄퍼짐(도)을 픽셀로
 			const px = Math.min(80, 6 + Math.tan(s.spread * Math.PI / 180) * (innerHeight / 2) / Math.tan(s.fov * Math.PI / 360));
 			arms[0].style.left = -px - 9 + 'px'; arms[1].style.left = px + 'px'; arms[2].style.top = -px - 9 + 'px'; arms[3].style.top = px + 'px';
-			const key = s.slot + '|' + s.unlocked.join(',');
-			if (key !== slotKey) {
-				slotKey = key;
-				el.slots.innerHTML = WEAPON_ORDER.map((id, i) => `<div class="slot ${i === s.slot ? 'on' : ''} ${s.unlocked.includes(id) ? '' : 'lock'}">${i + 1}  ${WEAPONS[id].name}</div>`).join('');
+			const key = slotKey(s);
+			if (key !== lastSlots) {
+				lastSlots = key;
+				el.slots.innerHTML = slotHtml(s);
 			}
 		},
 	};

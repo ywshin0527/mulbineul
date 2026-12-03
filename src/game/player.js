@@ -1,6 +1,6 @@
 import { moveBody, BODY } from '../core/collision.js';
 import { RULES, clamp, currentSpread, bloomAfterShot, bloomRecover } from '../core/rules.js';
-import { WEAPONS, WEAPON_ORDER } from '../core/weapons.js';
+import { WEAPONS, DEFAULT_LOADOUT } from '../core/weapons.js';
 
 export class Player {
 	constructor() {
@@ -10,7 +10,7 @@ export class Player {
 		this.hp = RULES.maxHealth; this.alive = true;
 		this.slideT = 0; this.slideCd = 0; this.slideDir = { x: 0, z: 0 };
 		this.eye = BODY.eye; this.stepAcc = 0; this.landVel = 0;
-		this.ammo = {}; this.weaponId = 'vx7'; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false; this.unlocked = ['pivot', 'vx7'];
+		this.ammo = {}; this.loadout = Object.values(DEFAULT_LOADOUT); this.weaponId = this.loadout[0]; this.prevId = this.loadout[1]; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false;
 		this.events = [];
 	}
 	get weapon() { return WEAPONS[this.weaponId]; }
@@ -20,18 +20,19 @@ export class Player {
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
 		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
 		this.hp = RULES.maxHealth; this.alive = true; this.slideT = 0; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
-		for (const id of WEAPON_ORDER) this.ammo[id] = WEAPONS[id].mag;
+		for (const id of this.loadout) this.ammo[id] = WEAPONS[id].mag;
+		this.weaponId = this.loadout[0];
 		this.events.length = 0;
 	}
 
 	switchTo(id) {
-		if (!this.unlocked.includes(id) || id === this.weaponId) return false;
-		this.weaponId = id; this.reloadT = 0; this.fireCd = 0.25; this.ads = false; this.events.push({ type: 'swap' }); return true;
+		if (!this.loadout.includes(id) || id === this.weaponId) return false;
+		this.prevId = this.weaponId; this.weaponId = id; this.reloadT = 0; this.fireCd = 0.25; this.ads = false; this.events.push({ type: 'swap' }); return true;
 	}
 
 	startReload() {
 		const w = this.weapon;
-		if (this.reloadT > 0 || this.ammo[w.id] >= w.mag) return;
+		if (w.mag <= 0 || w.reload <= 0 || this.reloadT > 0 || this.ammo[w.id] >= w.mag) return;
 		this.reloadT = w.reload; this.events.push({ type: 'reload', time: w.reload });
 	}
 
@@ -47,18 +48,18 @@ export class Player {
 		const rr = 1 - Math.exp(-dt * 7);
 		this.recoil.pitch -= this.recoil.pitch * rr; this.recoil.yaw -= this.recoil.yaw * rr;
 
-		this.ads = active && this.alive && input.mouse.right && this.reloadT <= 0;
+		this.ads = active && this.alive && input.mouse.right && this.reloadT <= 0 && w.adsFov < 1;
 		this.bloom = bloomRecover(w, this.bloom, dt);
 		this.fireCd = Math.max(0, this.fireCd - dt);
 		this.slideCd = Math.max(0, this.slideCd - dt);
 
 		// 무기 교체
 		if (active && this.alive) {
-			WEAPON_ORDER.forEach((id, i) => { if (input.was('Digit' + (i + 1))) this.switchTo(id); });
+			this.loadout.forEach((id, i) => { if (input.was('Digit' + (i + 1))) this.switchTo(id); });
+			if (input.was('KeyQ')) this.switchTo(this.prevId);
 			if (input.wheel) {
-				const ul = WEAPON_ORDER.filter(id => this.unlocked.includes(id));
-				const i = ul.indexOf(this.weaponId);
-				this.switchTo(ul[(i + input.wheel + ul.length) % ul.length]);
+				const n = this.loadout.length, i = this.loadout.indexOf(this.weaponId);
+				this.switchTo(this.loadout[(i + (input.wheel > 0 ? 1 : -1) + n) % n]);
 			}
 			if (input.was('KeyR')) this.startReload();
 		}
@@ -116,21 +117,27 @@ export class Player {
 		this.eye += (eyeTarget - this.eye) * Math.min(1, dt * 14);
 	}
 
-	// 발사: 가능하면 발사 정보를 반환 (방향은 카메라 기준 + 탄퍼짐)
+	// 발사: 가능하면 { kind: 'gun'|'melee'|'throw', ... } 를 반환 (방향은 카메라 기준 + 탄퍼짐)
 	tryFire(input, active) {
 		const w = this.weapon;
 		if (!active || !this.alive || this.reloadT > 0 || this.fireCd > 0) return null;
 		const trigger = w.auto ? input.mouse.left : (input.mouse.left && !this._held);
 		this._held = input.mouse.left;
 		if (!trigger) return null;
+		if (w.category === 'melee') { this.fireCd = w.interval; this.events.push({ type: 'melee' }); return { kind: 'melee', weapon: w }; }
 		if (this.ammo[w.id] <= 0) { this.fireCd = 0.25; this.events.push({ type: 'empty' }); this.startReload(); return null; }
 		this.ammo[w.id]--; this.fireCd = w.interval;
+		if (w.category === 'utility' || w.type === 'throwing') {
+			this.events.push({ type: 'throw' });
+			if (this.ammo[w.id] <= 0) this.startReload(); // 단검만 재보급(reload>0), 유틸리티는 소진
+			return { kind: 'throw', weapon: w };
+		}
 		const spread = currentSpread(w, this.bloom, this.speed, this.ads, this.onGround);
 		this.bloom = bloomAfterShot(w, this.bloom);
 		const rp = w.recoilPitch * (this.ads ? 0.6 : 1), ry = (Math.random() - 0.5) * 2 * w.recoilYaw;
 		this.recoil.pitch += rp; this.recoil.yaw += ry;
 		this.events.push({ type: 'fire' });
-		return { spread, weapon: w };
+		return { kind: 'gun', spread, weapon: w };
 	}
 
 	// 반동이 반영된 조준 각도(라디안)

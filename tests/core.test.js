@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEAPONS, SKINS } from '../src/core/weapons.js';
-import { RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
+import { explosionDamage, meleeHit, reflectVelocity, stepProjectile, RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
 import { moveBody, rayBox, rayBoxes, hitboxes, hasLineOfSight, makeBox } from '../src/core/collision.js';
 import { buildMap, MAP_IDS } from '../src/core/maps.js';
 import { CHAPTERS } from '../src/core/story.js';
-import { defaultSave, applyResult, buySkin, equipSkin, loadSave } from '../src/core/progress.js';
+import { defaultSave, applyResult, buySkin, equipSkin, loadSave, equipWeapon, loadoutList, isUnlocked } from '../src/core/progress.js';
 
 test('피해: 헤드샷 배율과 거리 감쇠', () => {
 	const w = WEAPONS.vx7;
@@ -114,24 +114,54 @@ test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
 	assert.deepEqual(loadSave({ getItem: () => 'not json' }), defaultSave());
 });
 
-test('무기 데이터: 슬롯 중복 없음, 모델 파일·해금 챕터 유효', async () => {
-	const { WEAPON_ORDER } = await import('../src/core/weapons.js');
+test('무기 데이터: 분류·슬롯·모델·썸네일·해금 챕터 유효', async () => {
+	const { WEAPON_ORDER, CATEGORIES, weaponsOf } = await import('../src/core/weapons.js');
 	const fs = await import('node:fs');
 	const meta = JSON.parse(fs.readFileSync(new URL('../public/models/models.json', import.meta.url), 'utf8'));
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
-	const slots = Object.values(WEAPONS).map(w => w.slot);
-	assert.equal(new Set(slots).size, slots.length);
+	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 3, 3, 2]);
 	for (const w of Object.values(WEAPONS)) {
+		assert.ok(CATEGORIES.includes(w.category), w.id);
 		assert.ok(w.unlockChapter >= 0 && w.unlockChapter <= CHAPTERS.length - 1, w.id);
-		assert.ok(w.interval > 0 && w.mag > 0 && w.damage > 0, w.id);
-		assert.ok(typeof w.moveSpread === 'number' && typeof w.airSpread === 'number', w.id);
-		if (w.model) {
-			assert.ok(meta[w.model], `${w.id} 모델 메타 없음`);
-			assert.ok(fs.existsSync(new URL('../public/' + meta[w.model].file, import.meta.url)), `${w.id} glb 없음`);
-		}
+		assert.ok(w.interval > 0 && w.damage >= 0, w.id);
+		if (w.category === 'melee') assert.ok(w.melee.reach > 0 && w.melee.arc > 0, w.id);
+		else if (w.category === 'utility') assert.ok(w.throwable.radius > 0 && w.mag > 0, w.id);
+		else assert.ok(w.mag > 0 && w.damage > 0 && typeof w.moveSpread === 'number', w.id);
+		assert.ok(meta[w.model], `${w.id} 모델 메타 없음`);
+		assert.ok(fs.existsSync(new URL('../public/' + meta[w.model].file, import.meta.url)), `${w.id} glb 없음`);
+		assert.ok(fs.existsSync(new URL(`../public/models/thumbs/${w.model}.png`, import.meta.url)), `${w.id} 썸네일 없음`);
 	}
-	assert.ok(WEAPON_ORDER.length <= 9, '숫자키 1~9로 선택 가능해야 한다');
+	// 각 분류마다 챕터 0에서 쓸 수 있는 무기가 있어야 한다
+	for (const c of CATEGORIES) assert.ok(weaponsOf(c).some(id => WEAPONS[id].unlockChapter === 0), c);
+});
+
+test('폭발·근접·투척 규칙', () => {
+	assert.equal(explosionDamage(160, 6.5, 0), 160);
+	assert.equal(explosionDamage(160, 6.5, 6.5), 0);
+	assert.ok(explosionDamage(160, 6.5, 3) < 160 && explosionDamage(160, 6.5, 3) > 0);
+	const eye = { x: 0, y: 1.6, z: 0 }, fwd = { x: 0, y: 0, z: -1 };
+	assert.equal(meleeHit(eye, fwd, { x: 0, y: 1.2, z: -2 }, 2.3, 80), true);
+	assert.equal(meleeHit(eye, fwd, { x: 0, y: 1.2, z: -3 }, 2.3, 80), false); // 사거리 밖
+	assert.equal(meleeHit(eye, fwd, { x: 2, y: 1.2, z: 0.2 }, 2.3, 80), false); // 옆/뒤
+	const r = reflectVelocity({ x: 0, y: -10, z: -4 }, { x: 0, y: 1, z: 0 }, 0.4, 0.75);
+	assert.ok(Math.abs(r.y - 4) < 1e-9 && Math.abs(r.z + 3) < 1e-9);
+	const s1 = stepProjectile({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: -10 }, 10, 0.1);
+	assert.ok(s1.vel.y < 0 && s1.pos.z < 0 && s1.pos.y < 1);
+});
+
+test('로드아웃: 해금된 무기만 장착, 잠긴 건 기본값으로 대체', () => {
+	const s = defaultSave();
+	assert.deepEqual(loadoutList(s), ['vx7', 'pivot', 'knife', 'dynamite']);
+	assert.equal(equipWeapon(s, 'katana'), null); // 챕터 4 해금
+	assert.equal(isUnlocked(s, 'airsoft'), false);
+	const s2 = { ...s, chapter: 5 };
+	const e = equipWeapon(s2, 'katana');
+	assert.equal(e.loadout.melee, 'katana');
+	assert.deepEqual(loadoutList(e), ['vx7', 'pivot', 'katana', 'dynamite']);
+	assert.deepEqual(loadoutList({ ...s, loadout: { ...s.loadout, melee: 'katana' } })[2], 'knife'); // 저장이 잠긴 무기를 가리켜도 안전
+	assert.equal(equipWeapon(s2, 'nope'), null);
 });
 
 test('모든 동작 무기에 발사음이 등록되어 있다', async () => {

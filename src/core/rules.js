@@ -94,3 +94,33 @@ export function botProfile(d) {
 		strafe: [0.4, 0.55, 0.7, 0.85, 1.0][i],
 	};
 }
+
+// ---- 폭발·근접·투척 ----
+// 폭발 피해: 중심에서 최대, 반경 끝에서 0 (선형)
+export function explosionDamage(maxDmg, radius, dist) {
+	if (dist >= radius) return 0;
+	return Math.round(maxDmg * (1 - Math.max(0, dist) / radius));
+}
+
+// 근접 판정: 눈 위치에서 시선 방향 부채꼴(arcDeg)과 사거리(reach) 안에 목표가 있는가
+export function meleeHit(eye, dir, target, reach, arcDeg) {
+	const v = { x: target.x - eye.x, y: target.y - eye.y, z: target.z - eye.z };
+	const d = Math.hypot(v.x, v.y, v.z);
+	if (d > reach) return false;
+	if (d < 0.35) return true;
+	const cos = (dir.x * v.x + dir.y * v.y + dir.z * v.z) / d;
+	return cos >= Math.cos(arcDeg * Math.PI / 360);
+}
+
+// 벽·바닥에 튕기기: 법선 성분은 반발계수로 반전, 접선 성분은 마찰로 감소
+export function reflectVelocity(vel, n, restitution, friction = 0.75) {
+	const vn = vel.x * n.x + vel.y * n.y + vel.z * n.z;
+	const nx = n.x * vn, ny = n.y * vn, nz = n.z * vn;
+	return { x: (vel.x - nx) * friction - nx * restitution, y: (vel.y - ny) * friction - ny * restitution, z: (vel.z - nz) * friction - nz * restitution };
+}
+
+// 투사체 한 걸음 (중력 적분)
+export function stepProjectile(pos, vel, gravity, dt) {
+	const v = { x: vel.x, y: vel.y - gravity * dt, z: vel.z };
+	return { pos: { x: pos.x + v.x * dt, y: pos.y + v.y * dt, z: pos.z + v.z * dt }, vel: v };
+}

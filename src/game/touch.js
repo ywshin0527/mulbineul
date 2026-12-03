@@ -1,5 +1,6 @@
 // 모바일 터치 조작: 왼쪽 가상 조이스틱(이동) + 화면 드래그(시점) + 버튼.
 // Input에 키/마우스처럼 값을 흘려 넣어 게임 로직은 그대로 쓴다.
+import { slotKey, slotHtml } from './hud.js';
 export const isTouchDevice = () =>
 	new URLSearchParams(location.search).has('touch') || window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window;
 
@@ -16,8 +17,7 @@ export function createTouchControls(input, { onPause } = {}) {
 		<button id="t-jump" data-key="Space">JUMP</button>
 		<button id="t-slide" data-key="ShiftLeft">SLIDE</button>
 		<button id="t-reload" data-key="KeyR">R</button>
-		<button id="t-prev" data-swap="-1">◀</button>
-		<button id="t-swap" data-swap="1">▶</button>
+		<div id="t-slots"></div>
 		<button id="t-pause">Ⅱ</button>`;
 	document.body.appendChild(root);
 	const $ = id => root.querySelector('#' + id);
@@ -72,7 +72,12 @@ export function createTouchControls(input, { onPause } = {}) {
 		b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
 	}
 
+	// 무기 슬롯: 탭하면 해당 키(1~4)를 누른 것과 같다
+	const slots = $('t-slots'); let slotsKey = '';
+	slots.addEventListener('pointerdown', e => { const b = e.target.closest('[data-slot]'); if (!b) return; stop(e); input.pressed.add('Digit' + (+b.dataset.slot + 1)); });
+
 	return {
+		slots(s) { const k = slotKey(s); if (k !== slotsKey) { slotsKey = k; slots.innerHTML = slotHtml(s, 'button'); } },
 		show(v) {
 			root.classList.toggle('hidden', !v);
 			if (!v) { $('t-ads').classList.remove('active'); input.axis = null; input.mouse.left = input.mouse.right = false; joyId = lookId = null; knob.style.transform = ''; }

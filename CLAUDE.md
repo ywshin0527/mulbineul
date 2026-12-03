@@ -14,9 +14,10 @@
 
 ## 무기·모델
 - 체력 200. 스나이퍼 헤드 200(원킬)/몸통 70, 돌격소총 탄창 20. 수치는 `core/weapons.js`·`core/rules.js`.
-- 주무기 7종(돌격소총·스나이퍼·조총·에어소프트·에너지 캐논·빔 캐논·산탄총) + 보조 권총 1종이 **동작 중**. 숫자키 1~8.
-- GLB는 `public/models/`. 주무기 7종은 `tools/gen_weapons.py`(참고 사진 → 실루엣 → 볼륨 + 사진 텍스처). 보조·근접·투척 모델은 `tools/gen_sidearms.py`(절차적 모델링, 사진 미사용).
-- **모델만 있고 아직 게임에 연결 안 됨**: 대형 권총(eagle), 투척 단검(dagger), 근접(axe·knife·katana), 유틸리티(dynamite·molotov). 던지기·근접 판정·폭발·화염 로직이 필요하다.
+- 무기 15종 전부 동작: 주무기 7(돌격소총·스나이퍼·조총·에어소프트·에너지 캐논·빔 캐논·산탄총), 보조 3(소음 권총·대형 권총·투척 단검), 근접 3(나이프·도끼·카타나), 유틸리티 2(다이너마이트·화염병). 분류별 1개씩 장착(`save.loadout`), 인게임 키 1~4 = 주/보조/근접/유틸, Q = 직전 무기.
+- 새 무기 추가: `core/weapons.js`의 RAW에 항목(category·desc·model 등) + `public/models/models.json`/GLB + `npm run dev` 후 `NODE_PATH=$(npm root -g) node tools/gen_thumbs.cjs`(무기고 썸네일) + `engine/audio.js`에 `<id>:` 효과음. 테스트가 모델·썸네일·효과음 누락을 잡아준다. 무기고는 데이터에서 자동 생성된다.
+- GLB는 `public/models/`. 주무기 7종은 `tools/gen_weapons.py`(사진 → 실루엣 → 볼륨), 나머지는 `tools/gen_sidearms.py`(절차적 근사 모델).
+- 근접(`melee.reach/arc`, `meleeHit`), 투척(`projectile`/`throwable`, `stepProjectile`·`reflectVelocity`·`explosionDamage`)은 `game.js`의 `playerMelee/playerThrow/updateThrown/explode/shatter`.
 
 ## 규칙
 - 밸런스 수치는 `core/weapons.js`·`core/rules.js`·`core/maps.js`에만. 코드에 숫자 하드코딩 금지.

@@ -30,7 +30,7 @@
 		<div id="ammoBox"><span id="wName">VX-7</span><b id="ammo">30</b><small id="mag">/ 30</small><div id="reloadBar"><i></i></div></div>
 		<div id="slots"></div>
 	</div>
-	<div id="hint">WASD 이동 · Space 점프 · Shift 슬라이드 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · 1-8 무기</div>
+	<div id="hint">WASD 이동 · Space 점프 · Shift 슬라이드 · 좌클릭 사격 · 우클릭 조준 · R 재장전 · 1-4 무기(주·보조·근접·투척) · Q 직전 무기</div>
 </div>
 
 <div id="screens">
@@ -53,7 +53,12 @@
 			<label>난이도<div id="q-diff" class="seg"></div></label>
 		</div>
 		<button id="q-start" class="primary">매치 시작</button><button class="back" data-go="menu">← 뒤로</button></section>
-	<section id="s-armory" class="screen hidden"><h2>무기고</h2><p class="sub">스킨은 모든 무기에 적용됩니다. 코인: <b id="coins2">0</b></p><div id="skins" class="cards"></div><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-armory" class="screen hidden">
+		<div id="ar-list"></div>
+		<div id="ar-stage"><div id="ar-top"><span class="coin">🪙 <b id="coins2">0</b></span></div><img id="ar-img" alt=""><div id="ar-name"></div><div id="ar-skinrow" class="hidden"></div></div>
+		<div id="ar-info"></div>
+		<nav id="ar-tabs"><button data-go="menu" class="exit">✕<span>나가기</span></button><button id="ar-t-weapon" class="on">🔫<span>무기</span></button><button id="ar-t-skin">🎨<span>스킨</span></button></nav>
+	</section>
 	<section id="s-settings" class="screen hidden"><h2>설정</h2>
 		<div class="form">
 			<label>마우스 감도 <output id="o-sens"></output><input id="i-sens" type="range" min="0.2" max="3" step="0.05"></label>

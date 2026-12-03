@@ -79,6 +79,7 @@ function buildModel(weapon, skin) {
 		if (o.material.emissiveMap) o.material.emissive.set(0xffffff).lerp(new THREE.Color(skin.accent), skin.id === 'stock' ? 0 : 0.6);
 	});
 	model.scale.setScalar(sc); g.add(model);
+	g.position.set(...weapon.pose.pos); g.rotation.set(...weapon.pose.rot); // 무기별 쥐는 자세
 	const muzzle = new THREE.Vector3(...m.muzzle).multiplyScalar(sc);
 	const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ color: new THREE.Color(weapon.tracer).lerp(new THREE.Color(0xffffff), 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 	flash.position.copy(muzzle); g.add(flash);
@@ -90,11 +91,18 @@ function build(weapon, skin) {
 	return buildModel(weapon, skin) ?? buildBox(weapon, skin);
 }
 
+// 던져진 물체(단검·다이너마이트·화염병)의 월드용 모델
+export function modelClone(weapon) {
+	const b = buildModel(weapon, SKINS.stock);
+	if (b) { b.g.position.set(0, 0, 0); b.g.rotation.set(0, 0, 0); b.g.traverse(o => { if (o.isMesh && o.material?.transparent) o.visible = false; }); return b.g; }
+	return new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.25), new THREE.MeshStandardMaterial({ color: 0xcccccc }));
+}
+
 export function createViewmodel(gunScene) {
 	const holder = new THREE.Group();
 	gunScene.add(holder);
 	let cur = null, curId = '', curSkin = '';
-	const st = { kick: 0, reload: 0, swap: 1, bob: 0, swayX: 0, swayY: 0, ads: 0, flash: 0, reloadTime: 1 };
+	const st = { swing: 0, thr: 0, kick: 0, reload: 0, swap: 1, bob: 0, swayX: 0, swayY: 0, ads: 0, flash: 0, reloadTime: 1 };
 
 	function set(weapon, skinId) {
 		if (curId === weapon.id && curSkin === skinId) return;
@@ -107,13 +115,17 @@ export function createViewmodel(gunScene) {
 		set,
 		hide() { holder.visible = false; },
 		fire(weapon) { st.kick = Math.min(1, st.kick + (weapon.type === 'shotgun' || weapon.type === 'sniper' ? 1 : 0.5)); st.flash = 1; },
+		swing() { st.swing = 1; },
+		throwAnim(t) { st.thr = 1; st.thrTime = Math.max(0.5, t); },
 		reload(t) { st.reload = 1; st.reloadTime = t; },
 		cancelReload() { st.reload = 0; },
-		update(dt, { speed, onGround, ads, look, weapon }) {
+		update(dt, { speed, onGround, ads, look, weapon, hidden }) {
 			if (!cur) return;
 			st.kick = Math.max(0, st.kick - dt * 9);
 			st.flash = Math.max(0, st.flash - dt * 22);
 			st.swap = Math.max(0, st.swap - dt * 4.5);
+			st.swing = Math.max(0, st.swing - dt * 3.2);
+			if (st.thr > 0) st.thr = Math.max(0, st.thr - dt / st.thrTime);
 			if (st.reload > 0) st.reload = Math.max(0, st.reload - dt / st.reloadTime);
 			st.ads += ((ads ? 1 : 0) - st.ads) * Math.min(1, dt * 14);
 			st.bob += dt * speed * 1.6;
@@ -129,8 +141,22 @@ export function createViewmodel(gunScene) {
 				hip[1] + (aim[1] - hip[1]) * st.ads + bobY + st.swayY - rl * 0.12 - swap * 0.35,
 				hip[2] + (aim[2] - hip[2]) * st.ads + st.kick * 0.07);
 			holder.rotation.set(st.kick * 0.09 + rl * 0.55 + swap * 0.8, rl * 0.25 - st.swayX * 2, rl * 0.45 - st.swayX * 3);
-			// 스나이퍼 조준 시 모델 숨김 (스코프 화면 사용)
-			holder.visible = !(weapon.scope && st.ads > 0.85);
+			// 근접: 오른쪽 위에서 왼쪽 아래로 베는 호
+			if (st.swing > 0) {
+				const k = 1 - st.swing, a = Math.sin(Math.min(1, k * 1.25) * Math.PI);
+				holder.position.x += (0.5 - k * 1.0) * a * 0.7; holder.position.y += (0.2 - k * 0.5) * a * 0.6; holder.position.z -= a * 0.18;
+				holder.rotation.z += (0.9 - k * 2.2) * a; holder.rotation.x -= a * 0.5;
+			}
+			// 투척: 앞으로 던지고 → 손이 비었다가 → 새로 꺼낸다
+			let thrHide = false;
+			if (st.thr > 0) {
+				const k = 1 - st.thr; // 0→1
+				if (k < 0.15) { holder.position.z -= k * 3; holder.position.y += k * 1.4; holder.rotation.x += k * 3; }
+				else if (k < 0.55) thrHide = true;
+				else { const u = (k - 0.55) / 0.45; holder.position.y -= (1 - u) * 0.4; }
+			}
+			// 스나이퍼 조준 시 모델 숨김 (스코프 화면 사용), 소진된 투척물도 숨김
+			holder.visible = !(weapon.scope && st.ads > 0.85) && !thrHide && !hidden;
 			cur.flash.material.opacity = st.flash; cur.flash.rotation.z = Math.random() * 6; cur.flash.scale.setScalar(0.7 + st.flash * 0.8);
 			cur.light.intensity = st.flash * 25;
 		},

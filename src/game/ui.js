@@ -1,12 +1,13 @@
-import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER } from '../core/weapons.js';
+import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING } from '../core/story.js';
 import { rankFor } from '../core/rules.js';
-import { buySkin, equipSkin } from '../core/progress.js';
+import { buySkin, equipSkin, equipWeapon, isUnlocked } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
+const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && WEAPONS[id].type !== 'throwing');
 const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', vault: 'NEON VAULT' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.
@@ -68,24 +69,59 @@ export function createUi(api) {
 		}
 	}
 	function renderQuick() {
-		const s = api.save(), unl = WEAPON_ORDER.filter(id => WEAPONS[id].unlockChapter <= s.chapter);
+		const s = api.save(), unl = BOT_WEAPONS.filter(id => WEAPONS[id].unlockChapter <= s.chapter);
 		if (!unl.includes(quick.weapon)) quick.weapon = 'vx7';
 		seg('q-map', MAP_IDS.map(m => ({ label: MAP_NAMES[m], value: m })), quick.map, v => quick.map = v);
-		seg('q-weapon', WEAPON_ORDER.map(w => ({ label: WEAPONS[w].name + (unl.includes(w) ? '' : ' 🔒'), value: w, disabled: !unl.includes(w) })), quick.weapon, v => quick.weapon = v);
+		seg('q-weapon', BOT_WEAPONS.map(w => ({ label: WEAPONS[w].name + (unl.includes(w) ? '' : ' 🔒'), value: w, disabled: !unl.includes(w) })), quick.weapon, v => quick.weapon = v);
 		seg('q-diff', [1, 2, 3, 4, 5].map(d => ({ label: ['쉬움', '보통', '어려움', '프로', '악몽'][d - 1], value: d })), quick.diff, v => quick.diff = v);
 	}
 	$('q-start').onclick = () => api.startMatch({ mapId: quick.map, bot: { name: 'RIVAL', weapon: quick.weapon, difficulty: quick.diff, color: 0x7a8aa0 } });
 
-	function renderArmory() {
-		const s = api.save(); $('coins2').textContent = s.coins; const box = $('skins'); box.innerHTML = '';
-		for (const id of SKIN_ORDER) {
-			const k = SKINS[id], owned = s.ownedSkins.includes(id), on = s.skin === id;
-			const b = document.createElement('button'); b.className = 'card' + (on ? ' done' : '');
-			b.innerHTML = `<b>${k.name}</b><div class="sw" style="background:linear-gradient(90deg,${hex(k.body)},${hex(k.accent)})"></div><span class="tag">${on ? '장착 중' : owned ? '장착' : k.price + ' COINS'}</span>`;
-			b.onclick = () => { const n = owned ? equipSkin(api.save(), id) : buySkin(api.save(), id); if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } else sfx.play('empty'); };
-			box.appendChild(b);
-		}
+	// ---- 무기고: 좌측 분류별 목록 / 중앙 큰 이미지 / 우측 정보 / 하단 탭(무기·스킨) ----
+	const thumb = id => `${import.meta.env?.BASE_URL ?? './'}models/thumbs/${WEAPONS[id].model}.png`;
+	const stat = (k, v) => `<div>${k}<b>${v}</b></div>`;
+	let arSel = 'vx7', arTab = 'weapon';
+	function weaponStats(w) {
+		if (w.category === 'melee') return stat('피해', w.damage) + stat('공격 간격', w.interval + 's') + stat('사거리', w.melee.reach + 'm') + stat('범위', w.melee.arc + '°');
+		if (w.category === 'utility') return stat(w.throwable.kind === 'explosive' ? '폭발 피해' : '초당 화염 피해', w.throwable.kind === 'explosive' ? w.damage : w.throwable.dps) + stat('반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat(w.throwable.kind === 'explosive' ? '신관' : '지속', (w.throwable.fuse ?? w.throwable.duration) + 's');
+		const rpm = Math.round(60 / w.interval);
+		return stat('피해', w.damage + (w.pellets > 1 ? ' ×' + w.pellets : '')) + stat('헤드', Math.round(w.damage * w.headMult)) + stat('탄창', w.mag) + stat('연사', rpm + (w.auto ? ' RPM' : ' /분'));
 	}
+	function renderArmory() {
+		const s = api.save(); $('coins2').textContent = s.coins;
+		$('ar-t-weapon').classList.toggle('on', arTab === 'weapon'); $('ar-t-skin').classList.toggle('on', arTab === 'skin');
+		const list = $('ar-list'); list.innerHTML = '';
+		for (const cat of CATEGORIES) {
+			const h = document.createElement('h4'); h.textContent = CATEGORY_LABEL[cat]; list.appendChild(h);
+			for (const id of weaponsOf(cat)) {
+				const w = WEAPONS[id], ok = isUnlocked(s, id);
+				const b = document.createElement('button'); b.className = 'row' + (arSel === id ? ' sel' : '') + (ok ? '' : ' lock') + (s.loadout[cat] === id ? ' eq' : '');
+				b.innerHTML = `<img src="${thumb(id)}" alt=""><span>${w.name}</span>${ok ? '' : '<i>🔒 CH' + w.unlockChapter + '</i>'}`;
+				b.onclick = () => { arSel = id; arTab = 'weapon'; sfx.play('click'); renderArmory(); };
+				list.appendChild(b);
+			}
+		}
+		const w = WEAPONS[arSel], ok = isUnlocked(s, arSel), eq = s.loadout[w.category] === arSel, info = $('ar-info');
+		$('ar-img').src = thumb(arSel); $('ar-name').textContent = w.name;
+		$('ar-skinrow').classList.toggle('hidden', arTab !== 'skin');
+		if (arTab === 'skin') {
+			const row = $('ar-skinrow'); row.innerHTML = '';
+			for (const id of SKIN_ORDER) {
+				const k = SKINS[id], owned = s.ownedSkins.includes(id);
+				const b = document.createElement('button'); b.className = s.skin === id ? 'on' : '';
+				b.innerHTML = `${k.name}<br><small>${s.skin === id ? '장착 중' : owned ? '장착' : k.price + ' 코인'}</small><div class="sw" style="background:linear-gradient(90deg,${hex(k.body)},${hex(k.accent)})"></div>`;
+				b.onclick = () => { const n = owned ? equipSkin(api.save(), id) : buySkin(api.save(), id); if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } else sfx.play('empty'); };
+				row.appendChild(b);
+			}
+			info.innerHTML = `<h3>스킨</h3><p>스킨은 모든 무기에 적용됩니다. 코인으로 구매하세요.</p>`;
+			return;
+		}
+		info.innerHTML = `<div class="lbl">${CATEGORY_LABEL[w.category]} · ${w.label}</div><h3>${w.name}</h3><p>${w.desc ?? ''}</p><div class="stats">${weaponStats(w)}</div>
+			<button class="act" id="ar-eq" ${ok && !eq ? '' : 'disabled'}>${!ok ? '🔒 챕터 ' + w.unlockChapter + ' 클리어 시 해금' : eq ? '장착 중' : '장착'}</button>`;
+		$('ar-eq').onclick = () => { const n = equipWeapon(api.save(), arSel); if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } };
+	}
+	$('ar-t-weapon').onclick = () => { arTab = 'weapon'; sfx.play('click'); renderArmory(); };
+	$('ar-t-skin').onclick = () => { arTab = 'skin'; sfx.play('click'); renderArmory(); };
 
 	function renderSettings() {
 		const s = api.save().settings;
