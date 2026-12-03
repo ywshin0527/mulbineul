@@ -12,6 +12,12 @@
 - `src/game/` — 게임 로직: `game.js`(라운드·사격·카메라), `player.js`, `bot.js`, `shoot.js`, `input.js`, `hud.js`, `ui.js`(메뉴·컷신).
 - `src/main.js` — 연결. `window.__rz`는 디버그/자동화용 훅.
 
+## 무기·모델
+- 체력 200. 스나이퍼 헤드 200(원킬)/몸통 70, 돌격소총 탄창 20. 수치는 `core/weapons.js`·`core/rules.js`.
+- 주무기 7종(돌격소총·스나이퍼·조총·에어소프트·에너지 캐논·빔 캐논·산탄총) + 보조 권총 1종이 **동작 중**. 숫자키 1~8.
+- GLB는 `public/models/`. 주무기 7종은 `tools/gen_weapons.py`(참고 사진 → 실루엣 → 볼륨 + 사진 텍스처). 보조·근접·투척 모델은 `tools/gen_sidearms.py`(절차적 모델링, 사진 미사용).
+- **모델만 있고 아직 게임에 연결 안 됨**: 대형 권총(eagle), 투척 단검(dagger), 근접(axe·knife·katana), 유틸리티(dynamite·molotov). 던지기·근접 판정·폭발·화염 로직이 필요하다.
+
 ## 규칙
 - 밸런스 수치는 `core/weapons.js`·`core/rules.js`·`core/maps.js`에만. 코드에 숫자 하드코딩 금지.
 - 계산 로직은 `core/`에 순수 함수로 넣고 `tests/core.test.js`에 테스트 추가.

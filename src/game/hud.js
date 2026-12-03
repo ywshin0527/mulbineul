@@ -36,11 +36,11 @@ export function createHud() {
 		},
 		scope(on) { el.scope.classList.toggle('hidden', !on); el.cross.style.display = on ? 'none' : ''; },
 		update(s) {
-			el.hpFill.style.width = s.hp + '%'; el.hpNum.textContent = Math.ceil(s.hp); el.hpBox.classList.toggle('low', s.hp <= 30);
+			el.hpFill.style.width = (s.hp / s.maxHp * 100) + '%'; el.hpNum.textContent = Math.ceil(s.hp); el.hpBox.classList.toggle('low', s.hp <= s.maxHp * 0.3);
 			el.ammo.textContent = s.reloading ? '--' : s.ammo; el.mag.textContent = '/ ' + s.mag; el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', s.ammo <= Math.ceil(s.mag * 0.25));
 			el.reload.classList.toggle('on', s.reloading); el.reload.firstElementChild.style.width = (s.reloadFrac * 100) + '%';
 			el.timer.textContent = s.time === null ? '' : Math.max(0, Math.ceil(s.time));
-			el.botHp.style.width = s.botHp + '%';
+			el.botHp.style.width = (s.botHp / s.maxHp * 100) + '%';
 			// 조준선: 탄퍼짐(도)을 픽셀로
 			const px = Math.min(80, 6 + Math.tan(s.spread * Math.PI / 180) * (innerHeight / 2) / Math.tan(s.fov * Math.PI / 360));
 			arms[0].style.left = -px - 9 + 'px'; arms[1].style.left = px + 'px'; arms[2].style.top = -px - 9 + 'px'; arms[3].style.top = px + 'px';

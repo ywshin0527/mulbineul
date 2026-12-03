@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""보조무기(소음 권총, 대형 권총, 투척 단검)·근접무기(도끼, 나이프, 카타나)·투척 유틸리티(다이너마이트, 화염병) GLB를 프리미티브로 직접 모델링한다. (사진 기반이 아닌 절차적 모델)
+사용: python tools/gen_sidearms.py [출력 폴더]
+필요: numpy trimesh shapely mapbox-earcut
+"""
+import json, os, sys
+import numpy as np, trimesh
+from shapely.geometry import Polygon, Point
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/models'
+
+
+def prism(pts, width, holes=None, x=0.0):
+	"""옆모습 (z, y) 폴리곤을 x축 방향으로 width만큼 압출."""
+	m = trimesh.creation.extrude_polygon(Polygon(pts, holes or []), width)
+	v = np.asarray(m.vertices)
+	m.vertices = np.stack([v[:, 2] - width / 2 + x, v[:, 1], v[:, 0]], axis=1)
+	m.fix_normals()
+	return m
+
+
+def ring(cz, cy, r_out, r_in, width, x=0.0):
+	poly = Polygon(Point(cz, cy).buffer(r_out, 24).exterior.coords, [Point(cz, cy).buffer(r_in, 24).exterior.coords])
+	m = trimesh.creation.extrude_polygon(poly, width)
+	v = np.asarray(m.vertices)
+	m.vertices = np.stack([v[:, 2] - width / 2 + x, v[:, 1], v[:, 0]], axis=1)
+	m.fix_normals()
+	return m
+
+
+def cyl(radius, length, z0, y, x=0.0, sections=32):
+	m = trimesh.creation.cylinder(radius=radius, height=length, sections=sections)  # 기본 축 = z
+	m.apply_translation([x, y, z0 - length / 2])
+	return m
+
+
+def box(w, h, d, x, y, z):
+	m = trimesh.creation.box((w, h, d)); m.apply_translation([x, y, z]); return m
+
+
+def mat(name, color, metal, rough):
+	return trimesh.visual.material.PBRMaterial(name=name, baseColorFactor=[*color, 1.0], metallicFactor=metal, roughnessFactor=rough)
+
+
+STEEL, NICKEL, BLACK, GRIP = (0.20, 0.22, 0.26), (0.80, 0.74, 0.58), (0.035, 0.035, 0.04), (0.07, 0.045, 0.035)
+GUNMETAL, CORD = (0.30, 0.31, 0.33), (0.05, 0.05, 0.055)
+
+
+def suppressed_pistol():
+	slide = prism([(-0.19, 0.020), (-0.19, 0.062), (-0.165, 0.071), (0.07, 0.071), (0.075, 0.064), (0.075, 0.024)], 0.034)
+	slide_front = prism([(-0.19, 0.020), (-0.19, 0.062), (-0.165, 0.071), (-0.04, 0.071), (-0.04, 0.020)], 0.0345)
+	frame = prism([(-0.17, 0.020), (0.07, 0.020), (0.075, 0.0), (0.09, -0.135), (0.045, -0.14), (0.028, -0.06), (0.012, -0.045),
+		(-0.035, -0.045), (-0.04, 0.0), (-0.17, 0.0)], 0.030)
+	guard = prism([(-0.042, -0.003), (0.014, -0.003), (0.014, -0.048), (-0.036, -0.048)], 0.012,
+		holes=[[(-0.033, -0.012), (0.006, -0.012), (0.006, -0.040), (-0.028, -0.040)]])
+	grip = [(0.074, 0.012), (0.082, 0.0), (0.088, -0.13), (0.052, -0.134), (0.034, -0.05)]
+	parts = [
+		(slide, mat('slide', STEEL, 0.9, 0.32)), (slide_front, mat('nickel', NICKEL, 0.95, 0.30)), (frame, mat('frame', STEEL, 0.9, 0.38)),
+		(guard, mat('guard', STEEL, 0.9, 0.38)), (prism(grip, 0.004, x=-0.0175), mat('grip', GRIP, 0.0, 0.55)), (prism(grip, 0.004, x=0.0175), mat('grip', GRIP, 0.0, 0.55)),
+		(prism([(-0.012, -0.004), (-0.004, -0.004), (0.002, -0.034), (-0.006, -0.034)], 0.006), mat('trigger', BLACK, 0.5, 0.5)),
+		(box(0.012, 0.012, 0.014, 0, 0.077, 0.062), mat('sight', BLACK, 0.4, 0.6)), (box(0.008, 0.012, 0.012, 0, 0.077, -0.175), mat('sight', BLACK, 0.4, 0.6)),
+		(box(0.022, 0.020, 0.06, 0, -0.012, -0.12), mat('mount', STEEL, 0.9, 0.4)), (cyl(0.0225, 0.20, -0.14, -0.012), mat('suppressor', BLACK, 0.55, 0.45)),
+		(cyl(0.0235, 0.012, -0.335, -0.012), mat('cap', (0.1, 0.1, 0.12), 0.8, 0.3)), (cyl(0.011, 0.04, -0.19, 0.040), mat('barrel', STEEL, 0.9, 0.3)),
+	]
+	return parts, dict(length=0.42, muzzle=[0.0, -0.012, -0.341], top=0.077)
+
+
+def heavy_pistol():
+	slide = prism([(-0.20, 0.022), (-0.20, 0.076), (0.07, 0.076), (0.076, 0.066), (0.076, 0.026)], 0.036)
+	frame = prism([(-0.20, 0.022), (0.07, 0.022), (0.076, 0.0), (0.095, -0.14), (0.05, -0.146), (0.03, -0.06), (0.012, -0.048),
+		(-0.04, -0.048), (-0.046, 0.0), (-0.20, 0.0)], 0.032)
+	guard = prism([(-0.046, -0.003), (0.016, -0.003), (0.016, -0.052), (-0.040, -0.052)], 0.012,
+		holes=[[(-0.037, -0.012), (0.008, -0.012), (0.008, -0.044), (-0.031, -0.044)]])
+	grip = [(0.078, 0.014), (0.088, 0.0), (0.094, -0.14), (0.052, -0.145), (0.036, -0.05)]
+	parts = [
+		(slide, mat('slide', GUNMETAL, 0.9, 0.35)), (frame, mat('frame', GUNMETAL, 0.9, 0.4)), (guard, mat('guard', GUNMETAL, 0.9, 0.4)),
+		(prism(grip, 0.006, x=-0.019), mat('grip', BLACK, 0.0, 0.7)), (prism(grip, 0.006, x=0.019), mat('grip', BLACK, 0.0, 0.7)),
+		(box(0.022, 0.008, 0.24, 0, 0.080, -0.065), mat('rail', GUNMETAL, 0.9, 0.35)),
+		(prism([(-0.012, -0.004), (-0.004, -0.004), (0.002, -0.036), (-0.006, -0.036)], 0.006), mat('trigger', BLACK, 0.5, 0.5)),
+		(box(0.010, 0.016, 0.012, 0, 0.092, 0.060), mat('sight', BLACK, 0.4, 0.6)), (box(0.008, 0.012, 0.010, 0, 0.088, -0.19), mat('sight', BLACK, 0.4, 0.6)),
+		(prism([(0.07, 0.07), (0.092, 0.082), (0.082, 0.066)], 0.008), mat('hammer', STEEL, 0.9, 0.4)),
+	]
+	for i in range(3):  # 총구 제퇴기 슬롯
+		parts.append((box(0.024, 0.006, 0.010, 0, 0.0765, -0.185 + i * 0.022), mat('vent', BLACK, 0.2, 0.8)))
+		parts.append((box(0.038, 0.030, 0.010, 0, 0.055, -0.185 + i * 0.022), mat('vent', (0.02, 0.02, 0.025), 0.2, 0.8)))
+	return parts, dict(length=0.30, muzzle=[0.0, 0.05, -0.20], top=0.092)
+
+
+def throwing_knife():
+	blade = prism([(-0.205, 0.0), (-0.190, 0.007), (-0.150, 0.012), (-0.025, 0.012), (-0.025, -0.016), (-0.095, -0.016), (-0.150, -0.009)], 0.0045)
+	guard = prism([(-0.030, 0.016), (-0.020, 0.016), (-0.020, -0.020), (-0.030, -0.020)], 0.008)
+	handle = cyl(0.0095, 0.100, 0.030, -0.002)
+	parts = [(blade, mat('blade', (0.045, 0.045, 0.05), 0.6, 0.42)), (guard, mat('guard', (0.05, 0.05, 0.055), 0.6, 0.45)),
+		(handle, mat('cord', CORD, 0.0, 0.85)), (ring(0.098, -0.002, 0.020, 0.011, 0.008), mat('loop', CORD, 0.2, 0.7))]
+	for i in range(11):  # 파라코드 감은 느낌의 링
+		parts.append((cyl(0.0108, 0.0035, -0.016 + i * 0.0082, -0.002), mat('wrap', (0.09, 0.09, 0.1), 0.0, 0.8)))
+	return parts, dict(length=0.31, muzzle=[0.0, 0.0, -0.205], top=0.016)
+
+
+def axe():
+	head = prism([(-0.14, 0.040), (-0.14, -0.020), (-0.205, -0.120), (-0.262, -0.095), (-0.225, 0.030), (-0.195, 0.085), (-0.150, 0.062)], 0.014)
+	collar = prism([(-0.155, 0.045), (-0.100, 0.030), (-0.100, -0.030), (-0.155, -0.030)], 0.026)
+	shaft = cyl(0.0135, 0.19, 0.05, 0.0)
+	parts = [(head, mat('head', (0.06, 0.06, 0.07), 0.65, 0.38)), (collar, mat('collar', GUNMETAL, 0.9, 0.4)), (shaft, mat('shaft', GUNMETAL, 0.9, 0.45))]
+	for i in range(9):  # 너얼 그립
+		parts.append((cyl(0.0185 if i % 2 == 0 else 0.0165, 0.012, 0.045 + i * 0.0145, 0.0, sections=12), mat('grip', (0.03, 0.03, 0.035), 0.0, 0.85)))
+	parts.append((cyl(0.019, 0.012, 0.188, 0.0), mat('cap', (0.85, 0.78, 0.1), 0.2, 0.5)))
+	return parts, dict(length=0.46, muzzle=[0.0, -0.1, -0.24], top=0.085)
+
+
+def talon_knife():
+	blade = prism([(-0.40, 0.0), (-0.375, 0.026), (-0.30, 0.046), (-0.22, 0.052), (-0.14, 0.044), (-0.12, 0.0), (-0.20, -0.012), (-0.28, -0.014), (-0.345, -0.010)], 0.006)
+	handle = cyl(0.0125, 0.19, -0.03, 0.0)
+	guard = prism([(-0.12, 0.060), (-0.095, 0.0), (-0.12, -0.05), (-0.138, -0.01), (-0.135, 0.040)], 0.012)
+	pommel = prism([(0.060, 0.012), (0.095, 0.0), (0.075, -0.03), (0.055, -0.012)], 0.010)
+	BLADE, WRAP, GOLD = (0.06, 0.07, 0.11), (0.42, 0.40, 0.52), (0.85, 0.52, 0.14)
+	parts = [(blade, mat('blade', BLADE, 0.55, 0.4)), (handle, mat('wrap', WRAP, 0.0, 0.8)), (guard, mat('guard', GOLD, 0.9, 0.3)), (pommel, mat('pommel', GOLD, 0.9, 0.3))]
+	for i in range(8): parts.append((cyl(0.0132, 0.004, -0.10 + i * 0.020, 0.0, sections=16), mat('band', (0.13, 0.12, 0.17), 0.1, 0.7)))
+	return parts, dict(length=0.50, muzzle=[0.0, 0.0, -0.40], top=0.06)
+
+
+def katana():
+	n, L, z0 = 28, 0.70, -0.115
+	spine, edge = [], []
+	for k in range(n + 1):
+		t = k / n; c = 0.07 * t * t; w = 0.0155 * (1 - 0.45 * t)
+		z = z0 - L * t
+		spine.append((z, c + w)); edge.append((z, c - w))
+	tip = (z0 - L - 0.012, 0.07 + 0.002)
+	blade = prism(spine + [tip] + edge[::-1], 0.0055)
+	guard_mesh = trimesh.creation.cylinder(radius=0.042, height=0.006, sections=6); guard_mesh.apply_translation([0, 0, -0.11])
+	handle = cyl(0.0135, 0.29, 0.035, 0.0, sections=16)
+	parts = [(blade, mat('blade', (0.86, 0.88, 0.9), 1.0, 0.18)), (guard_mesh, mat('tsuba', (0.14, 0.14, 0.16), 0.8, 0.35)), (handle, mat('handle', (0.03, 0.03, 0.035), 0.0, 0.8))]
+	for i in range(14):  # 흰 감김
+		parts.append((cyl(0.0143, 0.0045, -0.095 + i * 0.0195, 0.0, sections=16), mat('lace', (0.88, 0.88, 0.9), 0.0, 0.7)))
+	parts.append((prism([(0.172, 0.014), (0.200, 0.0), (0.172, -0.014), (0.160, 0.0)], 0.012), mat('pommel', (0.7, 0.05, 0.08), 0.5, 0.4)))
+	for dz, dy in [(-0.135, 0.015), (-0.145, -0.012)]:  # 붉은 보석 장식
+		parts.append((box(0.012, 0.014, 0.012, 0, dy, dz), mat('gem', (0.8, 0.05, 0.08), 0.3, 0.3)))
+	return parts, dict(length=0.99, muzzle=[0.0, 0.07, -0.82], top=0.085)
+
+
+
+def lathe(profile, sections=28):
+	"""(반지름, y) 프로파일을 y축 둘레로 회전시킨 메시 (병 등)."""
+	prof = np.asarray(profile, float); n = len(prof)
+	ang = np.linspace(0, 2 * np.pi, sections, endpoint=False)
+	verts = np.array([[r * np.cos(a), y, r * np.sin(a)] for r, y in prof for a in ang])
+	faces = []
+	for i in range(n - 1):
+		for j in range(sections):
+			a, b = i * sections + j, i * sections + (j + 1) % sections
+			c, d = (i + 1) * sections + j, (i + 1) * sections + (j + 1) % sections
+			faces += [[a, b, d], [a, d, c]]
+	m = trimesh.Trimesh(verts, faces, process=True); m.fix_normals(); return m
+
+
+def dynamite():
+	RED, BAND = (0.78, 0.10, 0.05), (0.03, 0.03, 0.035)
+	parts = []
+	for dx, dz in [(-0.021, -0.012), (0.021, -0.012), (0.0, 0.026)]:
+		m = trimesh.creation.cylinder(radius=0.021, height=0.20, sections=20); m.apply_translation([dx, 0.0, dz])
+		m.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))  # 세로(y) 방향으로
+		parts.append((m, mat('stick', RED, 0.0, 0.45)))
+	for y in (-0.055, 0.045):
+		b = trimesh.creation.cylinder(radius=0.052, height=0.022, sections=24)
+		b.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0])); b.apply_translation([0, y, 0.005])
+		parts.append((b, mat('band', BAND, 0.0, 0.7)))
+	for i, (dx, dy) in enumerate([(0.0, 0.112), (0.006, 0.128), (0.014, 0.142), (0.024, 0.152)]):
+		c = trimesh.creation.cylinder(radius=0.004, height=0.024, sections=8); c.apply_translation([dx, dy, 0.0])
+		parts.append((c, mat('fuse', (0.55, 0.5, 0.42), 0.0, 0.9)))
+	spark = trimesh.creation.icosphere(subdivisions=1, radius=0.009); spark.apply_translation([0.03, 0.162, 0.0])
+	sm = mat('spark', (1.0, 0.6, 0.15), 0.0, 0.4); sm.emissiveFactor = [3.0, 1.6, 0.4]
+	parts.append((spark, sm))
+	return parts, dict(length=0.26, muzzle=[0.0, 0.16, 0.0], top=0.16)
+
+
+def molotov():
+	prof = [(0.0, -0.10), (0.028, -0.10), (0.034, -0.092), (0.034, 0.015), (0.030, 0.042), (0.017, 0.072), (0.014, 0.100), (0.0175, 0.108), (0.0, 0.108)]
+	glass = lathe(prof)
+	label = lathe([(0.0345, -0.045), (0.0352, -0.045), (0.0352, 0.0), (0.0345, 0.0)], 28)
+	band = lathe([(0.0178, 0.088), (0.0188, 0.088), (0.0188, 0.094), (0.0178, 0.094)], 20)
+	knot = trimesh.creation.cylinder(radius=0.02, height=0.012, sections=10)
+	knot.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0])); knot.apply_translation([0, 0.100, 0])
+	rag = prism([(-0.004, 0.104), (0.004, 0.104), (0.020, 0.150), (0.040, 0.170), (0.062, 0.164), (0.040, 0.150), (0.024, 0.128)], 0.014)
+	flame = trimesh.creation.icosphere(subdivisions=1, radius=0.014); flame.apply_translation([0.056, 0.172, 0.0])
+	fm = mat('flame', (1.0, 0.55, 0.1), 0.0, 0.5); fm.emissiveFactor = [3.0, 1.4, 0.3]
+	parts = [(glass, mat('glass', (0.22, 0.09, 0.04), 0.0, 0.18)), (label, mat('label', (0.92, 0.58, 0.22), 0.0, 0.6)), (band, mat('neck', (0.8, 0.2, 0.1), 0.0, 0.6)),
+		(knot, mat('knot', (0.35, 0.33, 0.3), 0.0, 0.85)), (rag, mat('rag', (0.5, 0.42, 0.3), 0.0, 0.9)), (flame, fm)]
+	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
+
+
+MODELS = {'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+
+if __name__ == '__main__':
+	os.makedirs(OUT, exist_ok=True)
+	meta_path = os.path.join(OUT, 'models.json')
+	meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+	for name, fn in MODELS.items():
+		parts, m = fn()
+		scene = trimesh.Scene()
+		for i, (g, mt) in enumerate(parts):
+			g.visual = trimesh.visual.TextureVisuals(material=mt)
+			scene.add_geometry(g, node_name=f'{name}{i}', geom_name=f'{name}{i}')
+		path = os.path.join(OUT, f'{name}.glb'); scene.export(path)
+		meta[name] = dict(file=f'models/{name}.glb', faces=int(sum(len(g.faces) for g, _ in parts)), **m)
+		print(f'{name}: {meta[name]["faces"]} faces, {os.path.getsize(path) / 1024:.0f} KB')
+	json.dump(meta, open(meta_path, 'w'), indent=1)

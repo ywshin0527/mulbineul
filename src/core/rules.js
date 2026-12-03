@@ -2,7 +2,7 @@
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export const RULES = {
-	maxHealth: 100,
+	maxHealth: 200,
 	roundsToWin: 3,
 	roundTime: 90,
 	countdown: 3,
@@ -31,8 +31,8 @@ export function damageFor(weapon, zone, dist) {
 // 현재 탄퍼짐(도). 이동하면 커지고 조준하면 작아진다.
 export function currentSpread(weapon, bloom, speed, ads, onGround) {
 	let s = weapon.spread + bloom;
-	s += clamp(speed / 6.2, 0, 1.5) * (weapon.type === 'sniper' ? 3.0 : 0.9);
-	if (!onGround) s += weapon.type === 'sniper' ? 6 : 1.8;
+	s += clamp(speed / 6.2, 0, 1.5) * weapon.moveSpread;
+	if (!onGround) s += weapon.airSpread;
 	if (ads) s *= weapon.adsSpread;
 	return s;
 }

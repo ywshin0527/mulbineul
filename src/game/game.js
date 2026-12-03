@@ -218,7 +218,7 @@ export class Game {
 		rd.grade.uniforms.hurt.value = Math.max(0, rd.grade.uniforms.hurt.value - dt * 2) + (this.shake > 0.45 ? 0.05 : 0);
 		if (running) {
 			const spread = currentSpread(w, player.bloom, player.speed, player.ads, player.onGround);
-			this.hud.update({ hp: player.hp, ammo: player.ammo[w.id], mag: w.mag, name: w.name, reloading: player.reloadT > 0, reloadFrac: player.reloadT > 0 ? 1 - player.reloadT / w.reload : 0,
+			this.hud.update({ maxHp: RULES.maxHealth, hp: player.hp, ammo: player.ammo[w.id], mag: w.mag, name: w.name, reloading: player.reloadT > 0, reloadFrac: player.reloadT > 0 ? 1 - player.reloadT / w.reload : 0,
 				spread, fov: this.fov, time: this.state === 'live' ? this.roundTime : null, botHp: bot.hp, ads: player.ads && w.scope, slot: WEAPON_ORDER.indexOf(w.id), unlocked: player.unlocked });
 		}
 		if (!this.headless) rd.render(dt);

@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1a1d24"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), name = q.get('m'), view = q.get('v') ?? 'side';
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(900, 420); r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x232833);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 2); key.position.set(-2, 3, 2); scene.add(key);
+const cam = new THREE.PerspectiveCamera(30, 900 / 420, 0.01, 20);
+const meta = await (await fetch('/public/models/models.json')).json();
+const g = await new GLTFLoader().loadAsync('/public/models/' + name + '.glb');
+scene.add(g.scene);
+const L = meta[name].length;
+if (view === 'side') cam.position.set(-L * 1.25, 0.0, 0.0); else if (view === 'fp') { cam.position.set(0.25, 0.12, L * 0.5); } else cam.position.set(-L * 1.0, L * 0.35, L * 0.9);
+if (view === 'side') cam.position.set(-L * 1.25, 0.0, -L * 0.12);
+cam.lookAt(0, 0, -L * 0.12);
+r.render(scene, cam); window.done = true;
+</script>

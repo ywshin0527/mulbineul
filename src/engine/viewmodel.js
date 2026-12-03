@@ -1,7 +1,20 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { SKINS } from '../core/weapons.js';
 
-function build(weapon, skin) {
+// ---- GLB 무기 모델 (tools/gen_weapons.py로 생성, public/models/) ----
+const cache = new Map();
+let meta = {};
+const BASE = import.meta.env?.BASE_URL ?? './';
+export async function preloadWeaponModels() {
+	try {
+		meta = await (await fetch(BASE + 'models/models.json')).json();
+		const loader = new GLTFLoader();
+		await Promise.all(Object.entries(meta).map(async ([id, m]) => { cache.set(id, (await loader.loadAsync(BASE + m.file)).scene); }));
+	} catch (e) { console.warn('무기 모델 로드 실패, 임시 모델 사용', e); }
+}
+
+function buildBox(weapon, skin) {
 	const g = new THREE.Group();
 	const body = new THREE.MeshStandardMaterial({ color: skin.body, metalness: skin.metal, roughness: skin.rough });
 	const dark = new THREE.MeshStandardMaterial({ color: 0x15171c, metalness: 0.7, roughness: 0.4 });
@@ -15,6 +28,7 @@ function build(weapon, skin) {
 			add(B(0.05, 0.07, 0.26), body, 0, 0.02, -0.1); add(B(0.045, 0.1, 0.06), dark, 0, -0.06, 0.0);
 			add(B(0.052, 0.012, 0.2), glow, 0, 0.058, -0.1); muzzle.position.set(0, 0.02, -0.24); break;
 		case 'rifle':
+		default:
 			add(B(0.06, 0.09, 0.5), body, 0, 0.02, -0.15); add(B(0.04, 0.04, 0.28), dark, 0, 0.03, -0.5);
 			add(B(0.05, 0.14, 0.07), dark, 0, -0.09, -0.08); add(B(0.05, 0.1, 0.18), dark, 0, -0.02, 0.2);
 			add(B(0.062, 0.012, 0.36), glow, 0, 0.068, -0.15); add(B(0.03, 0.04, 0.1), dark, 0, 0.09, -0.2); muzzle.position.set(0, 0.03, -0.66); break;
@@ -33,6 +47,47 @@ function build(weapon, skin) {
 	flash.position.copy(muzzle.position); g.add(flash);
 	const light = new THREE.PointLight(0xffc880, 0, 6); light.position.copy(muzzle.position); g.add(light);
 	return { g, flash, light, muzzle: muzzle.position };
+}
+
+// 퇴화 삼각형 때문에 생긴 0 길이 법선(NaN → 블룸으로 화면 전체가 검게 번짐)을 막는다
+const sanitized = new WeakSet();
+function sanitize(geo) {
+	if (sanitized.has(geo)) return;
+	sanitized.add(geo);
+	geo.deleteAttribute('normal'); geo.computeVertexNormals();
+	const n = geo.attributes.normal;
+	for (let i = 0; i < n.count; i++) {
+		const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i));
+		if (!(l > 0.5) || !Number.isFinite(l)) n.setXYZ(i, 0, 1, 0);
+	}
+	const p = geo.attributes.position;
+	for (let i = 0; i < p.count; i++) if (!Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) p.setXYZ(i, 0, 0, 0);
+}
+
+function buildModel(weapon, skin) {
+	const src = cache.get(weapon.model);
+	if (!src) return null;
+	const m = meta[weapon.model], sc = weapon.viewLen / m.length;
+	const g = new THREE.Group();
+	const model = src.clone(true);
+	model.traverse(o => {
+		if (!o.isMesh) return;
+		o.frustumCulled = false;
+		sanitize(o.geometry);
+		o.material = o.material.clone();
+		o.material.color.multiply(new THREE.Color(skin.tint ?? 0xffffff)); // 모델 고유색 × 스킨 색조
+		if (o.material.emissiveMap) o.material.emissive.set(0xffffff).lerp(new THREE.Color(skin.accent), skin.id === 'stock' ? 0 : 0.6);
+	});
+	model.scale.setScalar(sc); g.add(model);
+	const muzzle = new THREE.Vector3(...m.muzzle).multiplyScalar(sc);
+	const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ color: new THREE.Color(weapon.tracer).lerp(new THREE.Color(0xffffff), 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+	flash.position.copy(muzzle); g.add(flash);
+	const light = new THREE.PointLight(weapon.tracer, 0, 6); light.position.copy(muzzle); g.add(light);
+	return { g, flash, light, muzzle };
+}
+
+function build(weapon, skin) {
+	return buildModel(weapon, skin) ?? buildBox(weapon, skin);
 }
 
 export function createViewmodel(gunScene) {
@@ -67,7 +122,7 @@ export function createViewmodel(gunScene) {
 			look.x = look.y = 0;
 			const sp = onGround ? Math.min(1, speed / 6) : 0.2;
 			const bobX = Math.sin(st.bob) * 0.008 * sp * (1 - st.ads), bobY = Math.abs(Math.cos(st.bob)) * 0.01 * sp * (1 - st.ads);
-			const hip = [0.2, -0.17, -0.38], aim = [0, -0.095, -0.3];
+			const hip = [0.19, -0.2, -0.42], aim = [0, -0.1, -0.32];
 			const rl = Math.sin(Math.min(1, st.reload) * Math.PI);
 			const swap = st.swap * st.swap;
 			holder.position.set(hip[0] + (aim[0] - hip[0]) * st.ads + bobX + st.swayX,

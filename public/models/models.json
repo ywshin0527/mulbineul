@@ -1,0 +1,167 @@
+{
+ "stg": {
+  "file": "models/stg.glb",
+  "length": 0.94,
+  "muzzle": [
+   0,
+   0.0971173469387755,
+   -0.5827999999999999
+  ],
+  "top": 0.1684566326530612,
+  "faces": 23998
+ },
+ "sniper": {
+  "file": "models/sniper.glb",
+  "length": 1.15,
+  "muzzle": [
+   0,
+   0.12537593984962406,
+   -0.7820000000000001
+  ],
+  "top": 0.14266917293233083,
+  "faces": 24000
+ },
+ "musket": {
+  "file": "models/musket.glb",
+  "length": 1.5,
+  "muzzle": [
+   0,
+   0.07300884955752213,
+   -1.0466814159292035
+  ],
+  "top": 0.1543141592920354,
+  "faces": 24000
+ },
+ "airsoft": {
+  "file": "models/airsoft.glb",
+  "length": 0.85,
+  "muzzle": [
+   0,
+   0.08648255813953488,
+   -0.612
+  ],
+  "top": 0.12601744186046512,
+  "faces": 24000
+ },
+ "ecannon": {
+  "file": "models/ecannon.glb",
+  "length": 0.8,
+  "muzzle": [
+   0,
+   0.10378006872852234,
+   -0.6066254295532646
+  ],
+  "top": 0.1463917525773196,
+  "faces": 24000
+ },
+ "beam": {
+  "file": "models/beam.glb",
+  "length": 1.2,
+  "muzzle": [
+   0,
+   0.02231404958677686,
+   -0.5399999999999999
+  ],
+  "top": 0.13884297520661154,
+  "faces": 23998
+ },
+ "shotgun": {
+  "file": "models/shotgun.glb",
+  "length": 1.0,
+  "muzzle": [
+   0,
+   0.00375,
+   -0.6
+  ],
+  "top": 0.0775,
+  "faces": 24000
+ },
+ "pistol": {
+  "file": "models/pistol.glb",
+  "faces": 568,
+  "length": 0.42,
+  "muzzle": [
+   0.0,
+   -0.012,
+   -0.341
+  ],
+  "top": 0.077
+ },
+ "eagle": {
+  "file": "models/eagle.glb",
+  "faces": 244,
+  "length": 0.3,
+  "muzzle": [
+   0.0,
+   0.05,
+   -0.2
+  ],
+  "top": 0.092
+ },
+ "dagger": {
+  "file": "models/dagger.glb",
+  "faces": 2340,
+  "length": 0.31,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.205
+  ],
+  "top": 0.016
+ },
+ "axe": {
+  "file": "models/axe.glb",
+  "faces": 724,
+  "length": 0.46,
+  "muzzle": [
+   0.0,
+   -0.1,
+   -0.24
+  ],
+  "top": 0.085
+ },
+ "knife": {
+  "file": "models/knife.glb",
+  "faces": 700,
+  "length": 0.5,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.4
+  ],
+  "top": 0.06
+ },
+ "katana": {
+  "file": "models/katana.glb",
+  "faces": 1252,
+  "length": 0.99,
+  "muzzle": [
+   0.0,
+   0.07,
+   -0.82
+  ],
+  "top": 0.085
+ },
+ "dynamite": {
+  "file": "models/dynamite.glb",
+  "faces": 640,
+  "length": 0.26,
+  "muzzle": [
+   0.0,
+   0.16,
+   0.0
+  ],
+  "top": 0.16
+ },
+ "molotov": {
+  "file": "models/molotov.glb",
+  "faces": 880,
+  "length": 0.28,
+  "muzzle": [
+   0.0,
+   0.17,
+   0.0
+  ],
+  "top": 0.17
+ }
+}

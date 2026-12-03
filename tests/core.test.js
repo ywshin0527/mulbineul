@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEAPONS, SKINS } from '../src/core/weapons.js';
-import { damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
+import { RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
 import { moveBody, rayBox, rayBoxes, hitboxes, hasLineOfSight, makeBox } from '../src/core/collision.js';
 import { buildMap, MAP_IDS } from '../src/core/maps.js';
 import { CHAPTERS } from '../src/core/story.js';
@@ -9,10 +9,15 @@ import { defaultSave, applyResult, buySkin, equipSkin, loadSave } from '../src/c
 
 test('피해: 헤드샷 배율과 거리 감쇠', () => {
 	const w = WEAPONS.vx7;
-	assert.equal(damageFor(w, 'body', 5), 19);
-	assert.equal(damageFor(w, 'head', 5), Math.round(19 * 1.9));
-	assert.ok(damageFor(w, 'body', 200) < 19);
-	assert.equal(damageFor(WEAPONS.longshot, 'head', 10), 160);
+	assert.equal(damageFor(w, 'body', 5), 38);
+	assert.equal(damageFor(w, 'head', 5), Math.round(38 * 1.9));
+	assert.ok(damageFor(w, 'body', 200) < 38);
+	// 스나이퍼: 헤드 200(원킬), 몸통 70, 거리와 무관
+	assert.equal(damageFor(WEAPONS.longshot, 'head', 10), 200);
+	assert.equal(damageFor(WEAPONS.longshot, 'head', 300), 200);
+	assert.equal(damageFor(WEAPONS.longshot, 'body', 10), 70);
+	assert.equal(WEAPONS.vx7.mag, 20);
+	assert.equal(RULES.maxHealth, 200);
 });
 
 test('탄퍼짐: 이동·공중은 커지고 조준은 작아진다', () => {
@@ -107,4 +112,24 @@ test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
 	assert.equal(bought.skin, 'crimson'); assert.equal(bought.coins, 200 - SKINS.crimson.price);
 	assert.equal(equipSkin(bought, 'aurora'), null);
 	assert.deepEqual(loadSave({ getItem: () => 'not json' }), defaultSave());
+});
+
+test('무기 데이터: 슬롯 중복 없음, 모델 파일·해금 챕터 유효', async () => {
+	const { WEAPON_ORDER } = await import('../src/core/weapons.js');
+	const fs = await import('node:fs');
+	const meta = JSON.parse(fs.readFileSync(new URL('../public/models/models.json', import.meta.url), 'utf8'));
+	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
+	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
+	const slots = Object.values(WEAPONS).map(w => w.slot);
+	assert.equal(new Set(slots).size, slots.length);
+	for (const w of Object.values(WEAPONS)) {
+		assert.ok(w.unlockChapter >= 0 && w.unlockChapter <= CHAPTERS.length - 1, w.id);
+		assert.ok(w.interval > 0 && w.mag > 0 && w.damage > 0, w.id);
+		assert.ok(typeof w.moveSpread === 'number' && typeof w.airSpread === 'number', w.id);
+		if (w.model) {
+			assert.ok(meta[w.model], `${w.id} 모델 메타 없음`);
+			assert.ok(fs.existsSync(new URL('../public/' + meta[w.model].file, import.meta.url)), `${w.id} glb 없음`);
+		}
+	}
+	assert.ok(WEAPON_ORDER.length <= 9, '숫자키 1~9로 선택 가능해야 한다');
 });

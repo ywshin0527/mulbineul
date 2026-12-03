@@ -4,7 +4,7 @@ import { WEAPONS } from '../core/weapons.js';
 import { anglesToDir } from './player.js';
 import { jitter } from './shoot.js';
 
-const PREF_DIST = { pistol: 12, rifle: 14, shotgun: 6, sniper: 26 };
+const PREF_DIST = { pistol: 12, rifle: 14, shotgun: 6, sniper: 26, marksman: 20, cannon: 16, beam: 10 };
 const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 export class Bot {

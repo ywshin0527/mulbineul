@@ -7,6 +7,7 @@ import { CHAPTERS, ENDING } from './core/story.js';
 import { WEAPON_ORDER, WEAPONS } from './core/weapons.js';
 import { loadSave, writeSave, applyResult, defaultSave } from './core/progress.js';
 import * as sfx from './engine/audio.js';
+import { preloadWeaponModels } from './engine/viewmodel.js';
 
 const canvas = document.getElementById('game');
 const rd = createRenderer(canvas);
@@ -61,6 +62,7 @@ document.getElementById('r-retry').onclick = () => { if (lastCfg) startMatch(las
 document.getElementById('r-next').onclick = () => { if (lastChapter !== null) ui.startChapter(save.chapter); };
 document.addEventListener('pointerdown', () => sfx.resumeAudio(), { once: true });
 
+await preloadWeaponModels();
 const toMenu = () => { game.menuScene(['skyline', 'foundry', 'vault'][Math.floor(Math.random() * 3)]); ui.show('menu'); };
 toMenu();
 let last = performance.now();
