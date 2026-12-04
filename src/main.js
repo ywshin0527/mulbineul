@@ -9,6 +9,16 @@ import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
 import { isTouchDevice, createTouchControls } from './game/touch.js';
 
+// 화면에 오류를 띄워 원인을 바로 알 수 있게 한다 (예외 한 번에 게임 루프가 멈추지 않도록)
+let errBox = null;
+function reportError(e) {
+	console.error(e);
+	if (!errBox) { errBox = document.createElement('pre'); errBox.style.cssText = 'position:fixed;left:0;right:0;bottom:0;max-height:30vh;overflow:auto;margin:0;padding:8px;background:rgba(120,0,0,.85);color:#fff;font:12px monospace;z-index:99;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(errBox); }
+	if (errBox.textContent.length < 1500) errBox.textContent += (e?.stack ?? e?.message ?? String(e)).split('\n').slice(0, 4).join('\n') + '\n';
+}
+window.addEventListener('error', ev => reportError(ev.error ?? ev.message));
+window.addEventListener('unhandledrejection', ev => reportError(ev.reason));
+
 const canvas = document.getElementById('game');
 const rd = createRenderer(canvas);
 const input = new Input(canvas);
@@ -95,7 +105,7 @@ toMenu();
 let last = performance.now();
 function frame(now) {
 	const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // 첫 프레임의 rAF 시각이 last보다 이를 수 있어 음수 dt 방지
-	game.update(dt);
+	try { game.update(dt); } catch (e) { reportError(e); input.endFrame(); }
 	requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
