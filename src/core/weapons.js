@@ -132,11 +132,9 @@ export const WEAPONS = Object.fromEntries(WEAPON_ORDER.map((id, i) => [id, { ...
 export const weaponsOf = (cat) => WEAPON_ORDER.filter(id => WEAPONS[id].category === cat);
 export const DEFAULT_LOADOUT = { primary: 'vx7', secondary: 'pivot', melee: 'knife', utility: 'dynamite' };
 
-// 무기 스킨: 코인으로 구매
+// 무기 스킨: 코인으로 구매. 기본(stock)만 있다 — 스킨은 여기에 항목만 추가하면 무기고 '스킨' 탭과 상점이 자동으로 나타난다.
+// 예) mySkin: { id: 'mySkin', name: '이름', tint: 0xffffff, price: 300, body: 0x2b2f38, accent: 0x7ad8ff, metal: 0.8, rough: 0.35, glow: 0.4 }
 export const SKINS = {
 	stock: { id: 'stock', name: '기본', tint: 0xffffff, price: 0, body: 0x2b2f38, accent: 0x7ad8ff, metal: 0.8, rough: 0.35, glow: 0.4 },
-	crimson: { id: 'crimson', name: '크림슨', tint: 0xff8a90, price: 150, body: 0x5a1118, accent: 0xff4a5a, metal: 0.7, rough: 0.3, glow: 0.8 },
-	aurora: { id: 'aurora', name: '오로라', tint: 0x9affea, price: 300, body: 0x0e2a33, accent: 0x5dffd0, metal: 0.9, rough: 0.2, glow: 1.4 },
-	gilded: { id: 'gilded', name: '길디드', tint: 0xffd98a, price: 600, body: 0xb08a2e, accent: 0xfff0b0, metal: 1.0, rough: 0.22, glow: 0.6 },
 };
-export const SKIN_ORDER = ['stock', 'crimson', 'aurora', 'gilded'];
+export const SKIN_ORDER = Object.keys(SKINS);

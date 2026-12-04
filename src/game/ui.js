@@ -31,6 +31,7 @@ export function createUi(api) {
 		$('coins').textContent = s.coins;
 		$('lb-list').innerHTML = dailyStatus(s).map(m => `<div class="lb-m ${m.done ? 'done' : ''}"><div class="t"><span>${m.label}</span><em>${m.value}/${m.goal} · 🪙${m.reward}</em></div><div class="bar"><i style="width:${m.value / m.goal * 100}%"></i></div></div>`).join('');
 	}
+	$('lb-shop').classList.toggle('hidden', SKIN_ORDER.length <= 1);
 	$('lb-shop').onclick = () => { arTab = 'skin'; sfx.play('click'); show('armory'); };
 
 	function renderStory() {
@@ -187,6 +188,8 @@ export function createUi(api) {
 	}
 	function renderArmory() {
 		const s = api.save(); $('coins2').textContent = s.coins;
+		const hasSkins = SKIN_ORDER.length > 1; if (!hasSkins) arTab = 'weapon';
+		$('ar-t-skin').classList.toggle('hidden', !hasSkins);
 		$('ar-t-weapon').classList.toggle('on', arTab === 'weapon'); $('ar-t-skin').classList.toggle('on', arTab === 'skin');
 		const list = $('ar-list'); list.innerHTML = '';
 		for (const cat of CATEGORIES) {

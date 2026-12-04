@@ -107,10 +107,13 @@ test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
 	assert.equal(s.chapter, 1); assert.equal(s.rp, 40); assert.equal(s.stats.wins, 1);
 	s = applyResult(s, { rp: -999, coins: 0, kills: 0, deaths: 3, headshots: 0, won: false }, '2026-01-01');
 	assert.equal(s.rp, 0);
+	// 기본 스킨만 있으므로, 구매 로직은 테스트용 스킨을 잠깐 등록해서 확인한다
+	Object.assign(SKINS, { crimson: { id: 'crimson', price: 150 }, aurora: { id: 'aurora', price: 300 }, gilded: { id: 'gilded', price: 600 } });
 	assert.equal(buySkin(s, 'gilded'), null);
 	const bought = buySkin(s, 'crimson');
 	assert.equal(bought.skin, 'crimson'); assert.equal(bought.coins, 200 + DAILY_MISSIONS[0].reward - SKINS.crimson.price); // '듀얼 플레이' 임무 보상 포함
 	assert.equal(equipSkin(bought, 'aurora'), null);
+	for (const k of ['crimson', 'aurora', 'gilded']) delete SKINS[k];
 	assert.deepEqual(loadSave({ getItem: () => 'not json' }), defaultSave());
 });
 
