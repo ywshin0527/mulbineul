@@ -11,7 +11,7 @@ import { createFx } from '../engine/fx.js';
 import * as sfx from '../engine/audio.js';
 import { Player, anglesToDir } from './player.js';
 import { Bot } from './bot.js';
-import { hitscanAny, jitter } from './shoot.js';
+import { hitscan, hitscanAny, jitter } from './shoot.js';
 import { buildLobbyDecor } from '../engine/lobby.js';
 
 const rand = a => a[Math.floor(Math.random() * a.length)];
