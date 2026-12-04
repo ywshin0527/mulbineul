@@ -12,6 +12,8 @@
 - `src/game/` — 게임 로직: `game.js`(라운드·사격·카메라), `player.js`, `bot.js`, `shoot.js`, `input.js`, `hud.js`, `ui.js`(메뉴·컷신 UI), `touch.js`(모바일 조이스틱·버튼, `Input.axis`/마우스 값으로 흘려 넣음).
 - 컷신: `engine/cine.js`(주인공·상대 박스 인간 + 샷별 카메라, 무대는 x=18 라인) + `Game.cineStart/cineShot`(상태 'cine') + `ui.playCine(lines, {mapId, rivalColor}, done)`(레터박스·타이핑 자막·자동 진행·SKIP).
 - 무기 획득: 챕터 해금이 아니라 **코인 구매**. `core/weapons.js`의 `price`(0 = 기본 지급), `progress.js`의 `ownedWeapons`/`buyWeapon`/`isUnlocked`.
+- 온라인: `server/index.js`(Node `ws`, Render 배포 — `render.yaml`, `npm run server`) + `core/netplay.js`(순수 `Match` 라운드 상태기계·`findPair` 랭크 매칭·피해 상한, 테스트 대상) + `net/client.js` + `game/remote.js`(`RemoteFoe`, Bot과 같은 모양) + `Game.startOnline/onNet/updateOnline`. 서버가 라운드 진행, 위치·사격은 중계, 피해는 "맞춘 쪽이 보고 → 서버 상한 검증 → 맞은 쪽이 체력 보고"(클라이언트 신뢰형, 부정행위 방지는 미구현). 랭크전 RP는 `rules.js`의 `rankedDelta`(Elo), 친선(방 코드)은 RP 없음.
+- 계정: `core/accounts.js`(ID별 저장, 예전 단일 저장은 첫 계정이 복사해 가고 원본은 보존, 이어하기 코드 `SHOTTER1.…`). 시작하면 계정 화면(`#s-account`) → 로비.
 - `src/main.js` — 연결. `window.__rz`는 디버그/자동화용 훅.
 
 ## 무기·모델

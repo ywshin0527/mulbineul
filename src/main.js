@@ -5,6 +5,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
+import { selectAccount, listAccounts, accountStorage, exportCode, importCode, forgetAccount, readIndex, cleanId, validId } from './core/accounts.js';
 import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
 import { isTouchDevice, createTouchControls } from './game/touch.js';
@@ -24,7 +25,20 @@ const rd = createRenderer(canvas);
 const input = new Input(canvas);
 const hud = createHud();
 const game = new Game(rd, input, hud);
-let save = loadSave(localStorage);
+// 저장소: localStorage가 막힌 환경(iframe 등)에서도 죽지 않도록 메모리로 대체
+const memStore = new Map();
+const safeStore = {
+	getItem: k => { try { return localStorage.getItem(k); } catch { return memStore.get(k) ?? null; } },
+	setItem: (k, v) => { try { localStorage.setItem(k, v); } catch { memStore.set(k, String(v)); } },
+	removeItem: k => { try { localStorage.removeItem(k); } catch { memStore.delete(k); } },
+};
+const storageOk = (() => { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return true; } catch { return false; } })();
+let save = defaultSave(), accountId = null, store = null;
+const persist = () => { if (store) writeSave(store, save); };
+function enterAccount(id, seed) {
+	const r = selectAccount(safeStore, id, { seed }); if (!r) return false;
+	accountId = r.id; store = accountStorage(safeStore, r.id); save = r.save; applySettings(); toMenu(); return true;
+}
 let lastCfg = null, lastChapter = null;
 const lobbyEl = document.getElementById('lobby');
 // 로비 오버레이/입력 전환: 다른 화면(무기고 등)이 열리면 로비 입력을 멈춘다
@@ -40,12 +54,26 @@ applySettings();
 
 const ui = createUi({
 	save: () => save,
-	setSave: (s, quiet) => { save = s; writeSave(localStorage, save); applySettings(); },
-	markIntro: () => { save.seenIntro = true; writeSave(localStorage, save); },
-	resetSave: () => { save = defaultSave(); writeSave(localStorage, save); applySettings(); },
+	setSave: (s, quiet) => { save = s; persist(); applySettings(); },
+	markIntro: () => { save.seenIntro = true; persist(); },
+	resetSave: () => { save = defaultSave(); persist(); applySettings(); },
 	startMatch,
 	toLobby: () => toMenu(),
 	lobbyFocus: v => lobbyFocus(v),
+	loadout: () => loadoutList(save),
+	accountId: () => accountId,
+	accounts: () => listAccounts(safeStore),
+	lastAccount: () => readIndex(safeStore).last,
+	enter: enterAccount,
+	storageOk,
+	exportCode: () => exportCode(accountId, save),
+	importCode,
+	forget: id => forgetAccount(safeStore, id),
+	logout: () => { persist(); game.stopMatch(); game.menuScene('skyline'); lobbyEl.classList.add('hidden'); ui.show('account'); },
+	playerName: () => accountId ?? 'PLAYER',
+	startOnline,
+	onNet: m => game.onNet(m),
+	onNetClose: () => { if (game.online && game.state !== 'matchEnd') game.finishOnline(false, 'lost'); },
 	cineStart: (mapId, color) => game.cineStart(mapId, color),
 	cineShot: id => game.cineShot(id),
 	cineEnd: mapId => game.menuScene(mapId),
@@ -60,10 +88,17 @@ function startMatch(cfg) {
 	input.enabled = true; input.lock();
 }
 
+function startOnline(cfg, net) {
+	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
+	ui.hideAll();
+	game.startOnline({ ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp }, net);
+	input.enabled = true; input.lock();
+}
+
 game.onMatchEnd = (r) => {
 	input.enabled = false;
 	const before = save.chapter;
-	save = applyResult(save, r); writeSave(localStorage, save);
+	save = applyResult(save, r); persist();
 	game.menuScene('vault');
 	const cleared = r.won && r.chapterIndex !== undefined && r.chapterIndex === before;
 	const finish = () => ui.result(r, cleared && save.chapter < CHAPTERS.length);
@@ -86,7 +121,7 @@ if (isTouchDevice()) {
 }
 const resume = () => { sfx.resumeAudio(); ui.hideAll(); game.paused = false; input.enabled = true; input.lock(); };
 document.getElementById('p-resume').onclick = resume;
-document.getElementById('p-quit').onclick = () => { game.stopMatch(); game.paused = false; input.enabled = false; toMenu(); };
+document.getElementById('p-quit').onclick = () => { const f = game.forfeitResult(); if (f) { save = applyResult(save, f); persist(); } game.stopMatch(); game.paused = false; input.enabled = false; toMenu(); };
 document.getElementById('r-menu').onclick = () => toMenu();
 document.getElementById('r-retry').onclick = () => { if (lastCfg) startMatch(lastCfg); };
 document.getElementById('r-next').onclick = () => { if (lastChapter !== null) ui.startChapter(save.chapter); };
@@ -95,13 +130,13 @@ document.addEventListener('pointerdown', () => sfx.resumeAudio(), { once: true }
 await preloadWeaponModels();
 // 로비로: 이미 로비면 장비만 갱신, 아니면 새로 입장
 const toMenu = () => {
-	save = rollDaily(save); writeSave(localStorage, save);
+	save = rollDaily(save); persist();
 	const cfg = { skin: save.skin, loadout: loadoutList(save) };
 	if (game.state === 'lobby') game.lobbyRefresh(cfg); else game.lobbyStart(cfg);
 	ui.hideAll(); ui.renderLobby(); lobbyFocus(true);
 };
-canvas.addEventListener('click', () => { if (game.state === 'lobby' && !game.lobbyFrozen && !input.locked && !input.touch) input.lock(); });
-toMenu();
+canvas.addEventListener('click', () => { if (((game.state === 'lobby' && !game.lobbyFrozen) || (game.online && ['countdown', 'live', 'roundEnd'].includes(game.state) && !game.paused)) && !input.locked && !input.touch) input.lock(); });
+game.menuScene('skyline'); ui.show('account'); // 먼저 계정(ID) 선택 → 이어하기
 let last = performance.now();
 function frame(now) {
 	const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; // 첫 프레임의 rAF 시각이 last보다 이를 수 있어 음수 dt 방지

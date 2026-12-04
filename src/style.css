@@ -184,3 +184,31 @@ body.in-lobby #t-pause { display: none; }
 	#lb-missions h3 { font-size: 14px; margin-bottom: 2px; } .lb-m { margin: 3px 0; } .lb-m .t { font-size: 12px; } .lb-m .t em { font-size: 11px; } .lb-m .bar { height: 5px; margin-top: 2px; }
 	#lb-rank { top: 8px; left: 8px; }
 }
+/* 온라인 대전 화면 */
+#s-online .on-rank { font-size: 15px; color: var(--dim); letter-spacing: .08em; }
+#s-online .on-btns { display: flex; flex-direction: column; gap: 12px; width: min(460px, 90vw); }
+#s-online .on-btns > button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 18px; font-size: 20px; }
+#s-online .on-btns small { font-size: 12px; font-weight: 400; opacity: .8; letter-spacing: 0; }
+#s-online .on-join { display: flex; gap: 8px; } #s-online .on-join input { flex: 1; } #s-online .on-join button { min-width: 90px; }
+#s-online input { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 12px; font-size: 18px; text-align: center; font-family: inherit; width: 100%; box-sizing: border-box; }
+#s-online .on-srv { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); width: min(460px, 90vw); }
+#s-online .on-srv input { font-size: 14px; padding: 8px; }
+#on-status { min-height: 1.4em; color: var(--ac); font-size: 16px; text-align: center; }
+#s-online .alt2 { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--dim); }
+/* 계정(ID) 화면 */
+#s-account { overflow-y: auto; justify-content: flex-start !important; padding-top: 6vh !important; }
+.ac-logo { font-size: clamp(40px, 8vw, 72px); letter-spacing: .25em; margin: 0; background: linear-gradient(90deg, #7ad8ff, #ff6aa8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#ac-list { display: flex; flex-direction: column; gap: 10px; width: min(460px, 90vw); }
+.ac-card { display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 2px 12px; padding: 12px 16px; border-radius: 10px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.18); color: #fff; cursor: pointer; font-family: inherit; }
+.ac-card b { font-size: 20px; } .ac-card small { grid-column: 1; color: var(--dim); } .ac-card em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; color: var(--ac); font-weight: 700; }
+.ac-card.last { background: rgba(122,216,255,.16); border-color: var(--ac); }
+.ac-new { width: min(460px, 90vw); } .ac-new h3 { margin: 0 0 8px; font-size: 15px; color: var(--dim); }
+.ac-new input, #ac-code, #set-code { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); color: #fff; border-radius: 8px; padding: 12px; font-size: 18px; font-family: inherit; width: 100%; box-sizing: border-box; }
+#s-account .on-join, .ac-new .on-join { display: flex; gap: 8px; } .ac-new .on-join input { flex: 1; }
+.ac-imp { width: min(460px, 90vw); color: var(--dim); font-size: 14px; } .ac-imp summary { cursor: pointer; margin-bottom: 8px; } #ac-code, #set-code { font-size: 12px; margin-bottom: 8px; }
+.ac-warn { width: min(460px, 90vw); padding: 10px 12px; border-radius: 8px; background: rgba(255,170,0,.15); border: 1px solid rgba(255,170,0,.5); font-size: 13px; }
+#ac-status { color: #ff8a8a; min-height: 1.3em; font-size: 14px; }
+#s-online { overflow-y: auto; justify-content: flex-start !important; padding-top: 4vh !important; }
+#s-online button { font-family: inherit; }
+#s-online .on-join button, .ac-new button { padding: 0 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; cursor: pointer; font-size: 16px; }
+.ac-new .primary { color: #04111a; }

@@ -220,3 +220,53 @@ test('컷신 샷 계획: 줄마다 샷이 있고 연속으로 같은 샷이 없�
 	assert.equal(planShots(PROLOGUE, false)[0], 'establish');
 	assert.ok(lineDuration('가'.repeat(60)) > lineDuration('가'));
 });
+
+test('온라인 대전: 라운드 진행·승패·기권', async () => {
+	const { Match, findPair, sanitizeDamage } = await import('../src/core/netplay.js');
+	const { RULES, rankedDelta } = await import('../src/core/rules.js');
+	const m = new Match({ mapId: 'foundry', rand: () => 0.1 });
+	const [ph] = m.start(); assert.equal(ph.phase, 'countdown'); assert.deepEqual(ph.spawns, [0, 5]);
+	assert.deepEqual(m.report(0, 10), []); // 카운트다운 중 보고는 무시
+	assert.equal(m.tick(RULES.countdown + 0.1)[0].phase, 'live');
+	assert.deepEqual(m.report(1, RULES.maxHealth + 50), []); // 회복 불가·상한
+	const e = m.dead(1); assert.equal(e[0].phase, 'roundEnd'); assert.equal(e[0].winner, 0); assert.deepEqual(e[0].wins, [1, 0]);
+	// 3선승까지
+	for (let r = 0; r < 2; r++) { m.tick(RULES.roundEndPause + 0.1); m.tick(RULES.countdown + 0.1); m.dead(1); }
+	const end = m.tick(RULES.roundEndPause + 0.1); assert.equal(end[0].t, 'end'); assert.equal(end[0].winner, 0); assert.equal(m.phase, 'over');
+	// 시간 초과: 체력이 더 많은 쪽 승리
+	const t = new Match({ mapId: 'vault' }); t.start(); t.tick(RULES.countdown + 0.1); t.report(0, 100);
+	assert.equal(t.tick(RULES.roundTime + 1)[0].winner, 1);
+	// 기권
+	const f = new Match({ mapId: 'vault' }); f.start(); assert.deepEqual(f.forfeit(0), [{ t: 'end', winner: 1, wins: [0, 0], reason: 'left' }]); assert.deepEqual(f.forfeit(1), []);
+	// 랭크 매칭: 비슷한 RP 우선, 오래 기다리면 범위 확대
+	const q = [{ id: 'a', rp: 100, since: 0 }, { id: 'b', rp: 900, since: 0 }, { id: 'c', rp: 150, since: 0 }];
+	assert.deepEqual(findPair(q, 0).map(x => x.id), ['a', 'c']);
+	assert.equal(findPair([q[0], q[1]], 0), null);
+	assert.ok(findPair([q[0], q[1]], 30000));
+	assert.equal(sanitizeDamage(9999), RULES.maxHit); assert.equal(sanitizeDamage(-5), 0); assert.equal(sanitizeDamage(NaN), 0);
+	// RP 변동: 대등하면 ±K/2, 강한 상대를 이기면 더 많이
+	assert.equal(rankedDelta(500, 500, true), RULES.rankK / 2); assert.equal(rankedDelta(500, 500, false), -RULES.rankK / 2);
+	assert.ok(rankedDelta(300, 800, true) > rankedDelta(800, 300, true));
+});
+
+test('계정: 예전 저장을 첫 계정이 물려받고 원본은 지우지 않는다 · 이어하기 코드', async () => {
+	const { selectAccount, listAccounts, readIndex, exportCode, importCode, validId, hasLegacy, accountStorage } = await import('../src/core/accounts.js');
+	const { SAVE_KEY } = await import('../src/core/progress.js');
+	const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+	const st = mem();
+	st.setItem(SAVE_KEY, JSON.stringify({ rp: 321, coins: 777, chapter: 3, skin: 'stock', ownedSkins: ['stock'] }));
+	assert.ok(hasLegacy(st));
+	const a = selectAccount(st, '  나인  ');
+	assert.equal(a.id, '나인'); assert.ok(a.isNew); assert.equal(a.save.rp, 321); assert.equal(a.save.coins, 777); assert.equal(a.save.chapter, 3);
+	assert.ok(st.getItem(SAVE_KEY)); // 원본 유지
+	const b = selectAccount(st, 'second'); assert.equal(b.save.rp, 0); // 두 번째 계정은 새로 시작
+	assert.equal(selectAccount(st, '나인').isNew, false);
+	assert.equal(readIndex(st).last, '나인'); assert.deepEqual(listAccounts(st).map(x => x.id), ['나인', 'second']);
+	assert.equal(selectAccount(st, 'x'), null); assert.ok(!validId('a<b'));
+	// 코드 내보내기/가져오기
+	const code = exportCode('나인', a.save); assert.match(code, /^SHOTTER1\./);
+	const imp = importCode(code); assert.equal(imp.id, '나인'); assert.equal(imp.save.coins, 777);
+	assert.equal(importCode('garbage'), null);
+	const st2 = mem(); const c = selectAccount(st2, imp.id, { seed: imp.save }); assert.equal(c.save.coins, 777);
+	assert.equal(accountStorage(st2, '나인').getItem('x') !== null, true);
+});

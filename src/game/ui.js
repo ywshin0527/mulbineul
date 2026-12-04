@@ -4,6 +4,7 @@ import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/sto
 import { rankFor } from '../core/rules.js';
 import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
+import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -19,7 +20,7 @@ export function createUi(api) {
 	const show = name => {
 		if (name === 'menu') { api.toLobby(); return; }
 		api.lobbyFocus?.(false);
-		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'settings') renderSettings(); };
+		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'online') renderOnline(); if (name === 'account') renderAccount(); if (name === 'settings') renderSettings(); };
 	const hideAll = () => screens.forEach(s => s.classList.add('hidden'));
 
 	// 로비 오버레이: 랭크·코인·일일 임무
@@ -98,6 +99,76 @@ export function createUi(api) {
 	}
 	$('q-start').onclick = () => api.startMatch({ mapId: quick.map, bot: { name: 'SHOTTER BOT', weapon: quick.weapon, difficulty: quick.diff, color: 0x7a8aa0 } });
 
+
+
+	// ---- 계정(ID) / 이어하기 ----
+	const acStatus = t => { $('ac-status').textContent = t; };
+	function renderAccount() {
+		hideLobbyIfAny();
+		const list = api.accounts(), box = $('ac-list'); box.innerHTML = '';
+		$('ac-warn').classList.toggle('hidden', api.storageOk);
+		$('ac-new-title').textContent = list.length ? '새 계정 만들기' : 'ID를 정하고 시작하세요';
+		for (const a of list) {
+			const b = document.createElement('button'); b.className = 'ac-card' + (a.last ? ' last' : '');
+			const r = rankFor(a.rp);
+			b.innerHTML = `<b>${a.id}</b><small>${r.name} · ${a.rp} RP · 🪙${a.coins}</small><em>${a.last ? '▶ 이어하기' : '선택'}</em>`;
+			b.onclick = () => { sfx.play('click'); api.enter(a.id); };
+			box.appendChild(b);
+		}
+		acStatus('');
+	}
+	const hideLobbyIfAny = () => {};
+	$('ac-start').onclick = () => {
+		const id = $('ac-id').value;
+		if (!api.enter(id)) { acStatus(`ID는 ${2}~${12}자로, < > " ' / \\ : 는 쓸 수 없어요`); sfx.play('empty'); return; }
+		sfx.play('click'); $('ac-id').value = '';
+	};
+	$('ac-import').onclick = () => {
+		const r = api.importCode($('ac-code').value);
+		if (!r) { acStatus('이어하기 코드가 올바르지 않아요'); sfx.play('empty'); return; }
+		sfx.play('click'); api.enter(r.id, r.save); $('ac-code').value = '';
+	};
+	$('set-export').onclick = async () => {
+		const code = api.exportCode(); $('set-code').value = code; $('set-code').classList.remove('hidden'); $('set-code').select();
+		try { await navigator.clipboard.writeText(code); $('set-export').textContent = '복사됨! 다른 기기에서 이어하기에 붙여넣으세요'; } catch { $('set-export').textContent = '아래 코드를 복사해 두세요'; }
+	};
+	$('set-switch').onclick = () => { sfx.play('click'); api.logout(); };
+
+	// ---- 온라인 대전: 랭크전 / 친선(방 코드) ----
+	let netConn = null;
+	const status = (t, busy = false) => { $('on-status').textContent = t; $('on-cancel').classList.toggle('hidden', !busy); };
+	function renderOnline() {
+		const s = api.save(), r = rankFor(s.rp);
+		$('on-rank').textContent = `${r.name} · ${s.rp} RP`;
+		$('on-server').value = getServerUrl();
+		if (!$('on-code').value) $('on-code').value = '';
+		status(getServerUrl() ? '' : '서버 주소를 입력하세요 (Render에 배포한 주소)');
+	}
+	async function goOnline(mode) {
+		const url = $('on-server').value.trim() || getServerUrl();
+		if (!url) { status('서버 주소를 먼저 입력하세요'); sfx.play('empty'); return; }
+		if (mode === 'join' && !/^\d{4}$/.test($('on-code').value)) { status('방 코드 4자리를 입력하세요'); sfx.play('empty'); return; }
+		setServerUrl(url);
+		netConn?.close(); status('서버에 연결 중… (처음엔 최대 30초 걸릴 수 있어요)', true);
+		let net;
+		try { net = await connect(url, { onMessage: m => onNetMsg(m), onClose: () => { if (netConn === net) { netConn = null; api.onNetClose?.(); status('연결이 끊어졌어요'); } } }); }
+		catch (e) { status(e.message); return; }
+		netConn = net;
+		const s = api.save();
+		net.send({ t: mode, code: $('on-code').value, name: api.playerName(), skin: s.skin, loadout: api.loadout(), rp: s.rp });
+	}
+	function onNetMsg(m) {
+		if (m.t === 'queued') status('비슷한 실력의 상대를 찾는 중…', true);
+		else if (m.t === 'code') status(`방 코드: ${m.code} — 친구가 이 코드로 입장하면 시작해요`, true);
+		else if (m.t === 'error') { status(m.msg); netConn?.close(); netConn = null; }
+		else if (m.t === 'match') { const net = netConn; netConn = null; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mapId: m.mapId, opp: m.opp }, net); }
+		else api.onNet?.(m);
+	}
+	$('on-ranked').onclick = () => { sfx.play('click'); goOnline('ranked'); };
+	$('on-create').onclick = () => { sfx.play('click'); goOnline('create'); };
+	$('on-join').onclick = () => { sfx.play('click'); goOnline('join'); };
+	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; status(''); sfx.play('click'); };
+
 	// ---- 무기고: 좌측 분류별 목록 / 중앙 큰 이미지 / 우측 정보 / 하단 탭(무기·스킨) ----
 	const thumb = id => `${import.meta.env?.BASE_URL ?? './'}models/thumbs/${WEAPONS[id].model}.png`;
 	const stat = (k, v) => `<div>${k}<b>${v}</b></div>`;
@@ -153,7 +224,7 @@ export function createUi(api) {
 		const bind = (id, oid, key, fmt) => { const i = $(id); i.value = s[key]; $(oid).textContent = fmt(s[key]); i.oninput = () => { const n = api.save(); n.settings[key] = +i.value; $(oid).textContent = fmt(+i.value); api.setSave(n, true); }; };
 		bind('i-sens', 'o-sens', 'sens', v => (+v).toFixed(2)); bind('i-vol', 'o-vol', 'volume', v => Math.round(v * 100) + '%'); bind('i-fov', 'o-fov', 'fov', v => v + '°');
 	}
-	$('reset-save').onclick = () => { if (confirm('저장 데이터를 모두 지울까요?')) api.resetSave(); show('menu'); };
+	$('reset-save').onclick = () => { if (confirm(`'${api.accountId()}' 계정의 진행 상황(RP·코인·무기·스킨)이 모두 사라집니다. 정말 초기화할까요?`) && prompt('확인을 위해 계정 ID를 입력하세요') === api.accountId()) api.resetSave(); show('menu'); };
 
 	document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { sfx.play('click'); if (b.dataset.go === 'armory') arTab = 'weapon'; show(b.dataset.go); }));
 

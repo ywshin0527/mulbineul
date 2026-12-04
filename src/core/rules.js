@@ -4,6 +4,9 @@ export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const RULES = {
 	maxHealth: 200,
 	roundsToWin: 3,
+	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
+	rankK: 32, // 랭크전 RP 변동 폭
+	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
 	roundTime: 90,
 	countdown: 3,
 	roundEndPause: 3,
@@ -131,3 +134,9 @@ export const DAILY_MISSIONS = [
 	{ id: 'kills', stat: 'kills', label: '처치', goal: 15, reward: 80 },
 	{ id: 'wins', stat: 'wins', label: '듀얼에서 승리', goal: 2, reward: 120 },
 ];
+
+// 랭크전 RP 변동 (Elo 방식): 강한 상대를 이기면 많이, 약한 상대에게 지면 많이 잃는다
+export function rankedDelta(myRp, oppRp, won) {
+	const expected = 1 / (1 + Math.pow(10, (oppRp - myRp) / 400));
+	return Math.round(RULES.rankK * ((won ? 1 : 0) - expected));
+}

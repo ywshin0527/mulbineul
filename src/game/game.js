@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { buildMap, buildLobby } from '../core/maps.js';
-import { RULES, damageFor, roundOutcome, matchWinner, matchReward, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
+import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
 import { hasLineOfSight, BODY } from '../core/collision.js';
-import { WEAPONS } from '../core/weapons.js';
+import { WEAPONS, SKINS } from '../core/weapons.js';
 import { buildArena } from '../engine/arena.js';
 import { createHumanoid, animateHumanoid } from '../engine/humanoid.js';
 import { createCineScene } from '../engine/cine.js';
+import { RemoteFoe } from './remote.js';
 import { createViewmodel, modelClone } from '../engine/viewmodel.js';
 import { createFx } from '../engine/fx.js';
 import * as sfx from '../engine/audio.js';
@@ -22,7 +23,7 @@ export class Game {
 		this.state = 'idle'; this.player = new Player(); this.bot = null; this.arena = null; this.map = null;
 		this.viewmodel = createViewmodel(rd.gunScene); this.fx = createFx(rd.scene);
 		this.botMesh = null; this.shake = 0; this.fov = 85; this.settings = { sens: 1, volume: 0.7, fov: 85 };
-		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0;
+		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0; this.online = null;
 	}
 
 	startMatch(cfg) {
@@ -45,6 +46,102 @@ export class Game {
 		this.map = buildMap(mapId); this.arena = buildArena(this.rd.scene, this.map); this.state = 'menu'; this.viewmodel.hide();
 	}
 
+
+	// ---------- 온라인 대전 (서버가 라운드 진행, 각자 자기 체력 보고) ----------
+	startOnline(cfg, net) {
+		this.stopMatch();
+		const o = cfg.opp, tint = SKINS[o.skin]?.accent ?? 0xff6a8a;
+		this.cfg = { ...cfg, mapId: cfg.mapId, bot: { name: o.name, difficulty: cfg.ranked ? 3 : 1, color: tint } };
+		this.map = buildMap(cfg.mapId); this.arena = buildArena(this.rd.scene, this.map);
+		this.bot = new RemoteFoe(); this.botMesh = createHumanoid(tint, tint); this.rd.scene.add(this.botMesh);
+		this.online = { net, you: cfg.you, ranked: cfg.ranked, sendT: 0, pend: 0, sentDead: false, oppRp: o.rp ?? 0, myRp: cfg.myRp ?? 0, over: false };
+		this.player.loadout = cfg.loadout; this.player.weaponId = cfg.loadout[0]; this.player.prevId = cfg.loadout[1];
+		this.wins = { player: 0, bot: 0 }; this.round = 0; this.stats = { kills: 0, deaths: 0, headshots: 0 };
+		this.viewmodel.set(this.player.weapon, cfg.skin);
+		sfx.startAmbient(cfg.mapId === 'vault' ? 'vault' : 'foundry');
+		this.hud.showHud(true); this.hud.setBot(o.name);
+		this.state = 'countdown'; this.timer = 99; this.roundTime = 0; this.lastBeep = 99;
+		this.player.resetRound({ x: 0, z: cfg.you === 0 ? 24 : -24 }, cfg.you === 0 ? -1 : 1);
+		this.hud.banner(cfg.ranked ? 'RANKED' : 'FRIENDLY', o.name + ' 와(과) 결투', 1.6);
+	}
+
+	onNet(m) {
+		const on = this.online; if (!on) return;
+		const p = this.player, me = on.you;
+		switch (m.t) {
+			case 's': this.bot.apply(m); break;
+			case 'f': {
+				const w = WEAPONS[m.w]; if (!w) break;
+				const o = new THREE.Vector3(m.ox, m.oy, m.oz), e = new THREE.Vector3(m.ex, m.ey, m.ez);
+				const dist = Math.hypot(p.pos.x - m.ox, p.pos.z - m.oz);
+				sfx.play(w.id, { pan: clamp(this.relPan(o), -1, 1), gain: clamp(1.1 - dist / 60, 0.25, 1) * 0.8 });
+				this.fx.tracer(o, e, w.tracer, 0.09); break;
+			}
+			case 'dmg':
+				if (this.state === 'live') { this.damagePlayer(m.dmg, { x: m.x, z: m.z }); sfx.play('hurt'); } break;
+			case 'phase': {
+				this.wins = { player: m.wins[me], bot: m.wins[1 - me] }; this.round = m.round;
+				if (m.phase === 'countdown') {
+					const ps = this.map.spawns[m.spawns[me]], bs = this.map.spawns[m.spawns[1 - me]];
+					p.resetRound(ps, ps.z < 0 ? 1 : -1); this.bot.reset(bs, bs.z < 0 ? 1 : -1);
+					this.viewmodel.cancelReload(); this.clearThrown(); this.fx.clear(); on.sentDead = false; on.pend = 0;
+					this.state = 'countdown'; this.timer = m.time; this.roundTime = RULES.roundTime; this.lastBeep = 99; this.lastHitZone = null;
+					this.hud.round(this.round, this.wins); this.hud.banner(`ROUND ${this.round}`, this.cfg.bot.name + ' 와(과) 결투', 1.4);
+				} else if (m.phase === 'live') {
+					this.state = 'live'; this.roundTime = m.time; sfx.play('go'); this.hud.count('FIGHT');
+				} else if (m.phase === 'roundEnd') {
+					this.state = 'roundEnd'; this.timer = m.time;
+					const out = m.winner === me ? 'player' : m.winner === -1 ? 'draw' : 'bot';
+					if (out === 'player') { this.stats.kills++; if (this.lastHitZone === 'head') this.stats.headshots++; sfx.play('kill'); } else if (out === 'bot') this.stats.deaths++;
+					this.hud.round(this.round, this.wins);
+					this.hud.banner(out === 'player' ? 'ROUND 승리' : out === 'bot' ? 'ROUND 패배' : '무승부', out === 'draw' ? '다시 시작합니다' : `${this.wins.player} : ${this.wins.bot}`, 2.6, out);
+				}
+				break;
+			}
+			case 'end': this.wins = { player: m.wins[me], bot: m.wins[1 - me] }; this.finishOnline(m.winner === me, m.reason); break;
+		}
+	}
+
+	finishOnline(won, reason) {
+		const on = this.online; if (!on || on.over) return; on.over = true;
+		const reward = matchReward({ won, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: on.ranked ? 3 : 1 });
+		const rp = on.ranked ? rankedDelta(on.myRp, on.oppRp, won) : 0;
+		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose'); this.input.unlock();
+		if (reason === 'left') this.hud.banner('상대가 나갔어요', '', 2);
+		this.onMatchEnd?.({ won, ...reward, rp, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true });
+	}
+
+	// 진행 중 나가면 패배 처리 (랭크는 RP 차감)
+	forfeitResult() {
+		const on = this.online; if (!on || on.over || this.state === 'matchEnd') return null;
+		on.over = true;
+		const reward = matchReward({ won: false, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: 1 });
+		return { won: false, ...reward, rp: on.ranked ? rankedDelta(on.myRp, on.oppRp, false) : 0, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true };
+	}
+
+	updateOnline(dt) {
+		const { input, player, bot, online: on } = this;
+		const live = this.state === 'live', frozen = this.state === 'countdown';
+		player.update(dt, input, this.map.colliders, this.settings.sens, !frozen && this.state !== 'matchEnd');
+		for (const e of player.events) this.playerEvent(e);
+		if (live) {
+			this.fireShot(player.tryFire(input, true));
+			this.updateThrown(dt); this.roundTime -= dt;
+			if (!player.alive && !on.sentDead) { on.sentDead = true; on.net.send({ t: 'dead' }); }
+		} else if (frozen) {
+			this.timer -= dt; const n = Math.ceil(this.timer);
+			if (n !== this.lastBeep && n > 0 && n <= RULES.countdown) { this.lastBeep = n; sfx.play('beep'); this.hud.count(n); }
+		}
+		bot.step(dt);
+		on.sendT -= dt;
+		if (on.sendT <= 0) {
+			on.sendT = 0.05;
+			on.net.send({ t: 's', x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, pitch: player.pitch, hp: player.hp, h: player.height, w: player.weaponId });
+			if (on.pend >= 1) { on.net.send({ t: 'hit', dmg: Math.floor(on.pend), zone: 'body', x: player.pos.x, z: player.pos.z }); on.pend -= Math.floor(on.pend); }
+		}
+		this.render(dt, true); input.endFrame();
+	}
+
 	// ---------- 컷신: 아레나 + 주인공/상대 + 카메라 연출 ----------
 	cineStart(mapId, rivalColor = null) {
 		this.stopMatch();
@@ -55,6 +152,7 @@ export class Game {
 	cineShot(id) { this.cine?.shot(id); }
 
 	stopMatch() {
+		if (this.online) { this.online.net.close(); this.online = null; }
 		if (this.cine) { this.cine.dispose(); this.cine = null; }
 		if (this.arena) { this.arena.dispose(); this.arena = null; }
 		if (this.botMesh) { this.rd.scene.remove(this.botMesh); this.botMesh = null; }
@@ -160,6 +258,7 @@ export class Game {
 		}
 		if (this.state === 'cine') { this.cine?.update(dt, this.rd.camera); this.arena?.update(dt); this.rd.render(dt); input.endFrame(); return; }
 		if (this.state === 'lobby') { this.updateLobby(dt); return; }
+		if (this.online && this.state !== 'matchEnd' && this.state !== 'idle') { this.updateOnline(dt); return; }
 		if (this.state === 'idle' || this.state === 'matchEnd' || this.paused) { this.render(dt, false); input.endFrame(); return; }
 		const live = this.state === 'live';
 		const frozen = this.state === 'countdown';
@@ -218,6 +317,7 @@ export class Game {
 			const hit = hitscanAny(eye, dir, weapon.range, this.map.solids, foes);
 			const end = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
 			if (i < 4 || weapon.pellets === 1) this.fx.tracer(muzzle, end, weapon.tracer);
+			if (this.online && i < 3) this.online.net.send({ t: 'f', w: weapon.id, ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, ex: end.x, ey: end.y, ez: end.z });
 			if (hit.kind === 'head' || hit.kind === 'body') {
 				const e = dealt.get(hit.target) ?? { total: 0, zone: 'body' };
 				e.total += damageFor(weapon, hit.kind, hit.t); if (hit.kind === 'head') e.zone = 'head'; dealt.set(hit.target, e);
@@ -236,6 +336,10 @@ export class Game {
 		this.hud.hitMarker(zone === 'head', bot.hp <= 0); this.hud.damageNumber(total, zone === 'head');
 		if (!quiet) sfx.play(zone === 'head' ? 'headshot' : 'hit');
 		if (bot.hp <= 0) bot.alive = false;
+		const on = this.online;
+		if (on && bot === this.bot) {
+			if (quiet) on.pend += total; else on.net.send({ t: 'hit', dmg: total, zone, x: this.player.pos.x, z: this.player.pos.z });
+		}
 	}
 
 	damagePlayer(total, from) {
