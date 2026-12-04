@@ -97,7 +97,7 @@ export function buildLobby() {
 		{ text: 'SHOOTING RANGE', color: '#5ad8ff', x: 0, y: 5.6, z: -27.3, ry: 0, w: 13, h: 2.2 },
 		{ text: 'DUELS', color: '#ff6aa8', x: -19.3, y: 4.6, z: 4, ry: Math.PI / 2, w: 8, h: 2.4 },
 		{ text: 'WEAPONS', color: '#b070ff', x: 19.3, y: 4.6, z: 4, ry: -Math.PI / 2, w: 8, h: 2.4 },
-		{ text: 'RIVAL ZERO', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
+		{ text: 'SHOTTER', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
 	];
 	const m = assemble('lobby', 'LOBBY', LOBBY_THEME, props, [{ x: 0, z: 16 }], { range, signs });
 	m.waypoints = [];

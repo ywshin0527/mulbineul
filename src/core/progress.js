@@ -2,6 +2,7 @@
 import { SKINS, WEAPONS, DEFAULT_LOADOUT } from './weapons.js';
 import { DAILY_MISSIONS } from './rules.js';
 
+// 게임 이름을 바꿔도 기존 저장 데이터가 유지되도록 키는 그대로 둔다
 export const SAVE_KEY = 'rival-zero-save-v1';
 
 const emptyDaily = date => ({ date, play: 0, kills: 0, wins: 0, paid: [] });

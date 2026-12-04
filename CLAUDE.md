@@ -1,4 +1,4 @@
-# RIVAL ZERO — Claude Code 작업 규칙
+# SHOTTER — Claude Code 작업 규칙
 
 웹(Three.js + Vite)으로 만드는 3D 1v1 경쟁 FPS. 이전 프로젝트(Godot "Dive")는 git 기록에만 남아 있다 (`8f04edf` 이전).
 
