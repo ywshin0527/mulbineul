@@ -135,7 +135,7 @@ export function createUi(api) {
 	$('set-switch').onclick = () => { sfx.play('click'); api.logout(); };
 
 	// ---- 온라인 대전: 랭크전 / 친선(방 코드) ----
-	let netConn = null;
+	let netConn = null, hosting = false;
 	const status = (t, busy = false) => { $('on-status').textContent = t; $('on-cancel').classList.toggle('hidden', !busy); };
 	function renderOnline() {
 		const s = api.save(), r = rankFor(s.rp);
@@ -149,7 +149,8 @@ export function createUi(api) {
 		if (!url) { status('서버 주소를 먼저 입력하세요'); sfx.play('empty'); return; }
 		if (mode === 'join' && !/^\d{4}$/.test($('on-code').value)) { status('방 코드 4자리를 입력하세요'); sfx.play('empty'); return; }
 		setServerUrl(url);
-		netConn?.close(); status('서버에 연결 중… (처음엔 최대 30초 걸릴 수 있어요)', true);
+		if (mode === 'join' && hosting) { status('이 화면에서 만든 방이에요. 친구가 다른 기기(또는 다른 탭)에서 이 코드로 입장해야 해요'); sfx.play('empty'); return; }
+		netConn?.close(); hosting = false; status('서버에 연결 중… (처음엔 최대 30초 걸릴 수 있어요)', true);
 		let net;
 		try { net = await connect(url, { onMessage: m => onNetMsg(m), onClose: () => { if (netConn === net) { netConn = null; api.onNetClose?.(); status('연결이 끊어졌어요'); } } }); }
 		catch (e) { status(e.message); return; }
@@ -159,15 +160,15 @@ export function createUi(api) {
 	}
 	function onNetMsg(m) {
 		if (m.t === 'queued') status('비슷한 실력의 상대를 찾는 중…', true);
-		else if (m.t === 'code') status(`방 코드: ${m.code} — 친구가 이 코드로 입장하면 시작해요`, true);
-		else if (m.t === 'error') { status(m.msg); netConn?.close(); netConn = null; }
-		else if (m.t === 'match') { const net = netConn; netConn = null; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mapId: m.mapId, opp: m.opp }, net); }
+		else if (m.t === 'code') { hosting = true; status(`방 코드: ${m.code} — 친구가 이 코드로 입장하면 시작해요`, true); }
+		else if (m.t === 'error') { hosting = false; status(m.msg); netConn?.close(); netConn = null; }
+		else if (m.t === 'match') { const net = netConn; netConn = null; hosting = false; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mapId: m.mapId, opp: m.opp }, net); }
 		else api.onNet?.(m);
 	}
 	$('on-ranked').onclick = () => { sfx.play('click'); goOnline('ranked'); };
 	$('on-create').onclick = () => { sfx.play('click'); goOnline('create'); };
 	$('on-join').onclick = () => { sfx.play('click'); goOnline('join'); };
-	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; status(''); sfx.play('click'); };
+	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; hosting = false; status(''); sfx.play('click'); };
 
 	// ---- 무기고: 좌측 분류별 목록 / 중앙 큰 이미지 / 우측 정보 / 하단 탭(무기·스킨) ----
 	const thumb = id => `${import.meta.env?.BASE_URL ?? './'}models/thumbs/${WEAPONS[id].model}.png`;
