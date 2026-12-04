@@ -183,7 +183,7 @@ export function createUi(api) {
 	let arSel = 'vx7', arTab = 'weapon';
 	function weaponStats(w) {
 		if (w.category === 'melee') return stat('피해', w.damage) + stat('공격 간격', w.interval + 's') + stat('사거리', w.melee.reach + 'm') + stat('범위', w.melee.arc + '°');
-		if (w.throwable?.kind === 'c4') return stat('피해', w.damage + ' ×' + w.mag) + stat('폭파 반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat('폭파', 'R 키');
+		if (w.throwable?.kind === 'c4') return stat('피해', w.damage + ' ×' + w.mag) + stat('폭파 반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat('폭파', '우클릭 / AIM');
 		if (w.throwable?.kind === 'mine') return stat('피해', '즉사') + stat('발동 반경', w.throwable.radius + 'm') + stat('설치 후 대기', w.throwable.arm + 's') + stat('소지 수', w.mag);
 		if (w.category === 'utility') return stat(w.throwable.kind === 'explosive' ? '폭발 피해' : '초당 화염 피해', w.throwable.kind === 'explosive' ? w.damage : w.throwable.dps) + stat('반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat(w.throwable.kind === 'explosive' ? '신관' : '지속', (w.throwable.fuse ?? w.throwable.duration) + 's');
 		const rpm = Math.round(60 / w.interval);

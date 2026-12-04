@@ -106,19 +106,19 @@ const RAW = {
 	knife: {
 		desc: '가장 빠른 근접 무기. 이동 속도가 오르고, 등 뒤를 찌르면 200 피해(즉사)를 줍니다.',
 		id: 'knife', category: 'melee', name: 'TALON', label: '나이프', type: 'melee', model: 'knife', viewLen: 0.5,
-		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, melee: { reach: 2.3, arc: 80, backstab: 200 },
+		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, swing: 'slash', melee: { reach: 2.3, arc: 80, backstab: 200 },
 		pose: { pos: [0.02, 0.0, -0.02], rot: [0.55, 0.35, 0.1] },
 	},
 	axe: {
 		desc: '느리지만 한 번에 110을 입히는 묵직한 도끼.',
 		id: 'axe', category: 'melee', name: 'HATCHET', label: '전술 도끼', type: 'melee', model: 'axe', viewLen: 0.5,
-		damage: 110, interval: 0.85, moveMult: 1.0, price: 500, melee: { reach: 2.6, arc: 90 },
+		swing: 'chop', damage: 110, interval: 0.85, moveMult: 1.0, price: 500, melee: { reach: 2.6, arc: 90 },
 		pose: { pos: [0.02, 0.02, -0.02], rot: [0.75, 0.3, 0.0] },
 	},
 	katana: {
 		desc: '넓은 범위와 긴 사거리의 카타나.',
 		id: 'katana', category: 'melee', name: 'KATANA', label: '카타나', type: 'melee', model: 'katana', viewLen: 0.9,
-		damage: 85, interval: 0.5, moveMult: 1.1, price: 900, melee: { reach: 3.0, arc: 100 },
+		swing: 'slash', damage: 85, interval: 0.5, moveMult: 1.1, price: 900, melee: { reach: 3.0, arc: 100 },
 		pose: { pos: [0.04, 0.0, 0.04], rot: [0.45, 0.25, 0.0] },
 	},
 	dynamite: {
@@ -138,20 +138,20 @@ const RAW = {
 	spear: {
 		desc: '가장 긴 사거리의 창. 좁은 범위를 길게 찌릅니다.',
 		id: 'spear', category: 'melee', name: 'LANCER', label: '창', type: 'melee', model: 'spear', viewLen: 1.5,
-		damage: 95, interval: 0.65, moveMult: 1.0, price: 800, melee: { reach: 4.2, arc: 45 },
+		swing: 'thrust', damage: 95, interval: 0.65, moveMult: 1.0, price: 800, melee: { reach: 4.2, arc: 45 },
 		pose: { pos: [0.1, -0.05, 0.3], rot: [0.0, 0.0, 0.0] },
 	},
 	timber: {
 		desc: '자루가 긴 장작 도끼. 느리지만 한 방에 130을 입힙니다.',
 		id: 'timber', category: 'melee', name: 'TIMBER AXE', label: '장작 도끼', type: 'melee', model: 'timber', viewLen: 1.05,
-		damage: 130, interval: 1.0, moveMult: 0.95, price: 700, melee: { reach: 3.1, arc: 85 },
+		swing: 'chop', damage: 130, interval: 1.0, moveMult: 0.95, price: 700, melee: { reach: 3.1, arc: 85 },
 		pose: { pos: [0.06, -0.02, 0.1], rot: [0.3, 0.2, 0.0] },
 	},
 	c4: {
-		desc: 'C4 4개. 발밑 앞에 설치하고 R 키로 한꺼번에 터뜨립니다. 하나당 50 피해(반경 안), 본인도 맞습니다.',
+		desc: 'C4 4개. 좌클릭으로 던지면 맞은 곳에 붙고, 우클릭(모바일 AIM)으로 한꺼번에 터뜨립니다. 하나당 50 피해(반경 안), 본인도 맞습니다.',
 		id: 'c4', category: 'utility', name: 'C4', label: 'C4', type: 'throwable', model: 'c4', viewLen: 0.2,
 		damage: 50, interval: 0.5, mag: 4, reload: 0, moveMult: 1.0, price: 600,
-		throwable: { kind: 'c4', arm: 0, radius: 4.5, lift: 0.018, ledY: 0.04 },
+		throwable: { kind: 'c4', speed: 18, gravity: 16, arm: 0, radius: 4.5, lift: 0.018, ledY: 0.04 },
 		pose: { pos: [0.0, 0.0, -0.02], rot: [0.3, 0.0, 0.0] },
 	},
 	mine: {

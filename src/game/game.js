@@ -320,7 +320,7 @@ export class Game {
 	playerEvent(e) {
 		switch (e.type) {
 			case 'fire': break;
-			case 'melee': this.viewmodel.swing(); break;
+			case 'melee': this.viewmodel.swing(this.player.weapon); break;
 			case 'throw': this.viewmodel.throwAnim(this.player.weapon.interval + 0.2); break;
 			case 'empty': sfx.play('empty'); break;
 			case 'reload': sfx.play('reload'); this.viewmodel.reload(e.time); break;
@@ -462,7 +462,7 @@ export class Game {
 	}
 
 	playerThrow(w) {
-		if (w.throwable?.kind === 'mine' || w.throwable?.kind === 'c4') { this.placeMine(w); return; }
+		if (w.throwable?.kind === 'mine') { this.placeMine(w); return; }
 		const p = this.player, aim = p.aimAngles(), eye = p.eyePos(), spec = w.throwable ?? w.projectile;
 		const d = anglesToDir(aim.yaw, aim.pitch); if (w.throwable) d.y += 0.14; // 유틸리티는 살짝 포물선
 		const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
@@ -476,7 +476,9 @@ export class Game {
 
 	updateThrown(dt) {
 		this.updateMines(dt);
-		if (this.player.weapon.throwable?.kind === 'c4' && this.player.alive && this.input.was('KeyR')) this.detonateC4();
+		// C4: 우클릭(모바일은 AIM 버튼을 누를 때마다)으로 폭파
+		const rc = this.input.mouse.right, rcEdge = this.input.touch ? rc !== this._rcPrev : rc && !this._rcPrev; this._rcPrev = rc;
+		if (rcEdge && this.player.weapon.throwable?.kind === 'c4' && this.player.alive) this.detonateC4();
 		const solids = this.map.solids, foes = this.foes();
 		for (let i = this.thrown.length - 1; i >= 0; i--) {
 			const pr = this.thrown[i], remove = () => { this.rd.scene.remove(pr.mesh); this.thrown.splice(i, 1); };
@@ -499,6 +501,11 @@ export class Game {
 				}
 				pr.pos = hit.point; pr.stuck = true; pr.stuckT = pr.spec.stick; sfx.play('clang', { gain: 0.5 });
 				this.fx.impact(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0xffe0a0, 4, false);
+			} else if (pr.kind === 'c4') { // 맞은 곳(벽·바닥·상대)에 붙는다
+				const q = { x: hit.point.x, y: Math.max(0, hit.point.y - 0.02), z: hit.point.z };
+				this.addMine(q, pr.w, 'me'); sfx.play('click', { gain: 0.6 });
+				if (this.online) this.online.net.send({ t: 'mine', id: pr.w.id, x: q.x, y: q.y, z: q.z });
+				remove(); continue;
 			} else if (pr.kind === 'fire') {
 				this.shatter(hit.point, pr.w); remove(); continue;
 			} else if (hit.kind === 'world') { // 다이너마이트: 튕김

@@ -98,6 +98,13 @@ export function modelClone(weapon) {
 	return new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.25), new THREE.MeshStandardMaterial({ color: 0xcccccc }));
 }
 
+// 근접 스윙 키프레임 [x, y, z, rotX, rotY, rotZ]: rest → wind(준비) → hit(타격 끝)
+const SWINGS = {
+	slash: { rest: [0, 0, 0, 0, 0, 0], wind: [0.3, 0.26, 0.08, -0.35, -0.3, 1.25], hit: [-0.62, -0.34, -0.42, -0.7, 0.55, -1.7] },
+	chop: { rest: [0, 0, 0, 0, 0, 0], wind: [0.12, 0.55, 0.12, -1.3, 0, 0.3], hit: [-0.08, -0.45, -0.46, 1.15, 0, -0.25] },
+	thrust: { rest: [0, 0, 0, 0, 0, 0], wind: [0.06, -0.02, 0.32, 0.1, -0.1, 0.1], hit: [-0.14, 0.04, -1.0, -0.05, 0.1, 0] },
+};
+
 export function createViewmodel(gunScene) {
 	const holder = new THREE.Group();
 	gunScene.add(holder);
@@ -115,7 +122,7 @@ export function createViewmodel(gunScene) {
 		set,
 		hide() { holder.visible = false; },
 		fire(weapon) { st.kick = Math.min(1, st.kick + (weapon.type === 'shotgun' || weapon.type === 'sniper' ? 1 : 0.5)); st.flash = 1; },
-		swing() { st.swing = 1; },
+		swing(weapon) { st.swing = 1; st.swingStyle = weapon?.swing ?? 'slash'; st.swingRate = 1 / Math.min(0.8, Math.max(0.28, (weapon?.interval ?? 0.5) * 0.85)); },
 		throwAnim(t) { st.thr = 1; st.thrTime = Math.max(0.5, t); },
 		reload(t) { st.reload = 1; st.reloadTime = t; },
 		cancelReload() { st.reload = 0; },
@@ -124,7 +131,7 @@ export function createViewmodel(gunScene) {
 			st.kick = Math.max(0, st.kick - dt * 9);
 			st.flash = Math.max(0, st.flash - dt * 22);
 			st.swap = Math.max(0, st.swap - dt * 4.5);
-			st.swing = Math.max(0, st.swing - dt * 3.2);
+			st.swing = Math.max(0, st.swing - dt * (st.swingRate ?? 3.2));
 			if (st.thr > 0) st.thr = Math.max(0, st.thr - dt / st.thrTime);
 			if (st.reload > 0) st.reload = Math.max(0, st.reload - dt / st.reloadTime);
 			st.ads += ((ads ? 1 : 0) - st.ads) * Math.min(1, dt * 14);
@@ -141,11 +148,16 @@ export function createViewmodel(gunScene) {
 				hip[1] + (aim[1] - hip[1]) * st.ads + bobY + st.swayY - rl * 0.12 - swap * 0.35,
 				hip[2] + (aim[2] - hip[2]) * st.ads + st.kick * 0.07);
 			holder.rotation.set(st.kick * 0.09 + rl * 0.55 + swap * 0.8, rl * 0.25 - st.swayX * 2, rl * 0.45 - st.swayX * 3);
-			// 근접: 오른쪽 위에서 왼쪽 아래로 베는 호
+			// 근접: 준비(뒤로 당김) → 휘두름 → 복귀. 무기마다 궤적이 다르다 (slash 사선 베기, chop 내려찍기, thrust 찌르기)
 			if (st.swing > 0) {
-				const k = 1 - st.swing, a = Math.sin(Math.min(1, k * 1.25) * Math.PI);
-				holder.position.x += (0.5 - k * 1.0) * a * 0.7; holder.position.y += (0.2 - k * 0.5) * a * 0.6; holder.position.z -= a * 0.18;
-				holder.rotation.z += (0.9 - k * 2.2) * a; holder.rotation.x -= a * 0.5;
+				const K = SWINGS[st.swingStyle] ?? SWINGS.slash, t = 1 - st.swing;
+				const lerp = (A, B, u) => A.map((a, i) => a + (B[i] - a) * u), ease = u => u * u * (3 - 2 * u);
+				let pose;
+				if (t < 0.28) pose = lerp(K.rest, K.wind, ease(t / 0.28));
+				else if (t < 0.55) { const u = (t - 0.28) / 0.27; pose = lerp(K.wind, K.hit, 1 - (1 - u) * (1 - u) * (1 - u)); }
+				else pose = lerp(K.hit, K.rest, ease((t - 0.55) / 0.45));
+				holder.position.x += pose[0]; holder.position.y += pose[1]; holder.position.z += pose[2];
+				holder.rotation.x += pose[3]; holder.rotation.y += pose[4]; holder.rotation.z += pose[5];
 			}
 			// 투척: 앞으로 던지고 → 손이 비었다가 → 새로 꺼낸다
 			let thrHide = false;
