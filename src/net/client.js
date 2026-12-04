@@ -1,9 +1,10 @@
 // 온라인 서버 연결. 서버 주소: 입력값(localStorage) > ?server= > 빌드 환경변수(VITE_WS_URL)
 const KEY = 'shotter-server';
+const DEFAULT_SERVER = 'shotter-server.onrender.com'; // 기본 서버(Render). 입력칸/?server=/VITE_WS_URL로 덮어쓸 수 있다
 export const getServerUrl = () => {
 	try { const q = new URLSearchParams(location.search).get('server'); if (q) return q; } catch { /* 무시 */ }
 	try { const v = localStorage.getItem(KEY); if (v) return v; } catch { /* 무시 */ }
-	return import.meta.env?.VITE_WS_URL ?? '';
+	return import.meta.env?.VITE_WS_URL || DEFAULT_SERVER;
 };
 export const setServerUrl = v => { try { localStorage.setItem(KEY, v.trim()); } catch { /* 무시 */ } };
 export const normalizeUrl = u => { u = u.trim(); if (!u) return ''; if (!/^wss?:\/\//.test(u)) u = (location.protocol === 'https:' || !/^(localhost|127\.)/.test(u) ? 'wss://' : 'ws://') + u.replace(/^https?:\/\//, ''); return u; };
