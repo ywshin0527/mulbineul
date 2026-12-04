@@ -3,7 +3,7 @@ import { WEAPONS } from '../core/weapons.js';
 
 const $ = id => document.getElementById(id);
 const BASE = import.meta.env?.BASE_URL ?? './';
-// 무기 슬롯 아이콘 (RIVALS 스타일: 둥근 아이콘 + 키 번호 + 남은 탄)
+// 무기 슬롯 아이콘 (둥근 아이콘 + 키 번호 + 남은 탄)
 export const slotKey = s => s.slot + '|' + s.loadout.join(',') + '|' + s.loadout.map(id => s.ammoAll[id]).join(',');
 export const slotHtml = (s, tag = 'div') => s.loadout.map((id, i) => {
 	const w = WEAPONS[id], a = s.ammoAll[id];

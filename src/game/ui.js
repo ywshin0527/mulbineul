@@ -81,7 +81,7 @@ export function createUi(api) {
 		seg('q-weapon', BOT_WEAPONS.map(w => ({ label: WEAPONS[w].name + (unl.includes(w) ? '' : ' 🔒'), value: w, disabled: !unl.includes(w) })), quick.weapon, v => quick.weapon = v);
 		seg('q-diff', [1, 2, 3, 4, 5].map(d => ({ label: ['쉬움', '보통', '어려움', '프로', '악몽'][d - 1], value: d })), quick.diff, v => quick.diff = v);
 	}
-	$('q-start').onclick = () => api.startMatch({ mapId: quick.map, bot: { name: 'RIVAL', weapon: quick.weapon, difficulty: quick.diff, color: 0x7a8aa0 } });
+	$('q-start').onclick = () => api.startMatch({ mapId: quick.map, bot: { name: 'SHOTTER BOT', weapon: quick.weapon, difficulty: quick.diff, color: 0x7a8aa0 } });
 
 	// ---- 무기고: 좌측 분류별 목록 / 중앙 큰 이미지 / 우측 정보 / 하단 탭(무기·스킨) ----
 	const thumb = id => `${import.meta.env?.BASE_URL ?? './'}models/thumbs/${WEAPONS[id].model}.png`;
