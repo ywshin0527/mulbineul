@@ -209,6 +209,23 @@ def lathe(profile, sections=28):
 	m = trimesh.Trimesh(verts, faces, process=True); m.fix_normals(); return m
 
 
+def mine():
+	"""M16 대인지뢰: 짙은 갈색 원통 + 윗면 신관(레버·핀·링)."""
+	DRUM, RIM, FUZE = (0.16, 0.10, 0.06), (0.22, 0.16, 0.09), (0.42, 0.50, 0.58)
+	drum = lathe([(0.0, -0.055), (0.060, -0.055), (0.064, -0.050), (0.064, 0.050), (0.060, 0.056), (0.0, 0.056)], 36)
+	rim = lathe([(0.062, -0.058), (0.067, -0.058), (0.067, -0.048), (0.062, -0.048)], 36)
+	rim2 = lathe([(0.062, 0.048), (0.067, 0.048), (0.067, 0.058), (0.062, 0.058)], 36)
+	neck = lathe([(0.0, 0.056), (0.022, 0.056), (0.022, 0.078), (0.016, 0.082), (0.0, 0.082)], 20)
+	parts = [(drum, mat('drum', DRUM, 0.3, 0.7)), (rim, mat('rim', RIM, 0.4, 0.6)), (rim2, mat('rim', RIM, 0.4, 0.6)), (neck, mat('fuze', FUZE, 0.7, 0.4))]
+	for dx, dz in [(-0.008, 0.0), (0.008, 0.004), (0.0, -0.008)]:  # 신관 위로 솟은 안전핀·레버 느낌의 막대
+		c = trimesh.creation.cylinder(radius=0.0035, height=0.032, sections=8); c.apply_translation([dx, 0.098, dz])
+		parts.append((c, mat('pin', (0.6, 0.6, 0.62), 0.8, 0.35)))
+	ringm = trimesh.creation.annulus(r_min=0.009, r_max=0.014, height=0.004, sections=16)
+	ringm.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0])); ringm.apply_translation([0.032, 0.070, 0.0])
+	parts.append((ringm, mat('ring', (0.7, 0.7, 0.72), 0.9, 0.3)))
+	return parts, dict(length=0.14, muzzle=[0.0, 0.1, 0.0], top=0.1)
+
+
 def dynamite():
 	RED, BAND = (0.78, 0.10, 0.05), (0.03, 0.03, 0.035)
 	parts = []
@@ -244,7 +261,7 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+MODELS = {'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)

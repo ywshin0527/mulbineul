@@ -128,6 +128,13 @@ const RAW = {
 		throwable: { kind: 'explosive', speed: 16, gravity: 16, restitution: 0.4, fuse: 2.2, radius: 6.5 },
 		pose: { pos: [0.0, 0.02, -0.02], rot: [0.3, 0.0, -0.2] },
 	},
+	mine: {
+		desc: '발밑 앞에 설치하는 지뢰 1개. 설치 1초 뒤부터 밟은 상대는 즉사(200). 점프로 넘으면 안전, 설치한 본인은 밟아도 안전합니다.',
+		id: 'mine', category: 'utility', name: 'M16 MINE', label: '지뢰', type: 'throwable', model: 'mine', viewLen: 0.22,
+		damage: 200, interval: 0.6, mag: 1, reload: 0, moveMult: 1.0, price: 500,
+		throwable: { kind: 'mine', arm: 1.0, radius: 0.8, height: 0.5, ownerSafe: true },
+		pose: { pos: [0.0, 0.0, -0.02], rot: [0.35, 0.0, 0.0] },
+	},
 	molotov: {
 		desc: '깨지면서 5초간 불바다를 만듭니다. 지나가는 적에게 지속 피해.',
 		id: 'molotov', category: 'utility', name: 'MOLOTOV', label: '화염병', type: 'throwable', model: 'molotov', viewLen: 0.28,
@@ -150,7 +157,7 @@ export const WEAPON_ORDER = [
 	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', // 주무기
 	'pivot', 'eagle', 'dagger', 'sprayer', 'revolver', 'taser', // 보조무기
 	'knife', 'axe', 'katana', // 근접무기
-	'dynamite', 'molotov', // 유틸리티
+	'dynamite', 'molotov', 'mine', // 유틸리티
 ];
 export const WEAPONS = Object.fromEntries(WEAPON_ORDER.map((id, i) => [id, { ...DEFAULTS, ...RAW[id], slot: i + 1 }]));
 export const weaponsOf = (cat) => WEAPON_ORDER.filter(id => WEAPONS[id].category === cat);

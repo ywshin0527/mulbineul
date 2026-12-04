@@ -182,6 +182,7 @@ export function createUi(api) {
 	let arSel = 'vx7', arTab = 'weapon';
 	function weaponStats(w) {
 		if (w.category === 'melee') return stat('피해', w.damage) + stat('공격 간격', w.interval + 's') + stat('사거리', w.melee.reach + 'm') + stat('범위', w.melee.arc + '°');
+		if (w.throwable?.kind === 'mine') return stat('피해', '즉사') + stat('발동 반경', w.throwable.radius + 'm') + stat('설치 후 대기', w.throwable.arm + 's') + stat('소지 수', w.mag);
 		if (w.category === 'utility') return stat(w.throwable.kind === 'explosive' ? '폭발 피해' : '초당 화염 피해', w.throwable.kind === 'explosive' ? w.damage : w.throwable.dps) + stat('반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat(w.throwable.kind === 'explosive' ? '신관' : '지속', (w.throwable.fuse ?? w.throwable.duration) + 's');
 		const rpm = Math.round(60 / w.interval);
 		return stat('피해', w.damage + (w.pellets > 1 ? ' ×' + w.pellets : '')) + stat('헤드', Math.round(w.damage * w.headMult)) + stat('탄창', w.mag) + stat('연사', rpm + (w.auto ? ' RPM' : ' /분')) + (w.stun ? stat('기절', w.stun + '초') : '');

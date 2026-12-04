@@ -53,6 +53,7 @@ const SOUNDS = {
 	axe: (d, t) => { noise(d, t, 0.25, 900, 3000, 1, 0.4, 'bandpass'); tone(d, t, 0.2, 90, 50, 0.3, 'triangle'); },
 	katana: (d, t) => { noise(d, t, 0.22, 2500, 7000, 2, 0.35, 'bandpass'); tone(d, t + 0.02, 0.18, 2200, 3400, 0.08, 'sine'); },
 	dynamite: (d, t) => { noise(d, t, 0.2, 700, 1800, 1, 0.3, 'bandpass'); },
+	mine: (d, t) => { noise(d, t, 0.08, 1200, 600, 3, 0.4, 'bandpass'); tone(d, t, 0.06, 900, 700, 0.15, 'square'); },
 	molotov: (d, t) => { noise(d, t, 0.2, 700, 1800, 1, 0.3, 'bandpass'); },
 	slash: (d, t) => { noise(d, t, 0.12, 400, 2500, 1, 0.5, 'bandpass'); tone(d, t, 0.1, 140, 70, 0.5, 'triangle'); },
 	clang: (d, t) => { tone(d, t, 0.25, 2600, 2400, 0.25, 'square'); tone(d, t, 0.35, 1700, 1650, 0.15, 'sine'); },

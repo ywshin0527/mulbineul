@@ -124,7 +124,7 @@ test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
 	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
-	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 6, 3, 2]);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 6, 3, 3]);
 	for (const w of Object.values(WEAPONS)) {
 		assert.ok(CATEGORIES.includes(w.category), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
@@ -326,4 +326,10 @@ test('새 보조무기: 리볼버 헤드샷 즉사 · 테이저 기절 5초 2발
 	assert.ok(!WEAPONS.sprayer.stun && WEAPONS.sprayer.auto && WEAPONS.sprayer.interval < 0.1 && WEAPONS.sprayer.range < WEAPONS.pivot.range);
 	assert.equal(sanitizeStun(999), R.maxStun); assert.equal(sanitizeStun(-1), 0); assert.equal(sanitizeStun(NaN), 0);
 	for (const id of ['sprayer', 'revolver', 'taser']) assert.equal(WEAPONS[id].category, 'secondary');
+});
+
+test('지뢰: 유틸리티 1개, 밟으면 즉사(체력 이상 피해)', async () => {
+	const m = WEAPONS.mine, { RULES: R } = await import('../src/core/rules.js');
+	assert.equal(m.category, 'utility'); assert.equal(m.mag, 1); assert.equal(m.throwable.kind, 'mine');
+	assert.ok(m.damage >= R.maxHealth); assert.ok(m.throwable.arm > 0 && m.throwable.radius > 0 && m.throwable.height < 1.2); // 점프로 넘을 수 있어야 한다
 });

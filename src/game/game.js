@@ -23,7 +23,7 @@ export class Game {
 		this.state = 'idle'; this.player = new Player(); this.bot = null; this.arena = null; this.map = null;
 		this.viewmodel = createViewmodel(rd.gunScene); this.fx = createFx(rd.scene);
 		this.botMesh = null; this.shake = 0; this.fov = 85; this.settings = { sens: 1, volume: 0.7, fov: 85 };
-		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0; this.online = null;
+		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0; this.online = null; this.mines = []; this.lobbyRefillT = 0;
 	}
 
 	startMatch(cfg) {
@@ -70,6 +70,8 @@ export class Game {
 		const p = this.player, me = on.you;
 		switch (m.t) {
 			case 's': this.bot.apply(m); break;
+			case 'mine': { const w = WEAPONS.mine; this.addMine({ x: m.x, y: m.y, z: m.z }, w, 'foe'); break; }
+			case 'mineGone': for (let i = this.mines.length - 1; i >= 0; i--) if (this.mines[i].owner === 'foe') { this.rd.scene.remove(this.mines[i].mesh); this.mines.splice(i, 1); } break;
 			case 'f': {
 				const w = WEAPONS[m.w]; if (!w) break;
 				const o = new THREE.Vector3(m.ox, m.oy, m.oz), e = new THREE.Vector3(m.ex, m.ey, m.ez);
@@ -209,6 +211,9 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt);
+		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
+		const ut = player.loadout[3];
+		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;
 		const r = this.map.range;
 		for (const d of this.dummies) {
 			if (d.alive) {
@@ -388,7 +393,39 @@ export class Game {
 	}
 
 	// ---------- 투척물: 단검·다이너마이트·화염병 ----------
+	// ---------- 지뢰: 발밑 앞에 설치, 밟으면 즉사 ----------
+	placeMine(w) {
+		const p = this.player, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+		let pos = { x: p.pos.x + fx * 0.9, y: p.pos.y, z: p.pos.z + fz * 0.9 };
+		const eye = p.eyePos(); // 앞이 벽이면 발밑에 놓는다
+		if (!hasLineOfSight(eye, { x: pos.x, y: pos.y + 0.3, z: pos.z }, this.map.solids)) pos = { x: p.pos.x, y: p.pos.y, z: p.pos.z };
+		this.addMine(pos, w, 'me'); sfx.play('click');
+		if (this.online) this.online.net.send({ t: 'mine', x: pos.x, y: pos.y, z: pos.z });
+	}
+	addMine(pos, w, owner) {
+		const mesh = modelClone(w); mesh.position.set(pos.x, pos.y + 0.056, pos.z); mesh.scale.setScalar(1.15);
+		const led = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: owner === 'me' ? 0x55ff88 : 0xff3030 }));
+		led.position.set(0, 0.1, 0); mesh.add(led);
+		this.rd.scene.add(mesh); this.mines.push({ pos, w, owner, armT: w.throwable.arm, mesh, led, t: 0 });
+	}
+	updateMines(dt) {
+		for (let i = this.mines.length - 1; i >= 0; i--) {
+			const m = this.mines[i], spec = m.w.throwable; m.t += dt;
+			m.led.visible = m.armT > 0 ? (m.t % 0.2) < 0.1 : (m.t % 1.0) < 0.12; // 설치 직후엔 빠르게, 이후엔 느리게 깜빡
+			if (m.armT > 0) { m.armT -= dt; continue; }
+			if (m.owner !== 'me') continue; // 상대 지뢰는 설치한 쪽 기기에서 판정
+			const victim = this.foes().find(f => Math.hypot(f.pos.x - m.pos.x, f.pos.z - m.pos.z) < spec.radius && f.pos.y <= m.pos.y + spec.height);
+			const selfHit = !spec.ownerSafe && this.state !== 'lobby' && this.player.alive && Math.hypot(this.player.pos.x - m.pos.x, this.player.pos.z - m.pos.z) < spec.radius && this.player.pos.y <= m.pos.y + spec.height;
+			if (!victim && !selfHit) continue;
+			if (victim) this.damageBot(m.w.damage, 'body', false, victim); else this.damagePlayer(m.w.damage, m.pos);
+			this.fx.explosion(new THREE.Vector3(m.pos.x, m.pos.y + 0.2, m.pos.z), 2.2); sfx.play('boom'); this.shake = Math.max(this.shake, 0.4);
+			if (this.online) this.online.net.send({ t: 'mineGone' });
+			this.rd.scene.remove(m.mesh); this.mines.splice(i, 1);
+		}
+	}
+
 	playerThrow(w) {
+		if (w.throwable?.kind === 'mine') { this.placeMine(w); return; }
 		const p = this.player, aim = p.aimAngles(), eye = p.eyePos(), spec = w.throwable ?? w.projectile;
 		const d = anglesToDir(aim.yaw, aim.pitch); if (w.throwable) d.y += 0.14; // 유틸리티는 살짝 포물선
 		const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
@@ -401,6 +438,7 @@ export class Game {
 	}
 
 	updateThrown(dt) {
+		this.updateMines(dt);
 		const solids = this.map.solids, foes = this.foes();
 		for (let i = this.thrown.length - 1; i >= 0; i--) {
 			const pr = this.thrown[i], remove = () => { this.rd.scene.remove(pr.mesh); this.thrown.splice(i, 1); };
@@ -473,6 +511,8 @@ export class Game {
 	}
 
 	clearThrown() {
+		for (const m of this.mines) this.rd.scene.remove(m.mesh);
+		this.mines.length = 0;
 		for (const pr of this.thrown) this.rd.scene.remove(pr.mesh);
 		this.thrown.length = 0; this.fires.length = 0;
 	}
