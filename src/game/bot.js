@@ -22,7 +22,7 @@ export class Bot {
 		this.hp = RULES.maxHealth; this.alive = true; this.yaw = faceZ > 0 ? Math.PI : 0; this.pitch = 0;
 		this.ammo = this.weapon.mag; this.reloadT = 0; this.fireCd = 0.8; this.burst = 0; this.burstPause = 0.5;
 		this.seeT = 0; this.lastKnown = null; this.strafeDir = Math.random() < 0.5 ? -1 : 1; this.strafeT = 1; this.goal = null; this.stuckT = 0; this.lastPos = { x: spawn.x, z: spawn.z };
-		this.jumpCd = 0; this.dodgeT = 0;
+		this.jumpCd = 0; this.dodgeT = 0; this.stunT = 0;
 	}
 
 	hear(pos) { if (this.alive) this.lastKnown = { x: pos.x, z: pos.z }; }
@@ -30,6 +30,7 @@ export class Bot {
 	// 반환: 이번 프레임 발사 정보 { origin, dir, weapon } | null
 	update(dt, target, map, canAct) {
 		if (!this.alive) return null;
+		if (this.stunT > 0) { this.stunT -= dt; this.vel.x = this.vel.z = 0; return null; } // 기절: 이동·조준·사격 불가
 		const eye = { x: this.pos.x, y: this.pos.y + 1.6, z: this.pos.z };
 		const tc = { x: target.pos.x, y: target.pos.y + target.height * 0.62, z: target.pos.z };
 		const sees = target.alive && hasLineOfSight(eye, tc, map.solids);

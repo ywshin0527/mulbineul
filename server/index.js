@@ -2,7 +2,7 @@
 // 피해는 "맞춘 쪽이 보고 → 서버가 상한 검증 후 상대에게 전달 → 맞은 쪽이 체력을 보고" 방식 (클라이언트 신뢰형).
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
-import { Match, findPair, sanitizeDamage } from '../src/core/netplay.js';
+import { Match, findPair, sanitizeDamage, sanitizeStun } from '../src/core/netplay.js';
 import { MAP_IDS } from '../src/core/maps.js';
 
 const PORT = process.env.PORT || 8080;
@@ -67,7 +67,7 @@ wss.on('connection', ws => {
 			case 'cancel': leaveQueue(c); if (c.pending) { rooms.delete(c.pending); c.pending = null; } break;
 			case 's': if (room) { const o = room.members[1 - c.idx]; if (!o) break; send(o, { ...m, t: 's' }); const ev = room.match.report(c.idx, m.hp); if (ev.length) broadcast(room, ev); } break;
 			case 'f': if (room) send(room.members[1 - c.idx], { ...m, t: 'f' }); break;
-			case 'hit': if (room && room.match.phase === 'live') { const d = sanitizeDamage(m.dmg); if (d > 0) send(room.members[1 - c.idx], { t: 'dmg', dmg: d, zone: m.zone === 'head' ? 'head' : 'body', x: +m.x || 0, z: +m.z || 0 }); } break;
+			case 'hit': if (room && room.match.phase === 'live') { const d = sanitizeDamage(m.dmg), st = sanitizeStun(m.stun); if (d > 0 || st > 0) send(room.members[1 - c.idx], { t: 'dmg', dmg: d, stun: st, zone: m.zone === 'head' ? 'head' : 'body', x: +m.x || 0, z: +m.z || 0 }); } break;
 			case 'dead': if (room) { const ev = room.match.dead(c.idx); if (ev.length) broadcast(room, ev); } break;
 		}
 	});

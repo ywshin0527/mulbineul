@@ -8,7 +8,7 @@ import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && WEAPONS[id].type !== 'throwing');
+const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser'].includes(WEAPONS[id].type));
 const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', vault: 'NEON VAULT' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.
@@ -184,7 +184,7 @@ export function createUi(api) {
 		if (w.category === 'melee') return stat('피해', w.damage) + stat('공격 간격', w.interval + 's') + stat('사거리', w.melee.reach + 'm') + stat('범위', w.melee.arc + '°');
 		if (w.category === 'utility') return stat(w.throwable.kind === 'explosive' ? '폭발 피해' : '초당 화염 피해', w.throwable.kind === 'explosive' ? w.damage : w.throwable.dps) + stat('반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat(w.throwable.kind === 'explosive' ? '신관' : '지속', (w.throwable.fuse ?? w.throwable.duration) + 's');
 		const rpm = Math.round(60 / w.interval);
-		return stat('피해', w.damage + (w.pellets > 1 ? ' ×' + w.pellets : '')) + stat('헤드', Math.round(w.damage * w.headMult)) + stat('탄창', w.mag) + stat('연사', rpm + (w.auto ? ' RPM' : ' /분'));
+		return stat('피해', w.damage + (w.pellets > 1 ? ' ×' + w.pellets : '')) + stat('헤드', Math.round(w.damage * w.headMult)) + stat('탄창', w.mag) + stat('연사', rpm + (w.auto ? ' RPM' : ' /분')) + (w.stun ? stat('기절', w.stun + '초') : '');
 	}
 	function renderArmory() {
 		const s = api.save(); $('coins2').textContent = s.coins;

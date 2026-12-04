@@ -4,6 +4,7 @@ export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const RULES = {
 	maxHealth: 200,
 	roundsToWin: 3,
+	maxStun: 6, // 온라인: 기절 시간 상한(초, 서버 검증)
 	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
 	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
 	backstabCone: 100, // 등 뒤 판정: 대상이 바라보는 방향의 정반대를 중심으로 한 부채꼴 전체 각도(도)

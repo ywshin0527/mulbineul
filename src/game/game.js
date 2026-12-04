@@ -78,7 +78,10 @@ export class Game {
 				this.fx.tracer(o, e, w.tracer, 0.09); break;
 			}
 			case 'dmg':
-				if (this.state === 'live') { this.damagePlayer(m.dmg, { x: m.x, z: m.z }); sfx.play('hurt'); } break;
+				if (this.state === 'live') {
+					if (m.dmg > 0) { this.damagePlayer(m.dmg, { x: m.x, z: m.z }); sfx.play('hurt'); }
+					if (m.stun > 0) { p.stunT = m.stun; this.hud.banner('STUNNED', `${m.stun}초 동안 움직일 수 없어요`, 1.4, 'lose'); sfx.play('hurt'); }
+				} break;
 			case 'phase': {
 				this.wins = { player: m.wins[me], bot: m.wins[1 - me] }; this.round = m.round;
 				if (m.phase === 'countdown') {
@@ -209,7 +212,8 @@ export class Game {
 		const r = this.map.range;
 		for (const d of this.dummies) {
 			if (d.alive) {
-				d.t += dt * d.speed; d.pos.x = d.home.x + Math.sin(d.t) * d.move / 2; d.spd = Math.abs(Math.cos(d.t)) * d.move / 2 * d.speed;
+				if (d.stunT > 0) { d.stunT -= dt; d.spd = 0; } // 기절: 제자리에 멈춤
+				else { d.t += dt * d.speed; d.pos.x = d.home.x + Math.sin(d.t) * d.move / 2; d.spd = Math.abs(Math.cos(d.t)) * d.move / 2 * d.speed; }
 			} else { d.spd = 0; d.deadT += dt; if (d.deadT >= r.respawn) { d.alive = true; d.hp = RULES.maxHealth; d.deadT = 0; } }
 		}
 		player.hp = RULES.maxHealth; player.alive = true; // 로비에서는 죽지 않는다
@@ -328,7 +332,13 @@ export class Game {
 				this.fx.impact(end, new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0xffc070, 5, true);
 			}
 		}
-		for (const [t, e] of dealt) this.damageBot(e.total, e.zone, false, t);
+		for (const [t, e] of dealt) { this.damageBot(e.total, e.zone, false, t); if (weapon.stun) this.stunFoe(t, weapon.stun); }
+	}
+
+	// 테이저: 대상을 secs초 동안 멈춘다 (봇·표적은 즉시, 온라인 상대는 서버를 거쳐 상대 기기에서 적용)
+	stunFoe(t, secs) {
+		t.stunT = secs; this.hud.banner('STUN!', `${secs}초 동안 멈춤`, 1, 'win'); sfx.play('headshot');
+		if (this.online && t === this.bot) this.online.net.send({ t: 'hit', dmg: 0, stun: secs, zone: 'body', x: this.player.pos.x, z: this.player.pos.z });
 	}
 
 	// 적(봇/표적)에게 피해 (총·근접·단검·폭발·화염 공통). quiet: 지속 피해라 효과음 생략

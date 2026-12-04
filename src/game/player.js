@@ -10,7 +10,7 @@ export class Player {
 		this.hp = RULES.maxHealth; this.alive = true;
 		this.slideT = 0; this.slideCd = 0; this.slideDir = { x: 0, z: 0 };
 		this.eye = BODY.eye; this.stepAcc = 0; this.landVel = 0;
-		this.ammo = {}; this.loadout = Object.values(DEFAULT_LOADOUT); this.weaponId = this.loadout[0]; this.prevId = this.loadout[1]; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false;
+		this.ammo = {}; this.loadout = Object.values(DEFAULT_LOADOUT); this.weaponId = this.loadout[0]; this.prevId = this.loadout[1]; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false; this.stunT = 0;
 		this.events = [];
 	}
 	get weapon() { return WEAPONS[this.weaponId]; }
@@ -19,7 +19,7 @@ export class Player {
 	resetRound(spawn, facingZ) {
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
 		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
-		this.hp = RULES.maxHealth; this.alive = true; this.slideT = 0; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
+		this.hp = RULES.maxHealth; this.alive = true; this.stunT = 0; this.slideT = 0; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
 		for (const id of this.loadout) this.ammo[id] = WEAPONS[id].mag;
 		this.weaponId = this.loadout[0];
 		this.events.length = 0;
@@ -38,6 +38,7 @@ export class Player {
 
 	update(dt, input, solids, sens, active) {
 		this.events.length = 0;
+		if (this.stunT > 0) { this.stunT = Math.max(0, this.stunT - dt); active = false; this.ads = false; } // 기절: 이동·시점·사격 불가
 		const w = this.weapon;
 		if (active && this.alive) {
 			const k = 0.0022 * sens * (this.ads ? w.adsFov * 1.2 : 1);
@@ -120,7 +121,7 @@ export class Player {
 	// 발사: 가능하면 { kind: 'gun'|'melee'|'throw', ... } 를 반환 (방향은 카메라 기준 + 탄퍼짐)
 	tryFire(input, active, auto = false) {
 		const w = this.weapon;
-		if (!active || !this.alive || this.reloadT > 0 || this.fireCd > 0) return null;
+		if (!active || !this.alive || this.stunT > 0 || this.reloadT > 0 || this.fireCd > 0) return null;
 		const held = input.mouse.left || auto; // auto: 모바일 자동 공격(조준선이 적 위일 때)
 		const trigger = w.auto ? held : (held && !this._held);
 		this._held = held;

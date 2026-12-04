@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """보조무기(소음 권총, 대형 권총, 투척 단검)·근접무기(도끼, 나이프, 카타나)·투척 유틸리티(다이너마이트, 화염병) GLB를 프리미티브로 직접 모델링한다. (사진 기반이 아닌 절차적 모델)
-사용: python tools/gen_sidearms.py [출력 폴더]
+사용: python tools/gen_sidearms.py [출력 폴더 [모델이름...]]
 필요: numpy trimesh shapely mapbox-earcut
 """
 import json, os, sys
@@ -8,6 +8,7 @@ import numpy as np, trimesh
 from shapely.geometry import Polygon, Point
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/models'
+ONLY = sys.argv[2:]  # 지정하면 그 모델만 다시 만든다 (예: python tools/gen_sidearms.py public/models taser revolver)
 
 
 def prism(pts, width, holes=None, x=0.0):
@@ -140,6 +141,60 @@ def katana():
 
 
 
+SILVER, WOOD, BLUED, TASER_BLACK, TASER_YELLOW = (0.62, 0.62, 0.64), (0.26, 0.12, 0.06), (0.04, 0.045, 0.06), (0.03, 0.03, 0.035), (0.95, 0.78, 0.05)
+
+
+def sprayer():
+	"""분사총(스프레이 건): 은색 몸통, 위쪽 캡, 앞쪽 노즐, 아래 에어 커넥터 2개."""
+	body = prism([(-0.075, 0.045), (-0.075, 0.0), (0.045, 0.0), (0.060, 0.012), (0.060, 0.040), (0.030, 0.052), (-0.040, 0.052)], 0.034)
+	grip = prism([(0.040, 0.004), (0.062, 0.004), (0.068, -0.14), (0.030, -0.145), (0.022, -0.06)], 0.030)
+	trigger = prism([(-0.030, 0.0), (-0.012, 0.0), (-0.002, -0.050), (-0.016, -0.060), (-0.040, -0.030), (-0.044, -0.004)], 0.010)
+	hook = prism([(0.030, 0.052), (0.048, 0.050), (0.040, 0.075), (0.026, 0.062)], 0.016)
+	parts = [(body, mat('body', SILVER, 0.95, 0.35)), (grip, mat('grip', SILVER, 0.9, 0.45)), (trigger, mat('trigger', SILVER, 0.95, 0.3)), (hook, mat('hook', SILVER, 0.95, 0.3)),
+		(cyl(0.020, 0.07, -0.075, 0.020), mat('nozzle', (0.75, 0.75, 0.78), 1.0, 0.25)), (cyl(0.012, 0.045, -0.145, 0.020), mat('tip', (0.35, 0.35, 0.38), 0.9, 0.3)),
+		(cyl(0.020, 0.030, -0.150, 0.020, sections=6), mat('cap', (0.85, 0.85, 0.88), 1.0, 0.2)),
+		(cyl(0.022, 0.050, 0.010, 0.075, sections=24), mat('top', (0.8, 0.8, 0.83), 1.0, 0.25)),
+		(box(0.014, 0.034, 0.014, -0.030, 0.065, -0.040), mat('fitting', (0.85, 0.8, 0.5), 1.0, 0.3)),
+		(box(0.014, 0.020, 0.014, 0.040, -0.150, 0.0), mat('air', (0.8, 0.8, 0.82), 1.0, 0.3)), (box(0.014, 0.020, 0.014, 0.062, -0.150, 0.0), mat('air', (0.8, 0.8, 0.82), 1.0, 0.3))]
+	return parts, dict(length=0.26, muzzle=[0.0, 0.02, -0.19], top=0.08)
+
+
+def revolver():
+	"""리볼버(콜트 뉴 서비스 스타일): 청색 강철 + 체커링 나무 그립."""
+	frame = prism([(-0.040, 0.050), (-0.040, 0.0), (-0.010, -0.010), (0.045, -0.012), (0.075, 0.020), (0.095, 0.040), (0.085, 0.062), (0.030, 0.060), (-0.010, 0.058)], 0.026)
+	guard = prism([(-0.040, -0.004), (0.020, -0.004), (0.026, -0.052), (-0.012, -0.062), (-0.042, -0.030)], 0.012,
+		holes=[[(-0.030, -0.012), (0.012, -0.012), (0.014, -0.040), (-0.016, -0.048), (-0.034, -0.026)]])
+	grip = [(0.070, 0.026), (0.100, 0.030), (0.122, -0.060), (0.135, -0.108), (0.092, -0.118), (0.060, -0.050), (0.048, -0.008)]
+	parts = [(frame, mat('frame', BLUED, 0.85, 0.35)), (guard, mat('guard', BLUED, 0.85, 0.35)),
+		(prism(grip, 0.006, x=-0.0175), mat('wood', WOOD, 0.0, 0.5)), (prism(grip, 0.006, x=0.0175), mat('wood', WOOD, 0.0, 0.5)),
+		(cyl(0.0175, 0.20, -0.040, 0.044), mat('barrel', BLUED, 0.9, 0.3)), (cyl(0.011, 0.20, -0.040, 0.018, sections=16), mat('lug', BLUED, 0.9, 0.35)),
+		(cyl(0.0345, 0.062, 0.004, 0.026, sections=36), mat('cylinder', (0.05, 0.055, 0.075), 0.9, 0.3)),
+		(box(0.008, 0.014, 0.012, 0, 0.062, -0.235), mat('sight', BLUED, 0.7, 0.4)), (box(0.010, 0.012, 0.014, 0, 0.064, 0.090), mat('sight', BLUED, 0.7, 0.4)),
+		(prism([(0.090, 0.050), (0.110, 0.066), (0.118, 0.056), (0.098, 0.040)], 0.010), mat('hammer', BLUED, 0.9, 0.35)),
+		(prism([(-0.004, -0.004), (0.004, -0.004), (0.008, -0.034), (-0.002, -0.038)], 0.006), mat('trigger', BLUED, 0.8, 0.4))]
+	for i in range(6):  # 실린더 플루트(홈) 느낌의 어두운 띠
+		a = i * np.pi / 3
+		parts.append((box(0.010, 0.012, 0.050, 0.0335 * np.cos(a) * 0.9, 0.026 + 0.0335 * np.sin(a) * 0.9, 0.004), mat('flute', (0.015, 0.015, 0.02), 0.3, 0.7)))
+	return parts, dict(length=0.40, muzzle=[0.0, 0.044, -0.24], top=0.07)
+
+
+def taser():
+	"""테이저: 검은 몸통, 앞쪽 노란 카트리지, 노란 슬라이드 슬롯."""
+	body = prism([(-0.095, 0.060), (-0.095, 0.0), (0.060, 0.0), (0.085, 0.012), (0.085, 0.062), (0.020, 0.070), (-0.060, 0.070)], 0.040)
+	grip = prism([(0.030, 0.006), (0.084, 0.006), (0.098, -0.150), (0.046, -0.158), (0.030, -0.060)], 0.038)
+	guard = prism([(-0.040, 0.002), (0.034, 0.002), (0.034, -0.050), (-0.030, -0.050)], 0.012,
+		holes=[[(-0.030, -0.006), (0.026, -0.006), (0.026, -0.042), (-0.022, -0.042)]])
+	parts = [(body, mat('body', TASER_BLACK, 0.2, 0.6)), (grip, mat('grip', TASER_BLACK, 0.1, 0.75)), (guard, mat('guard', TASER_BLACK, 0.2, 0.6)),
+		(box(0.050, 0.070, 0.070, 0, 0.035, -0.130), mat('cartridge', TASER_YELLOW, 0.1, 0.5)),
+		(box(0.052, 0.012, 0.074, 0, 0.074, -0.130), mat('cartTop', (0.12, 0.12, 0.13), 0.2, 0.6)),
+		(prism([(-0.050, 0.064), (-0.020, 0.064), (-0.005, 0.030), (-0.035, 0.030)], 0.042), mat('slot', TASER_YELLOW, 0.1, 0.5)),
+		(prism([(-0.075, 0.064), (-0.060, 0.064), (-0.045, 0.030), (-0.060, 0.030)], 0.042), mat('slot', TASER_YELLOW, 0.1, 0.5)),
+		(prism([(-0.010, -0.004), (0.000, -0.004), (0.008, -0.034), (-0.002, -0.034)], 0.008), mat('trigger', (0.08, 0.08, 0.09), 0.3, 0.5)),
+		(cyl(0.014, 0.012, -0.166, 0.045, sections=20), mat('probe', (0.05, 0.05, 0.06), 0.5, 0.4)),
+		(box(0.018, 0.014, 0.010, 0, 0.078, 0.060), mat('sight', (0.9, 0.9, 0.9), 0.0, 0.6))]
+	return parts, dict(length=0.25, muzzle=[0.0, 0.040, -0.168], top=0.08)
+
+
 def lathe(profile, sections=28):
 	"""(반지름, y) 프로파일을 y축 둘레로 회전시킨 메시 (병 등)."""
 	prof = np.asarray(profile, float); n = len(prof)
@@ -189,13 +244,14 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+MODELS = {'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)
 	meta_path = os.path.join(OUT, 'models.json')
 	meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
 	for name, fn in MODELS.items():
+		if ONLY and name not in ONLY: continue
 		parts, m = fn()
 		scene = trimesh.Scene()
 		for i, (g, mt) in enumerate(parts):

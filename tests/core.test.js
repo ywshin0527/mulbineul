@@ -124,7 +124,7 @@ test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
 	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
-	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 3, 3, 2]);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 6, 3, 2]);
 	for (const w of Object.values(WEAPONS)) {
 		assert.ok(CATEGORIES.includes(w.category), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
@@ -316,4 +316,14 @@ test('등 뒤 공격 판정과 나이프 백스탭 수치', async () => {
 	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.4, z: 1 }), false); // 부채꼴 밖(≈54°)
 	assert.equal(WEAPONS.knife.melee.backstab, 200); assert.ok(!WEAPONS.katana.melee.backstab);
 	assert.equal(defaultSave().settings.autoFire, false); assert.ok(R.backstabCone > 0);
+});
+
+test('새 보조무기: 리볼버 헤드샷 즉사 · 테이저 기절 5초 2발 · 분사총 속사', async () => {
+	const { damageFor, RULES: R, botProfile } = await import('../src/core/rules.js');
+	const { sanitizeStun } = await import('../src/core/netplay.js');
+	assert.equal(damageFor(WEAPONS.revolver, 'head', 5), R.maxHealth); // 헤드 200
+	assert.equal(WEAPONS.taser.stun, 5); assert.equal(WEAPONS.taser.mag, 2); assert.ok(WEAPONS.taser.damage < 30);
+	assert.ok(!WEAPONS.sprayer.stun && WEAPONS.sprayer.auto && WEAPONS.sprayer.interval < 0.1 && WEAPONS.sprayer.range < WEAPONS.pivot.range);
+	assert.equal(sanitizeStun(999), R.maxStun); assert.equal(sanitizeStun(-1), 0); assert.equal(sanitizeStun(NaN), 0);
+	for (const id of ['sprayer', 'revolver', 'taser']) assert.equal(WEAPONS[id].category, 'secondary');
 });

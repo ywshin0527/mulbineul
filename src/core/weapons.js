@@ -73,6 +73,30 @@ const RAW = {
 		recoilPitch: 3.2, recoilYaw: 0.7, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 450, tracer: 0xffc870,
 	},
+	sprayer: {
+		desc: '분사총. 짧은 거리에서 연속으로 뿌리는 속사 보조무기. 사거리가 짧고 한 발은 약합니다.',
+		id: 'sprayer', category: 'secondary', name: 'SPRAYER', label: '분사총', type: 'pistol', auto: true, model: 'sprayer', viewLen: 0.34,
+		damage: 15, headMult: 1.5, interval: 0.065, mag: 40, reload: 2.0, pellets: 1,
+		spread: 1.4, bloomPerShot: 0.18, bloomMax: 3.5, bloomRecover: 6, moveSpread: 0.9, airSpread: 1.8,
+		recoilPitch: 0.25, recoilYaw: 0.25, range: 45, falloffStart: 8, falloffEnd: 28, minMult: 0.35,
+		moveMult: 1.05, adsFov: 0.9, adsSpread: 0.6, scope: false, price: 400, tracer: 0xff5ec8,
+	},
+	revolver: {
+		desc: '6연발 리볼버. 한 발 100, 헤드샷 200(즉사). 장전이 느리고 반동이 큽니다.',
+		id: 'revolver', category: 'secondary', name: 'COLT', label: '리볼버', type: 'pistol', auto: false, model: 'revolver', viewLen: 0.40,
+		damage: 100, headMult: 2.0, interval: 0.55, mag: 6, reload: 2.8, pellets: 1,
+		spread: 0.2, bloomPerShot: 1.6, bloomMax: 3.5, bloomRecover: 4.5, moveSpread: 0.9, airSpread: 1.8,
+		recoilPitch: 3.8, recoilYaw: 0.8, range: 130, falloffStart: 30, falloffEnd: 80, minMult: 0.65,
+		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 600, tracer: 0xffd27a,
+	},
+	taser: {
+		desc: '테이저. 2발. 맞은 상대를 5초 동안 멈춰 세웁니다(이동·시점·사격 불가). 사거리가 짧습니다.',
+		id: 'taser', category: 'secondary', name: 'TASER', label: '테이저', type: 'taser', auto: false, model: 'taser', viewLen: 0.30,
+		damage: 10, headMult: 1.0, interval: 0.8, mag: 2, reload: 3.0, pellets: 1, stun: 5,
+		spread: 0.3, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0.9, airSpread: 1.8,
+		recoilPitch: 1.5, recoilYaw: 0.3, range: 16, falloffStart: 1e9, falloffEnd: 1e9 + 1, minMult: 1.0,
+		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 700, tracer: 0xfff070,
+	},
 	dagger: {
 		desc: '던져서 맞추는 단검. 벽에 꽂히고 헤드샷 보너스가 있습니다.',
 		id: 'dagger', category: 'secondary', name: 'THROWING KNIFE', label: '투척 단검', type: 'throwing', auto: false, model: 'dagger', viewLen: 0.30,
@@ -124,7 +148,7 @@ export const CATEGORIES = ['primary', 'secondary', 'melee', 'utility'];
 export const CATEGORY_LABEL = { primary: '주무기', secondary: '보조무기', melee: '근접무기', utility: '유틸리티' };
 export const WEAPON_ORDER = [
 	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', // 주무기
-	'pivot', 'eagle', 'dagger', // 보조무기
+	'pivot', 'eagle', 'dagger', 'sprayer', 'revolver', 'taser', // 보조무기
 	'knife', 'axe', 'katana', // 근접무기
 	'dynamite', 'molotov', // 유틸리티
 ];

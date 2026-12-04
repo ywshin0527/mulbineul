@@ -80,3 +80,6 @@ export function findPair(queue, now) {
 
 // 서버가 클라이언트의 피해 보고를 검증/보정
 export const sanitizeDamage = d => (Number.isFinite(d) ? clamp(Math.round(d), 0, RULES.maxHit) : 0);
+
+// 기절 시간도 서버가 상한을 건다
+export const sanitizeStun = t => (Number.isFinite(t) ? clamp(t, 0, RULES.maxStun) : 0);
