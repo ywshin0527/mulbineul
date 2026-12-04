@@ -316,7 +316,7 @@ export class Game {
 		const foes = this.foes(), dealt = new Map();
 		for (let i = 0; i < weapon.pellets; i++) {
 			const dir = jitter(base, spread);
-			const hit = hitscanAny(eye, dir, weapon.range, this.map.solids, foes);
+			const hit = hitscanAny(eye, dir, weapon.range, this.map.solids, foes, weapon.hitPad);
 			const end = new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z);
 			if (i < 4 || weapon.pellets === 1) this.fx.tracer(muzzle, end, weapon.tracer);
 			if (this.online && i < 3) this.online.net.send({ t: 'f', w: weapon.id, ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, ex: end.x, ey: end.y, ez: end.z });

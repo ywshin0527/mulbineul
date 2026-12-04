@@ -12,9 +12,9 @@ const RAW = {
 		desc: '헤드샷 한 방(200)에 즉사하는 볼트액션. 몸통은 70.',
 		id: 'longshot', category: 'primary', name: 'LONGSHOT', label: '스나이퍼', type: 'sniper', slot: 2, auto: false, model: 'sniper', viewLen: 0.70,
 		damage: 70, headMult: 200 / 70, interval: 1.25, mag: 5, reload: 2.7, pellets: 1,
-		spread: 2.5, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 3.0, airSpread: 6,
+		spread: 1.5, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 2.0, airSpread: 4,
 		recoilPitch: 4.0, recoilYaw: 0.6, range: 300, falloffStart: 200, falloffEnd: 300, minMult: 1.0,
-		moveMult: 0.85, adsFov: 0.25, adsSpread: 0.02, scope: true, price: 1100, tracer: 0xff6a8a,
+		moveMult: 0.85, adsFov: 0.25, adsSpread: 0.02, hitPad: 0.2, scope: true, price: 1100, tracer: 0xff6a8a,
 	},
 	matchlock: {
 		desc: '단발 화승총. 한 발에 100, 장전이 매우 느립니다.',
@@ -117,7 +117,7 @@ const RAW = {
 const DEFAULTS = {
 	auto: false, headMult: 1.0, pellets: 1, spread: 0, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0, airSpread: 0,
 	recoilPitch: 0, recoilYaw: 0, range: 100, falloffStart: 1e9, falloffEnd: 1e9 + 1, minMult: 1.0, moveMult: 1.0,
-	adsFov: 1.0, adsSpread: 1.0, scope: false, tracer: 0xffffff, silenced: false, mag: 0, reload: 0, pose: { pos: [0, 0, 0], rot: [0, 0, 0] },
+	adsFov: 1.0, adsSpread: 1.0, hitPad: 0.05, scope: false, tracer: 0xffffff, silenced: false, mag: 0, reload: 0, pose: { pos: [0, 0, 0], rot: [0, 0, 0] },
 };
 
 export const CATEGORIES = ['primary', 'secondary', 'melee', 'utility'];

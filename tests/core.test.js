@@ -292,3 +292,12 @@ test('이벤트: 기간 중 접속하면 스나이퍼를 한 번만 지급', asy
 	assert.ok(EVENTS.every(e => !e.weapon || WEAPONS[e.weapon]));
 	assert.deepEqual(loadSave({ getItem: () => JSON.stringify({ claimedEvents: ['x'] }) }).claimedEvents, ['x']);
 });
+
+test('히트박스 패딩: 아슬아슬한 샷을 맞게 하되 머리는 덜 넓힌다', async () => {
+	const { hitboxes } = await import('../src/core/collision.js');
+	const a = hitboxes({ x: 0, y: 0, z: 0 }), b = hitboxes({ x: 0, y: 0, z: 0 }, 1.8, 0.2);
+	assert.ok(b.body.maxX > a.body.maxX && b.body.minY < a.body.minY);
+	assert.ok(b.head.maxX - a.head.maxX < b.body.maxX - a.body.maxX); // 머리는 절반만
+	assert.equal(b.head.minY, a.head.minY); // 머리 아래쪽은 넓히지 않아 몸통 샷이 헤드샷이 되지 않음
+	assert.ok(WEAPONS.longshot.hitPad > WEAPONS.vx7.hitPad);
+});

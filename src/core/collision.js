@@ -78,11 +78,11 @@ export function rayBoxes(o, d, boxes, maxT = Infinity) {
 }
 
 // 캐릭터 히트박스: 머리/몸통
-export function hitboxes(pos, height = BODY.height) {
-	const headH = 0.35, r = BODY.radius;
+export function hitboxes(pos, height = BODY.height, pad = 0) {
+	const headH = 0.35, r = BODY.radius, hp = pad / 2;
 	return {
-		body: { minX: pos.x - r, maxX: pos.x + r, minY: pos.y, maxY: pos.y + height - headH, minZ: pos.z - r, maxZ: pos.z + r },
-		head: { minX: pos.x - 0.22, maxX: pos.x + 0.22, minY: pos.y + height - headH, maxY: pos.y + height, minZ: pos.z - 0.22, maxZ: pos.z + 0.22 },
+		body: { minX: pos.x - r - pad, maxX: pos.x + r + pad, minY: pos.y - pad, maxY: pos.y + height - headH, minZ: pos.z - r - pad, maxZ: pos.z + r + pad },
+		head: { minX: pos.x - 0.22 - hp, maxX: pos.x + 0.22 + hp, minY: pos.y + height - headH, maxY: pos.y + height + hp, minZ: pos.z - 0.22 - hp, maxZ: pos.z + 0.22 + hp },
 	};
 }
 
