@@ -1,3 +1,4 @@
+import { WEAPONS, CATEGORIES, CATEGORY_LABEL, weaponsOf } from './core/weapons.js';
 import { createRenderer } from './engine/render.js';
 import { Input } from './game/input.js';
 import { createHud } from './game/hud.js';
@@ -120,6 +121,27 @@ game.onMatchEnd = (r) => {
 input.onLockChange = (locked) => {
 	if (!locked && ['live', 'countdown', 'roundEnd'].includes(game.state)) { game.paused = true; ui.show('pause'); }
 };
+// ---- 사격장 안: 모든 무기 무료 체험 ----
+const trialBtn = document.getElementById('lb-trial'), trialEl = document.getElementById('trial'), trialGrid = document.getElementById('tr-grid');
+for (const cat of CATEGORIES) {
+	const h = document.createElement('h4'); h.textContent = CATEGORY_LABEL[cat]; trialGrid.appendChild(h);
+	const row = document.createElement('div'); row.className = 'row'; trialGrid.appendChild(row);
+	for (const id of weaponsOf(cat)) {
+		const w = WEAPONS[id], b = document.createElement('button'); b.dataset.id = id;
+		b.innerHTML = `<img src="${import.meta.env.BASE_URL}models/thumbs/${w.model}.png" alt="">${w.label}`;
+		b.onclick = () => { game.trialEquip(id); toggleTrial(false); };
+		row.appendChild(b);
+	}
+}
+function toggleTrial(open) {
+	if (game.state !== 'lobby' || !game.inRange) open = false;
+	trialEl.classList.toggle('hidden', !open);
+	if (open) input.unlock(); else if (!input.touch && game.state === 'lobby' && game.inRange && !game.lobbyFrozen) input.lock();
+}
+trialBtn.onclick = () => toggleTrial(trialEl.classList.contains('hidden'));
+document.getElementById('tr-close').onclick = () => toggleTrial(false);
+window.addEventListener('keydown', e => { if (e.code === 'KeyB' && game.inRange && game.state === 'lobby' && !e.repeat) toggleTrial(trialEl.classList.contains('hidden')); });
+game.onRange = (v) => { trialBtn.classList.toggle('hidden', !v); if (!v) trialEl.classList.add('hidden'); };
 let touch = null;
 if (isTouchDevice()) {
 	document.body.classList.add('is-touch');

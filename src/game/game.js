@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildMap, buildLobby } from '../core/maps.js';
 import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, rankedBotDelta, isBackstab, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
 import { hasLineOfSight, BODY } from '../core/collision.js';
-import { WEAPONS, SKINS } from '../core/weapons.js';
+import { WEAPONS, SKINS, CATEGORIES } from '../core/weapons.js';
 import { buildArena } from '../engine/arena.js';
 import { createHumanoid, animateHumanoid } from '../engine/humanoid.js';
 import { createCineScene } from '../engine/cine.js';
@@ -13,7 +13,7 @@ import * as sfx from '../engine/audio.js';
 import { Player, anglesToDir } from './player.js';
 import { Bot } from './bot.js';
 import { hitscan, hitscanAny, jitter } from './shoot.js';
-import { buildLobbyDecor } from '../engine/lobby.js';
+import { buildLobbyDecor, makeBoard } from '../engine/lobby.js';
 
 const rand = a => a[Math.floor(Math.random() * a.length)];
 
@@ -173,22 +173,32 @@ export class Game {
 		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map);
 		const r = this.map.range;
 		this.dummies = r.targets.map(t => {
-			const mesh = createHumanoid(r.color, r.color); mesh.rotation.y = Math.PI; this.rd.scene.add(mesh);
-			return { pos: { x: t.x, y: 0, z: t.z }, home: { x: t.x, z: t.z }, move: t.move, speed: t.speed, t: Math.random() * 6, spd: 0,
+			const mesh = t.kind === 'board' ? makeBoard() : createHumanoid(r.color, r.color); if (t.kind !== 'board') mesh.rotation.y = Math.PI; this.rd.scene.add(mesh);
+			return { board: t.kind === 'board', pos: { x: t.x, y: 0, z: t.z }, home: { x: t.x, z: t.z }, move: t.move, speed: t.speed, t: Math.random() * 6, spd: 0,
 				height: BODY.height, hp: RULES.maxHealth, alive: true, deadT: 0, mesh, yaw: Math.PI };
 		});
 		this.player.loadout = cfg.loadout; this.player.prevId = cfg.loadout[1];
 		const sp = this.map.spawns[0]; this.player.resetRound(sp, -1); this.player.fireCd = 0;
 		this.thrown.length = 0; this.fires.length = 0; this.lobbyFrozen = false; this.paused = false;
+		this.inRange = false; this.realLoadout = null;
 		this.state = 'lobby'; this.viewmodel.set(this.player.weapon, cfg.skin);
 		sfx.startAmbient('vault'); this.hud.lobby(true);
 	}
 
 	lobbyRefresh({ loadout, skin }) {
+		this.realLoadout = null;
 		const p = this.player; p.loadout = loadout; p.prevId = loadout[1];
 		for (const id of loadout) p.ammo[id] = WEAPONS[id].mag;
 		if (!loadout.includes(p.weaponId)) p.weaponId = loadout[0];
 		this.cfg.skin = skin; this.lobbyFrozen = false;
+	}
+
+	trialEquip(id) {
+		if (this.state !== 'lobby' || !this.inRange) return;
+		const w = WEAPONS[id], p = this.player, idx = CATEGORIES.indexOf(w.category);
+		if (!this.realLoadout) this.realLoadout = [...p.loadout];
+		p.loadout = [...p.loadout]; p.loadout[idx] = id; p.ammo[id] = w.mag; p.prevId = p.weaponId; p.weaponId = id; p.reloadT = 0; p.fireCd = 0.2;
+		this.viewmodel.set(w, this.cfg.skin); sfx.play('click');
 	}
 
 	clearLobby() {
@@ -221,6 +231,12 @@ export class Game {
 				if (d.stunT > 0) { d.stunT -= dt; d.spd = 0; } // 기절: 제자리에 멈춤
 				else { d.t += dt * d.speed; d.pos.x = d.home.x + Math.sin(d.t) * d.move / 2; d.spd = Math.abs(Math.cos(d.t)) * d.move / 2 * d.speed; }
 			} else { d.spd = 0; d.deadT += dt; if (d.deadT >= r.respawn) { d.alive = true; d.hp = RULES.maxHealth; d.deadT = 0; } }
+		}
+		// 사격장 안에서는 모든 무기를 무료로 써 볼 수 있다 (보유 여부 무관, 나가면 원래 장비로 복귀)
+		const inR = player.pos.z < this.map.range.counterZ - 0.5;
+		if (inR !== this.inRange) {
+			this.inRange = inR; this.onRange?.(inR);
+			if (!inR && this.realLoadout) { player.loadout = this.realLoadout; this.realLoadout = null; for (const id of player.loadout) player.ammo[id] = WEAPONS[id].mag; if (!player.loadout.includes(player.weaponId)) player.weaponId = player.loadout[0]; this.viewmodel.set(player.weapon, this.cfg.skin); }
 		}
 		player.hp = RULES.maxHealth; player.alive = true; // 로비에서는 죽지 않는다
 		this.render(dt, true);
@@ -588,7 +604,7 @@ export class Game {
 		this.viewmodel.update(dt, { speed: player.alive ? player.speed : 0, onGround: player.onGround, ads: player.ads, look: this.input.look, weapon: w, hidden: throwable && player.ammo[w.id] <= 0 });
 		this.hud.scope(player.ads && w.scope && player.alive);
 		// 봇
-		for (const d of this.dummies) { d.mesh.position.set(d.pos.x, 0, d.pos.z); animateHumanoid(d.mesh, dt, d.spd, !d.alive); }
+		for (const d of this.dummies) { d.mesh.position.set(d.pos.x, 0, d.pos.z); if (d.board) d.mesh.rotation.x += ((d.alive ? 0 : -1.45) - d.mesh.rotation.x) * Math.min(1, dt * 10); else animateHumanoid(d.mesh, dt, d.spd, !d.alive); }
 		if (this.botMesh && bot) {
 			this.botMesh.position.set(bot.pos.x, bot.pos.y, bot.pos.z); this.botMesh.rotation.y = bot.yaw;
 			animateHumanoid(this.botMesh, dt, bot.speed, !bot.alive);
