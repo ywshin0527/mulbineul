@@ -98,6 +98,81 @@ def throwing_knife():
 	return parts, dict(length=0.31, muzzle=[0.0, 0.0, -0.205], top=0.016)
 
 
+def c4():
+	"""C4 폭약 팩: 올리브색 벽돌 + 테이프 + 기폭 장치(액정·붉은 LED·스위치) + 붉은 선."""
+	OLIVE, TAPE, GREY = (0.17, 0.20, 0.13), (0.05, 0.05, 0.05), (0.12, 0.13, 0.12)
+	parts = [(box(0.075, 0.034, 0.17, 0, 0, 0), mat('brick', OLIVE, 0.1, 0.8))]
+	for dz in (-0.055, 0.055):
+		parts.append((box(0.078, 0.036, 0.016, 0, 0, dz), mat('tape', TAPE, 0.0, 0.9)))
+	parts.append((box(0.04, 0.008, 0.05, 0, 0.021, 0.0), mat('panel', GREY, 0.5, 0.5)))
+	parts.append((box(0.028, 0.004, 0.026, 0, 0.026, 0.004), mat('lcd', (0.55, 0.72, 0.5), 0.0, 0.4)))
+	led = trimesh.creation.cylinder(radius=0.006, height=0.006, sections=12); led.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); led.apply_translation([0.0, 0.026, -0.045])
+	parts.append((led, mat('led', (0.9, 0.05, 0.05), 0.0, 0.3)))
+	parts.append((box(0.012, 0.010, 0.014, 0.018, 0.026, -0.04), mat('switch', (0.85, 0.1, 0.08), 0.0, 0.5)))
+	for i, dx in enumerate((-0.012, 0.012)):  # 붉은 기폭 선
+		w = trimesh.creation.cylinder(radius=0.0018, height=0.10, sections=6); w.apply_translation([dx, 0.024, -0.13])
+		parts.append((w, mat('wire', (0.85, 0.08, 0.08), 0.0, 0.6)))
+	return parts, dict(length=0.17, muzzle=[0.0, 0.03, -0.08], top=0.04)
+
+
+def bow():
+	"""국궁(각궁)풍 복합궁: 세로로 선 활. 그립은 검게, 양 끝은 갈색 뿔 느낌, 시위는 +z 쪽."""
+	n, H = 24, 0.56
+	front, back = [], []
+	for k in range(n + 1):
+		t = -1 + 2 * k / n; y = t * H
+		z = 0.10 * t ** 4 * 1.0 - 0.015 * (1 - abs(t)) + 0.04 * np.sin(t * 2.4) * (1 - abs(t))  # 끝으로 갈수록 시위 쪽으로 휨, 중앙 S자
+		w = 0.012 * (1.25 - 0.6 * abs(t))
+		front.append((z - w, y)); back.append((z + w, y))
+	limb = prism(front + back[::-1], 0.022)
+	grip = prism([(-0.02, -0.07), (0.02, -0.07), (0.02, 0.07), (-0.02, 0.07)], 0.026)
+	parts = [(limb, mat('horn', (0.42, 0.20, 0.08), 0.1, 0.55)), (grip, mat('grip', (0.04, 0.04, 0.045), 0.0, 0.85))]
+	for y in (-0.16, 0.16, -0.36, 0.36):  # 금빛 감김
+		b = trimesh.creation.cylinder(radius=0.017, height=0.016, sections=14)
+		b.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); b.apply_translation([0, y, 0.0])
+		parts.append((b, mat('gold', (0.85, 0.68, 0.25), 0.8, 0.35)))
+	tipz = 0.10 - 0.0
+	string = trimesh.creation.cylinder(radius=0.0016, height=2 * H, sections=6); string.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])); string.apply_translation([0, 0, tipz])
+	parts.append((string, mat('string', (0.85, 0.82, 0.72), 0.0, 0.9)))
+	return parts, dict(length=2 * H, muzzle=[0.0, 0.0, -0.05], top=0.1)
+
+
+def arrow():
+	"""화살: 앞쪽(-z)이 촉, 뒤쪽에 깃."""
+	parts = [(cyl(0.0035, 0.62, 0.30, 0.0, sections=8), mat('shaft', (0.55, 0.38, 0.2), 0.0, 0.8))]
+	parts.append((prism([(-0.30, 0.012), (-0.37, 0.0), (-0.30, -0.012)], 0.004), mat('head', (0.6, 0.62, 0.65), 0.9, 0.3)))
+	for dz in (0.25, 0.28):
+		parts.append((box(0.05, 0.002, 0.04, 0, 0, dz), mat('fletch', (0.8, 0.15, 0.12), 0.0, 0.8)))
+		parts.append((box(0.002, 0.05, 0.04, 0, 0, dz), mat('fletch', (0.8, 0.15, 0.12), 0.0, 0.8)))
+	return parts, dict(length=0.68, muzzle=[0.0, 0.0, -0.38], top=0.02)
+
+
+def spear():
+	"""창: 긴 나무 자루 + 잎새형 철 촉 + 술/십자 날개 + 석끝(물미)."""
+	L = 1.45
+	shaft = cyl(0.0125, L, 0.55, 0.0, sections=14)
+	blade = prism([(-0.85, 0.0), (-0.80, 0.030), (-0.72, 0.040), (-0.66, 0.022), (-0.60, 0.012), (-0.60, -0.012), (-0.66, -0.022), (-0.72, -0.040), (-0.80, -0.030)], 0.008)
+	blade2 = prism([(-0.85, 0.0), (-0.80, 0.030), (-0.72, 0.040), (-0.66, 0.022), (-0.60, 0.012), (-0.60, -0.012), (-0.66, -0.022), (-0.72, -0.040), (-0.80, -0.030)], 0.008)
+	blade2.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 0, 1]))
+	guard = prism([(-0.595, 0.05), (-0.58, 0.0), (-0.595, -0.05), (-0.605, 0.0)], 0.012)
+	socket = cyl(0.020, 0.07, -0.55, 0.0, sections=14)
+	parts = [(shaft, mat('wood', (0.45, 0.25, 0.1), 0.0, 0.75)), (blade, mat('steel', (0.7, 0.72, 0.75), 1.0, 0.22)), (guard, mat('brass', (0.72, 0.58, 0.2), 0.9, 0.35)), (socket, mat('brass', (0.72, 0.58, 0.2), 0.9, 0.35))]
+	parts.append((cyl(0.016, 0.04, 0.58, 0.0, sections=12), mat('cap', (0.78, 0.65, 0.22), 0.9, 0.35)))
+	parts.append((cyl(0.0145, 0.28, 0.35, 0.0, sections=14), mat('bind', (0.28, 0.16, 0.07), 0.0, 0.85)))
+	return parts, dict(length=1.46, muzzle=[0.0, 0.0, -0.85], top=0.05)
+
+
+def timber_axe():
+	"""장작 도끼: 검은 헤드(은빛 날) + 긴 검은 자루 + 붉은 그립. 날은 -z 쪽 위(+y)가 아니라 앞(-z)을 향한다."""
+	head = prism([(-0.80, 0.0), (-0.84, 0.10), (-0.74, 0.115), (-0.62, 0.06), (-0.62, -0.05), (-0.74, -0.10), (-0.84, -0.09)], 0.026)
+	edge = prism([(-0.80, 0.0), (-0.84, 0.10), (-0.88, 0.12), (-0.90, 0.0), (-0.88, -0.12), (-0.84, -0.09)], 0.008)
+	shaft = cyl(0.0165, 1.30, 0.50, 0.0, sections=14)
+	parts = [(head, mat('head', (0.05, 0.05, 0.055), 0.6, 0.45)), (edge, mat('edge', (0.78, 0.8, 0.82), 1.0, 0.2)), (shaft, mat('shaft', (0.05, 0.05, 0.055), 0.1, 0.7))]
+	parts.append((cyl(0.0185, 0.34, 0.50, 0.0, sections=14), mat('grip', (0.85, 0.12, 0.08), 0.0, 0.7)))
+	parts.append((prism([(0.50, 0.03), (0.52, 0.0), (0.50, -0.03), (0.47, -0.02), (0.47, 0.02)], 0.03), mat('grip', (0.85, 0.12, 0.08), 0.0, 0.7)))
+	return parts, dict(length=1.42, muzzle=[0.0, 0.0, -0.9], top=0.12)
+
+
 def axe():
 	head = prism([(-0.14, 0.040), (-0.14, -0.020), (-0.205, -0.120), (-0.262, -0.095), (-0.225, 0.030), (-0.195, 0.085), (-0.150, 0.062)], 0.014)
 	collar = prism([(-0.155, 0.045), (-0.100, 0.030), (-0.100, -0.030), (-0.155, -0.030)], 0.026)
@@ -261,7 +336,7 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+MODELS = {'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)

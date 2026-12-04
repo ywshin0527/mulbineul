@@ -66,7 +66,8 @@ wss.on('connection', ws => {
 			}
 			case 'cancel': leaveQueue(c); if (c.pending) { rooms.delete(c.pending); c.pending = null; } break;
 			case 's': if (room) { const o = room.members[1 - c.idx]; if (!o) break; send(o, { ...m, t: 's' }); const ev = room.match.report(c.idx, m.hp); if (ev.length) broadcast(room, ev); } break;
-			case 'mine': if (room && room.match.phase !== 'over') send(room.members[1 - c.idx], { t: 'mine', x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 }); break;
+			case 'mine': if (room && room.match.phase !== 'over') send(room.members[1 - c.idx], { t: 'mine', id: m.id === 'c4' ? 'c4' : 'mine', x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 }); break;
+			case 'c4boom': if (room) send(room.members[1 - c.idx], { t: 'c4boom' }); break;
 			case 'mineGone': if (room) send(room.members[1 - c.idx], { t: 'mineGone' }); break;
 			case 'f': if (room) send(room.members[1 - c.idx], { ...m, t: 'f' }); break;
 			case 'hit': if (room && room.match.phase === 'live') { const d = sanitizeDamage(m.dmg), st = sanitizeStun(m.stun); if (d > 0 || st > 0) send(room.members[1 - c.idx], { t: 'dmg', dmg: d, stun: st, zone: m.zone === 'head' ? 'head' : 'body', x: +m.x || 0, z: +m.z || 0 }); } break;

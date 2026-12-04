@@ -1,14 +1,14 @@
 import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
-import { rankFor, rankedBotDifficulty } from '../core/rules.js';
+import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } from '../core/rules.js';
 import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser'].includes(WEAPONS[id].type));
+const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser', 'bow'].includes(WEAPONS[id].type));
 const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', vault: 'NEON VAULT' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.
@@ -26,8 +26,9 @@ export function createUi(api) {
 	// 로비 오버레이: 랭크·코인·일일 임무
 	function renderLobby() {
 		const s = api.save(), r = rankFor(s.rp);
-		$('rankName').textContent = r.name; $('rankName').dataset.tier = r.tier; $('rankFill').style.width = r.progress * 100 + '%';
-		$('rankNext').textContent = r.next ? `${r.next}까지 ${r.toNext} RP` : '최고 등급';
+		const pl = isPlacing(s.rankedPlayed);
+		$('rankName').textContent = rankLabel(s.rp, s.rankedPlayed); $('rankName').dataset.tier = pl ? '' : r.tier; $('rankFill').style.width = (pl ? (s.rankedPlayed ?? 0) / (placementLeft(s.rankedPlayed) + (s.rankedPlayed ?? 0)) : r.progress) * 100 + '%';
+		$('rankNext').textContent = pl ? `랭크전 ${placementLeft(s.rankedPlayed)}판 더 하면 티어 공개` : r.next ? `${r.next}까지 ${r.toNext} RP` : '최고 등급';
 		$('coins').textContent = s.coins;
 		$('lb-list').innerHTML = dailyStatus(s).map(m => `<div class="lb-m ${m.done ? 'done' : ''}"><div class="t"><span>${m.label}</span><em>${m.value}/${m.goal} · 🪙${m.reward}</em></div><div class="bar"><i style="width:${m.value / m.goal * 100}%"></i></div></div>`).join('');
 	}
@@ -112,7 +113,7 @@ export function createUi(api) {
 		for (const a of list) {
 			const b = document.createElement('button'); b.className = 'ac-card' + (a.last ? ' last' : '');
 			const r = rankFor(a.rp);
-			b.innerHTML = `<b>${a.id}</b><small>${r.name} · ${a.rp} RP · 🪙${a.coins}</small><em>${a.last ? '▶ 이어하기' : '선택'}</em>`;
+			b.innerHTML = `<b>${a.id}</b><small>${isPlacing(a.rankedPlayed) ? rankLabel(a.rp, a.rankedPlayed) : `${r.name} · ${a.rp} RP`} · 🪙${a.coins}</small><em>${a.last ? '▶ 이어하기' : '선택'}</em>`;
 			b.onclick = () => { sfx.play('click'); api.enter(a.id); };
 			box.appendChild(b);
 		}
@@ -140,7 +141,7 @@ export function createUi(api) {
 	const status = (t, busy = false) => { $('on-status').textContent = t; $('on-cancel').classList.toggle('hidden', !busy); };
 	function renderOnline() {
 		const s = api.save(), r = rankFor(s.rp);
-		$('on-rank').textContent = `내 티어: ${r.name} · ${s.rp} RP`; $('on-rank').dataset.tier = r.tier;
+		const pl = isPlacing(s.rankedPlayed); $('on-rank').textContent = pl ? `배치고사 ${s.rankedPlayed ?? 0}/10 · 10판을 하면 티어가 정해져요` : `내 티어: ${r.name} · ${s.rp} RP`; $('on-rank').dataset.tier = pl ? '' : r.tier;
 		$('on-server').value = getServerUrl();
 		if (!$('on-code').value) $('on-code').value = '';
 		status(getServerUrl() ? '' : '서버 주소를 입력하세요 (Render에 배포한 주소)');
@@ -182,6 +183,7 @@ export function createUi(api) {
 	let arSel = 'vx7', arTab = 'weapon';
 	function weaponStats(w) {
 		if (w.category === 'melee') return stat('피해', w.damage) + stat('공격 간격', w.interval + 's') + stat('사거리', w.melee.reach + 'm') + stat('범위', w.melee.arc + '°');
+		if (w.throwable?.kind === 'c4') return stat('피해', w.damage + ' ×' + w.mag) + stat('폭파 반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat('폭파', 'R 키');
 		if (w.throwable?.kind === 'mine') return stat('피해', '즉사') + stat('발동 반경', w.throwable.radius + 'm') + stat('설치 후 대기', w.throwable.arm + 's') + stat('소지 수', w.mag);
 		if (w.category === 'utility') return stat(w.throwable.kind === 'explosive' ? '폭발 피해' : '초당 화염 피해', w.throwable.kind === 'explosive' ? w.damage : w.throwable.dps) + stat('반경', w.throwable.radius + 'm') + stat('소지 수', w.mag) + stat(w.throwable.kind === 'explosive' ? '신관' : '지속', (w.throwable.fuse ?? w.throwable.duration) + 's');
 		const rpm = Math.round(60 / w.interval);
@@ -243,8 +245,8 @@ export function createUi(api) {
 		show('result');
 		const t = $('r-title'); t.textContent = r.won ? 'VICTORY' : 'DEFEAT'; t.className = r.won ? 'win' : 'lose';
 		$('r-score').textContent = `${r.wins.player} : ${r.wins.bot}`;
-		$('r-stats').innerHTML = `<div><b>${r.kills}</b>킬</div><div><b>${r.deaths}</b>데스</div><div><b>${r.headshots}</b>헤드샷</div><div><b>${r.rp >= 0 ? '+' : ''}${r.rp}</b>RP</div><div><b>+${r.coins}</b>COINS</div>`;
-		const rk = rankFor(api.save().rp); $('r-rank').textContent = (r.rankBefore && r.rankBefore !== rk.name ? `${r.rankBefore} → ${rk.name} ${r.rp > 0 ? '승급!' : '강등'}` : `티어: ${rk.name}`) + (rk.next ? ` (다음까지 ${rk.toNext} RP)` : ' (최고 티어)');
+		$('r-stats').innerHTML = `<div><b>${r.kills}</b>킬</div><div><b>${r.deaths}</b>데스</div><div><b>${r.headshots}</b>헤드샷</div><div><b>${r.ranked && isPlacing(api.save().rankedPlayed) ? '?' : (r.rp >= 0 ? '+' : '') + r.rp}</b>RP</div><div><b>+${r.coins}</b>COINS</div>`;
+		const sv = api.save(), rk = rankFor(sv.rp); $('r-rank').textContent = r.ranked && isPlacing(sv.rankedPlayed) ? `배치고사 ${sv.rankedPlayed}/10 (티어는 10판 뒤에 공개)` : r.ranked && r.placedBefore ? `🎉 배치 완료! 당신의 티어: ${rk.name}` : (r.rankBefore && r.rankBefore !== rk.name ? `${r.rankBefore} → ${rk.name} ${r.rp > 0 ? '승급!' : '강등'}` : `티어: ${rk.name}`) + (rk.next ? ` (다음까지 ${rk.toNext} RP)` : ' (최고 티어)');
 		$('r-next').classList.toggle('hidden', !hasNext);
 	}
 

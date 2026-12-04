@@ -129,9 +129,9 @@ export class Player {
 		if (w.category === 'melee') { this.fireCd = w.interval; this.events.push({ type: 'melee' }); return { kind: 'melee', weapon: w }; }
 		if (this.ammo[w.id] <= 0) { this.fireCd = 0.25; this.events.push({ type: 'empty' }); this.startReload(); return null; }
 		this.ammo[w.id]--; this.fireCd = w.interval;
-		if (w.category === 'utility' || w.type === 'throwing') {
+		if (w.category === 'utility' || w.type === 'throwing' || w.type === 'bow') {
 			this.events.push({ type: 'throw' });
-			if (this.ammo[w.id] <= 0) this.startReload(); // 단검만 재보급(reload>0), 유틸리티는 소진
+			if (this.ammo[w.id] <= 0) this.startReload(); // 단검·활만 재보급(reload>0), 유틸리티는 소진
 			return { kind: 'throw', weapon: w };
 		}
 		const spread = currentSpread(w, this.bloom, this.speed, this.ads, this.onGround);

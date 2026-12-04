@@ -5,7 +5,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
-import { rankFor } from './core/rules.js';
+import { rankFor, isPlacing, rankLabel } from './core/rules.js';
 import { claimEvents } from './core/events.js';
 import { todayKey } from './core/progress.js';
 import { selectAccount, listAccounts, accountStorage, exportCode, importCode, forgetAccount, readIndex, cleanId, validId } from './core/accounts.js';
@@ -88,7 +88,7 @@ const ui = createUi({
 
 function startMatch(cfg) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
-	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp };
+	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp, placing: isPlacing(save.rankedPlayed) };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
 	game.startMatch(lastCfg);
@@ -105,7 +105,7 @@ function startOnline(cfg, net) {
 game.onMatchEnd = (r) => {
 	input.enabled = false;
 	const before = save.chapter;
-	r.rankBefore = rankFor(save.rp).name;
+	r.rankBefore = rankFor(save.rp).name; r.placedBefore = isPlacing(save.rankedPlayed);
 	save = applyResult(save, r); persist();
 	game.menuScene('vault');
 	const cleared = r.won && r.chapterIndex !== undefined && r.chapterIndex === before;

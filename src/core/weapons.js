@@ -128,6 +128,32 @@ const RAW = {
 		throwable: { kind: 'explosive', speed: 16, gravity: 16, restitution: 0.4, fuse: 2.2, radius: 6.5 },
 		pose: { pos: [0.0, 0.02, -0.02], rot: [0.3, 0.0, -0.2] },
 	},
+	bow: {
+		desc: '소리 없이 날아가는 국궁. 화살은 중력에 떨어지며 벽에 꽂힙니다. 헤드샷 180.',
+		id: 'bow', category: 'primary', name: 'HORN BOW', label: '활', type: 'bow', auto: false, model: 'bow', projModel: 'arrow', viewLen: 0.95,
+		damage: 80, headMult: 2.25, interval: 0.8, mag: 6, reload: 2.2, moveMult: 0.95, silenced: true, price: 650, tracer: 0xffffff,
+		projectile: { speed: 64, gravity: 7, stick: 6 },
+		pose: { pos: [-0.32, -0.1, -0.1], rot: [0.0, 0.15, 0.08] },
+	},
+	spear: {
+		desc: '가장 긴 사거리의 창. 좁은 범위를 길게 찌릅니다.',
+		id: 'spear', category: 'melee', name: 'LANCER', label: '창', type: 'melee', model: 'spear', viewLen: 1.5,
+		damage: 95, interval: 0.65, moveMult: 1.0, price: 800, melee: { reach: 4.2, arc: 45 },
+		pose: { pos: [0.1, -0.05, 0.3], rot: [0.0, 0.0, 0.0] },
+	},
+	timber: {
+		desc: '자루가 긴 장작 도끼. 느리지만 한 방에 130을 입힙니다.',
+		id: 'timber', category: 'melee', name: 'TIMBER AXE', label: '장작 도끼', type: 'melee', model: 'timber', viewLen: 1.05,
+		damage: 130, interval: 1.0, moveMult: 0.95, price: 700, melee: { reach: 3.1, arc: 85 },
+		pose: { pos: [0.06, -0.02, 0.1], rot: [0.3, 0.2, 0.0] },
+	},
+	c4: {
+		desc: 'C4 4개. 발밑 앞에 설치하고 R 키로 한꺼번에 터뜨립니다. 하나당 50 피해(반경 안), 본인도 맞습니다.',
+		id: 'c4', category: 'utility', name: 'C4', label: 'C4', type: 'throwable', model: 'c4', viewLen: 0.2,
+		damage: 50, interval: 0.5, mag: 4, reload: 0, moveMult: 1.0, price: 600,
+		throwable: { kind: 'c4', arm: 0, radius: 4.5, lift: 0.018, ledY: 0.04 },
+		pose: { pos: [0.0, 0.0, -0.02], rot: [0.3, 0.0, 0.0] },
+	},
 	mine: {
 		desc: '발밑 앞에 설치하는 지뢰 1개. 설치 1초 뒤부터 밟은 상대는 즉사(200). 점프로 넘으면 안전, 설치한 본인은 밟아도 안전합니다.',
 		id: 'mine', category: 'utility', name: 'M16 MINE', label: '지뢰', type: 'throwable', model: 'mine', viewLen: 0.22,
@@ -154,10 +180,10 @@ const DEFAULTS = {
 export const CATEGORIES = ['primary', 'secondary', 'melee', 'utility'];
 export const CATEGORY_LABEL = { primary: '주무기', secondary: '보조무기', melee: '근접무기', utility: '유틸리티' };
 export const WEAPON_ORDER = [
-	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', // 주무기
+	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', 'bow', // 주무기
 	'pivot', 'eagle', 'dagger', 'sprayer', 'revolver', 'taser', // 보조무기
-	'knife', 'axe', 'katana', // 근접무기
-	'dynamite', 'molotov', 'mine', // 유틸리티
+	'knife', 'axe', 'katana', 'spear', 'timber', // 근접무기
+	'dynamite', 'molotov', 'mine', 'c4', // 유틸리티
 ];
 export const WEAPONS = Object.fromEntries(WEAPON_ORDER.map((id, i) => [id, { ...DEFAULTS, ...RAW[id], slot: i + 1 }]));
 export const weaponsOf = (cat) => WEAPON_ORDER.filter(id => WEAPONS[id].category === cat);

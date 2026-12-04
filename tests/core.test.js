@@ -124,7 +124,7 @@ test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
 	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
-	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [7, 6, 3, 3]);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [8, 6, 5, 4]);
 	for (const w of Object.values(WEAPONS)) {
 		assert.ok(CATEGORIES.includes(w.category), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
@@ -332,4 +332,19 @@ test('지뢰: 유틸리티 1개, 밟으면 즉사(체력 이상 피해)', async 
 	const m = WEAPONS.mine, { RULES: R } = await import('../src/core/rules.js');
 	assert.equal(m.category, 'utility'); assert.equal(m.mag, 1); assert.equal(m.throwable.kind, 'mine');
 	assert.ok(m.damage >= R.maxHealth); assert.ok(m.throwable.arm > 0 && m.throwable.radius > 0 && m.throwable.height < 1.2); // 점프로 넘을 수 있어야 한다
+});
+
+test('배치고사: 10판 전에는 티어 비공개, RP 변동 배수', async () => {
+	const R = await import('../src/core/rules.js'), P = await import('../src/core/progress.js');
+	assert.ok(R.isPlacing(0) && R.isPlacing(9) && !R.isPlacing(10));
+	assert.equal(R.rankLabel(0, 3), '배치 3/10'); assert.equal(R.rankLabel(150, 10), '브론즈 2');
+	assert.equal(R.rankedBotDelta(true, 0, true), R.rankedBotDelta(true, 0) * R.RULES.placementMult);
+	let s = P.defaultSave(); for (let i = 0; i < 10; i++) s = P.applyResult(s, { rp: 75, coins: 0, won: true, kills: 0, deaths: 0, headshots: 0, ranked: true, wins: { player: 3, bot: 0 } });
+	assert.equal(s.rankedPlayed, 10); assert.equal(R.rankFor(s.rp).name, '골드 2');
+	s = P.applyResult(P.defaultSave(), { rp: 0, coins: 0, won: true, kills: 0, deaths: 0, headshots: 0, ranked: false, wins: { player: 3, bot: 0 } }); assert.equal(s.rankedPlayed, 0);
+});
+test('새 무기: 활(투사체·무음)·창·장작 도끼·C4', () => {
+	assert.equal(WEAPONS.bow.category, 'primary'); assert.ok(WEAPONS.bow.projectile.speed > 0 && WEAPONS.bow.silenced);
+	assert.ok(WEAPONS.spear.melee.reach > WEAPONS.katana.melee.reach); assert.equal(WEAPONS.timber.category, 'melee');
+	assert.equal(WEAPONS.c4.mag, 4); assert.equal(WEAPONS.c4.damage, 50); assert.equal(WEAPONS.c4.throwable.kind, 'c4');
 });

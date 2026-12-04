@@ -1,6 +1,6 @@
 // 저장 데이터 순수 함수 (저장소는 외부에서 주입)
 import { SKINS, WEAPONS, DEFAULT_LOADOUT } from './weapons.js';
-import { DAILY_MISSIONS } from './rules.js';
+import { DAILY_MISSIONS, RULES } from './rules.js';
 
 // 게임 이름을 바꿔도 기존 저장 데이터가 유지되도록 키는 그대로 둔다
 export const SAVE_KEY = 'rival-zero-save-v1';
@@ -22,7 +22,7 @@ export function dailyStatus(save) {
 const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(w => w.id);
 
 export function defaultSave() {
-	return { rp: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
+	return { rp: 0, rankedPlayed: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
 		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
@@ -33,7 +33,7 @@ export function loadSave(storage) {
 		if (!raw) return defaultSave();
 		const d = defaultSave();
 		const s = JSON.parse(raw);
-		return { ...d, ...s, ownedWeapons: [...new Set([...d.ownedWeapons, ...(s.ownedWeapons ?? [])])], claimedEvents: s.claimedEvents ?? [], stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
+		return { ...d, ...s, rankedPlayed: s.rankedPlayed ?? (s.rp > 0 ? RULES.placementMatches : 0), ownedWeapons: [...new Set([...d.ownedWeapons, ...(s.ownedWeapons ?? [])])], claimedEvents: s.claimedEvents ?? [], stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
 	} catch { return defaultSave(); }
 }
 
@@ -44,6 +44,7 @@ export function writeSave(storage, save) {
 export function applyResult(save, r, today = todayKey()) {
 	const s = JSON.parse(JSON.stringify(rollDaily(save, today)));
 	s.rp = Math.max(0, s.rp + r.rp);
+	if (r.ranked) s.rankedPlayed = (s.rankedPlayed ?? 0) + 1;
 	s.coins += r.coins;
 	s.stats.matches++;
 	if (r.won) s.stats.wins++;

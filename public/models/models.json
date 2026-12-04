@@ -207,5 +207,60 @@
    0.0
   ],
   "top": 0.1
+ },
+ "c4": {
+  "file": "models/c4.glb",
+  "faces": 168,
+  "length": 0.17,
+  "muzzle": [
+   0.0,
+   0.03,
+   -0.08
+  ],
+  "top": 0.04
+ },
+ "bow": {
+  "file": "models/bow.glb",
+  "faces": 456,
+  "length": 1.12,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.05
+  ],
+  "top": 0.1
+ },
+ "arrow": {
+  "file": "models/arrow.glb",
+  "faces": 88,
+  "length": 0.68,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.38
+  ],
+  "top": 0.02
+ },
+ "spear": {
+  "file": "models/spear.glb",
+  "faces": 260,
+  "length": 1.46,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.85
+  ],
+  "top": 0.05
+ },
+ "timber": {
+  "file": "models/timber.glb",
+  "faces": 172,
+  "length": 1.42,
+  "muzzle": [
+   0.0,
+   0.0,
+   -0.9
+  ],
+  "top": 0.12
  }
 }

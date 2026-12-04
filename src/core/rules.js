@@ -8,7 +8,7 @@ export const RULES = {
 	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
 	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
 	backstabCone: 100, // 등 뒤 판정: 대상이 바라보는 방향의 정반대를 중심으로 한 부채꼴 전체 각도(도)
-	rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
+	placementMatches: 10, placementMult: 3, rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
 	rankedDifficulty: [1, 2, 3, 4, 5, 5], // 티어별 봇 난이도
 	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
 	roundTime: 90,
@@ -81,7 +81,11 @@ export function rankFor(rp) {
 
 // 랭크전(AI 봇): 티어가 높을수록 강한 봇. 이기면 +, 지면 − (높은 티어일수록 더 많이 잃는다)
 export const rankedBotDifficulty = rp => RULES.rankedDifficulty[rankFor(rp).tier];
-export const rankedBotDelta = (won, rp) => (won ? RULES.rankedWin : -(RULES.rankedLossBase + rankFor(rp).tier * RULES.rankedLossPerTier));
+// 배치: 랭크전을 placementMatches번 치르기 전에는 티어를 보여 주지 않고, 그동안은 RP 변동이 placementMult배(빠르게 제 티어로)
+export const isPlacing = played => (played ?? 0) < RULES.placementMatches;
+export const placementLeft = played => Math.max(0, RULES.placementMatches - (played ?? 0));
+export const rankLabel = (rp, played) => (isPlacing(played) ? `배치 ${played ?? 0}/${RULES.placementMatches}` : rankFor(rp).name);
+export const rankedBotDelta = (won, rp, placing = false) => (won ? RULES.rankedWin : -(RULES.rankedLossBase + rankFor(rp).tier * RULES.rankedLossPerTier)) * (placing ? RULES.placementMult : 1);
 
 export function matchReward({ won, kills, deaths, headshots, difficulty }) {
 	let rp = won ? 30 + difficulty * 6 : -12;

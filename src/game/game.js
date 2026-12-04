@@ -70,7 +70,8 @@ export class Game {
 		const p = this.player, me = on.you;
 		switch (m.t) {
 			case 's': this.bot.apply(m); break;
-			case 'mine': { const w = WEAPONS.mine; this.addMine({ x: m.x, y: m.y, z: m.z }, w, 'foe'); break; }
+			case 'mine': { const w = WEAPONS[m.id === 'c4' ? 'c4' : 'mine']; this.addMine({ x: m.x, y: m.y, z: m.z }, w, 'foe'); break; }
+			case 'c4boom': for (let i = this.mines.length - 1; i >= 0; i--) { const q = this.mines[i]; if (q.owner === 'foe' && q.w.throwable.kind === 'c4') { this.c4Blast(q.pos, q.w, false); this.rd.scene.remove(q.mesh); this.mines.splice(i, 1); } } break;
 			case 'mineGone': for (let i = this.mines.length - 1; i >= 0; i--) if (this.mines[i].owner === 'foe') { this.rd.scene.remove(this.mines[i].mesh); this.mines.splice(i, 1); } break;
 			case 'f': {
 				const w = WEAPONS[m.w]; if (!w) break;
@@ -252,7 +253,7 @@ export class Game {
 		const won = winner === 'player';
 		const reward = matchReward({ won, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: this.cfg.bot.difficulty });
 		// RP는 랭크전(AI 봇)에서만 변한다
-		reward.rp = this.cfg.ranked ? rankedBotDelta(won, this.cfg.myRp ?? 0) : 0;
+		reward.rp = this.cfg.ranked ? rankedBotDelta(won, this.cfg.myRp ?? 0, this.cfg.placing) : 0;
 		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose');
 		this.input.unlock();
 		this.onMatchEnd?.({ won, ...reward, ranked: !!this.cfg.ranked, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex });
@@ -400,12 +401,12 @@ export class Game {
 		const eye = p.eyePos(); // 앞이 벽이면 발밑에 놓는다
 		if (!hasLineOfSight(eye, { x: pos.x, y: pos.y + 0.3, z: pos.z }, this.map.solids)) pos = { x: p.pos.x, y: p.pos.y, z: p.pos.z };
 		this.addMine(pos, w, 'me'); sfx.play('click');
-		if (this.online) this.online.net.send({ t: 'mine', x: pos.x, y: pos.y, z: pos.z });
+		if (this.online) this.online.net.send({ t: 'mine', id: w.id, x: pos.x, y: pos.y, z: pos.z });
 	}
 	addMine(pos, w, owner) {
-		const mesh = modelClone(w); mesh.position.set(pos.x, pos.y + 0.056, pos.z); mesh.scale.setScalar(1.15);
+		const mesh = modelClone(w); const sp = w.throwable; mesh.position.set(pos.x, pos.y + (sp.lift ?? 0.056), pos.z); mesh.scale.setScalar(sp.kind === 'mine' ? 1.15 : 1);
 		const led = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), new THREE.MeshBasicMaterial({ color: owner === 'me' ? 0x55ff88 : 0xff3030 }));
-		led.position.set(0, 0.1, 0); mesh.add(led);
+		led.position.set(0, sp.ledY ?? 0.1, 0); mesh.add(led);
 		this.rd.scene.add(mesh); this.mines.push({ pos, w, owner, armT: w.throwable.arm, mesh, led, t: 0 });
 	}
 	updateMines(dt) {
@@ -413,6 +414,7 @@ export class Game {
 			const m = this.mines[i], spec = m.w.throwable; m.t += dt;
 			m.led.visible = m.armT > 0 ? (m.t % 0.2) < 0.1 : (m.t % 1.0) < 0.12; // 설치 직후엔 빠르게, 이후엔 느리게 깜빡
 			if (m.armT > 0) { m.armT -= dt; continue; }
+			if (spec.kind === 'c4') continue; // C4는 R 키로 폭파
 			if (m.owner !== 'me') continue; // 상대 지뢰는 설치한 쪽 기기에서 판정
 			const victim = this.foes().find(f => Math.hypot(f.pos.x - m.pos.x, f.pos.z - m.pos.z) < spec.radius && f.pos.y <= m.pos.y + spec.height);
 			const selfHit = !spec.ownerSafe && this.state !== 'lobby' && this.player.alive && Math.hypot(this.player.pos.x - m.pos.x, this.player.pos.z - m.pos.z) < spec.radius && this.player.pos.y <= m.pos.y + spec.height;
@@ -424,21 +426,41 @@ export class Game {
 		}
 	}
 
+	// ---------- C4: 설치한 것을 R 키로 모두 폭파 ----------
+	c4Blast(pos, w, mine) {
+		const sp = w.throwable, c = { x: pos.x, y: pos.y + 0.15, z: pos.z };
+		this.fx.explosion(new THREE.Vector3(c.x, c.y, c.z), sp.radius * 0.6); sfx.play('boom', { pan: clamp(this.relPan(c), -1, 1) });
+		const targets = mine ? [...this.foes(), this.player] : [this.player];
+		for (const t of targets) {
+			if (!t.alive) continue;
+			const tc = { x: t.pos.x, y: t.pos.y + t.height * 0.5, z: t.pos.z };
+			if (Math.hypot(tc.x - c.x, tc.y - c.y, tc.z - c.z) >= sp.radius || !hasLineOfSight(c, tc, this.map.solids)) continue;
+			if (t === this.player) this.damagePlayer(w.damage, c); else this.damageBot(w.damage, 'body', false, t);
+		}
+		this.shake = Math.max(this.shake, 0.5);
+	}
+	detonateC4() {
+		const list = this.mines.filter(m => m.owner === 'me' && m.w.throwable.kind === 'c4'); if (!list.length) return;
+		for (const m of list) { this.c4Blast(m.pos, m.w, true); this.rd.scene.remove(m.mesh); this.mines.splice(this.mines.indexOf(m), 1); }
+		if (this.online) this.online.net.send({ t: 'c4boom' });
+	}
+
 	playerThrow(w) {
-		if (w.throwable?.kind === 'mine') { this.placeMine(w); return; }
+		if (w.throwable?.kind === 'mine' || w.throwable?.kind === 'c4') { this.placeMine(w); return; }
 		const p = this.player, aim = p.aimAngles(), eye = p.eyePos(), spec = w.throwable ?? w.projectile;
 		const d = anglesToDir(aim.yaw, aim.pitch); if (w.throwable) d.y += 0.14; // 유틸리티는 살짝 포물선
 		const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
-		const mesh = modelClone(w); this.rd.scene.add(mesh);
+		const mesh = modelClone(w.projModel ? { ...w, model: w.projModel, viewLen: 0.7 } : w); this.rd.scene.add(mesh);
 		this.thrown.push({ w, kind: w.throwable ? w.throwable.kind : 'dagger', spec, g: spec.gravity, mesh, t: 0, fuse: spec.fuse ?? 0,
 			pos: { x: eye.x + d.x * 0.5, y: eye.y - 0.12 + d.y * 0.5, z: eye.z + d.z * 0.5 },
 			vel: { x: d.x * spec.speed + p.vel.x * 0.5, y: d.y * spec.speed, z: d.z * spec.speed + p.vel.z * 0.5 } });
 		sfx.play(w.id);
-		if (w.id === 'dagger' && !w.silenced) this.bot?.hear(p.pos);
+		if (w.id === 'dagger') this.bot?.hear(p.pos);
 	}
 
 	updateThrown(dt) {
 		this.updateMines(dt);
+		if (this.player.weapon.throwable?.kind === 'c4' && this.player.alive && this.input.was('KeyR')) this.detonateC4();
 		const solids = this.map.solids, foes = this.foes();
 		for (let i = this.thrown.length - 1; i >= 0; i--) {
 			const pr = this.thrown[i], remove = () => { this.rd.scene.remove(pr.mesh); this.thrown.splice(i, 1); };
@@ -471,7 +493,7 @@ export class Game {
 				else sfx.play('click', { gain: 0.4 });
 			}
 			pr.mesh.position.set(pr.pos.x, pr.pos.y, pr.pos.z);
-			if (pr.kind === 'dagger' && !pr.stuck) pr.mesh.lookAt(pr.pos.x + pr.vel.x, pr.pos.y + pr.vel.y, pr.pos.z + pr.vel.z);
+			if (pr.kind === 'dagger' && !pr.stuck) pr.mesh.lookAt(pr.pos.x - pr.vel.x, pr.pos.y - pr.vel.y, pr.pos.z - pr.vel.z);
 			else if (!pr.stuck && !pr.rest) { pr.mesh.rotation.x += dt * 9; pr.mesh.rotation.z += dt * 4; }
 			if (pr.kind === 'explosive') { pr.fuse -= dt; if (pr.fuse <= 0) { this.explode(pr.pos, pr.w); remove(); } }
 		}
