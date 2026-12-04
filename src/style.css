@@ -39,7 +39,12 @@ input[type=range] { width: 100%; accent-color: var(--ac); }
 output { color: var(--ac); }
 
 /* 컷신 */
-#s-cine { justify-content: flex-end; padding-bottom: 12vh; background: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,.3) 60%, transparent); cursor: pointer; }
+#screens #s-cine { justify-content: flex-end; padding: 0 0 16vh; background: linear-gradient(0deg, rgba(0,0,0,.7), transparent 45%) !important; backdrop-filter: none !important; cursor: pointer; position: fixed; }
+#s-cine .bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transition: height 1s ease; } #s-cine .bar.top { top: 0; } #s-cine .bar.bot { bottom: 0; }
+#s-cine.fadein { animation: cfi .9s ease both; } #s-cine.fadeout { animation: cfo .45s ease both; }
+@keyframes cfi { from { background-color: #000; } to { background-color: transparent; } } @keyframes cfo { from { background-color: transparent; } to { background-color: #000; } }
+#cine-skip { position: absolute; top: calc(11vh + 12px); right: 18px; background: rgba(0,0,0,.45); color: var(--dim); border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 8px 14px; font-size: 14px; letter-spacing: .15em; cursor: pointer; }
+#cine small[data-who="WREN"] { color: #7ad8ff; } #cine small[data-who="SYSTEM"] { color: #b9c0cc; }
 #cine { width: min(900px, 92vw); } #cine small { color: var(--ac); letter-spacing: .3em; font-size: 18px; font-weight: 700; }
 #cine p { font-size: clamp(20px, 2.4vw, 30px); line-height: 1.55; margin-top: 8px; min-height: 3.4em; font-family: 'Noto Sans KR', sans-serif; }
 #cine .next { color: var(--dim); font-size: 14px; animation: blink 1.2s infinite; } @keyframes blink { 50% { opacity: .2; } }

@@ -36,3 +36,25 @@ export const ENDING = [
 	{ who: 'SYSTEM', text: '뉴 메리디안의 듀얼 서킷은 처음으로 공정하게 다시 시작된다.' },
 	{ who: 'WREN', text: '이제 챔피언은 정해져 있지 않아요. 그 자리, 당신이 지킬 수 있나요?' },
 ];
+
+// ---- 컷신 연출 데이터 (순수 함수: 테스트 대상) ----
+export const NARRATORS = ['SYSTEM', 'WREN'];
+const ALT = { establish: 'crane', crane: 'establish', hero: 'heroSide', heroSide: 'hero', rival: 'rivalLow', rivalLow: 'rival', wide: 'crane', duel: 'wide' };
+
+// 대사마다 카메라 샷을 고른다. 첫 줄은 전경, 상대 대사는 상대 얼굴, 상대가 있는 장면의 마지막 내레이션은 결투 입장.
+export function planShots(lines, hasRival) {
+	const out = [];
+	lines.forEach((l, i) => {
+		let s;
+		if (i === 0 && NARRATORS.includes(l.who) && !(hasRival && lines.length === 1)) s = 'establish';
+		else if (!NARRATORS.includes(l.who)) s = 'rival';
+		else if (l.who === 'WREN') s = hasRival && i === lines.length - 1 ? 'duel' : 'hero';
+		else s = hasRival ? 'wide' : 'crane';
+		if (out[i - 1] === s) s = ALT[s];
+		out.push(s);
+	});
+	return out;
+}
+
+// 자막이 다 나온 뒤 자동으로 넘어가기까지 걸리는 시간(초)
+export const lineDuration = text => Math.max(3.2, text.length * 0.075 + 1.4);

@@ -19,8 +19,10 @@ export function dailyStatus(save) {
 	return DAILY_MISSIONS.map(m => ({ ...m, value: Math.min(m.goal, d[m.stat] ?? 0), done: (d[m.stat] ?? 0) >= m.goal }));
 }
 
+const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(w => w.id);
+
 export function defaultSave() {
-	return { rp: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'],
+	return { rp: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(),
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
 		settings: { sens: 1.0, volume: 0.7, fov: 85 }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
@@ -31,7 +33,7 @@ export function loadSave(storage) {
 		if (!raw) return defaultSave();
 		const d = defaultSave();
 		const s = JSON.parse(raw);
-		return { ...d, ...s, stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
+		return { ...d, ...s, ownedWeapons: [...new Set([...d.ownedWeapons, ...(s.ownedWeapons ?? [])])], stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
 	} catch { return defaultSave(); }
 }
 
@@ -66,16 +68,25 @@ export function equipSkin(save, id) {
 	return { ...save, skin: id };
 }
 
-export const isUnlocked = (save, id) => !!WEAPONS[id] && WEAPONS[id].unlockChapter <= save.chapter;
+// 무기는 코인으로 구매해 소유한다 (가격 0 = 기본 지급)
+export const isUnlocked = (save, id) => !!WEAPONS[id] && (WEAPONS[id].price === 0 || !!save.ownedWeapons?.includes(id));
 
-// 무기고에서 장착: 해금된 무기만, 같은 분류 슬롯을 교체한다
+export function buyWeapon(save, id) {
+	const w = WEAPONS[id];
+	if (!w || isUnlocked(save, id) || save.coins < w.price) return null;
+	const s = JSON.parse(JSON.stringify(save));
+	s.coins -= w.price; s.ownedWeapons = [...(s.ownedWeapons ?? []), id];
+	return s;
+}
+
+// 무기고에서 장착: 보유한 무기만, 같은 분류 슬롯을 교체한다
 export function equipWeapon(save, id) {
 	const w = WEAPONS[id];
 	if (!w || !isUnlocked(save, id)) return null;
 	return { ...save, loadout: { ...save.loadout, [w.category]: id } };
 }
 
-// 저장된 로드아웃 → 매치에서 쓸 무기 id 4개 (잠긴 무기는 기본값으로 대체)
+// 저장된 로드아웃 → 매치에서 쓸 무기 id 4개 (미보유 무기는 기본값으로 대체)
 export function loadoutList(save) {
 	return Object.keys(DEFAULT_LOADOUT).map(cat => {
 		const id = save.loadout?.[cat];

@@ -36,6 +36,9 @@ const ui = createUi({
 	startMatch,
 	toLobby: () => toMenu(),
 	lobbyFocus: v => lobbyFocus(v),
+	cineStart: (mapId, color) => game.cineStart(mapId, color),
+	cineShot: id => game.cineShot(id),
+	cineEnd: mapId => game.menuScene(mapId),
 });
 
 function startMatch(cfg) {
@@ -55,8 +58,9 @@ game.onMatchEnd = (r) => {
 	const cleared = r.won && r.chapterIndex !== undefined && r.chapterIndex === before;
 	const finish = () => ui.result(r, cleared && save.chapter < CHAPTERS.length);
 	if (cleared) {
-		const lines = [...CHAPTERS[r.chapterIndex].outro, ...(r.chapterIndex === CHAPTERS.length - 1 ? ENDING : [])];
-		ui.playCine(lines, finish);
+		const c = CHAPTERS[r.chapterIndex], scene = { mapId: c.map, rivalColor: c.color };
+		const last = r.chapterIndex === CHAPTERS.length - 1;
+		ui.playCine(c.outro, scene, last ? () => ui.playCine(ENDING, { mapId: 'vault' }, finish) : finish);
 	} else finish();
 };
 

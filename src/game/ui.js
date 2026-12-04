@@ -1,8 +1,8 @@
 import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
-import { CHAPTERS, PROLOGUE, ENDING } from '../core/story.js';
+import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
 import { rankFor } from '../core/rules.js';
-import { buySkin, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
+import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 
 const $ = id => document.getElementById(id);
@@ -46,22 +46,39 @@ export function createUi(api) {
 	function startChapter(i) {
 		const c = CHAPTERS[i];
 		const go = () => api.startMatch({ mapId: c.map, bot: { name: c.rival, weapon: c.weapon, difficulty: c.difficulty, color: c.color }, chapterIndex: i });
-		const lines = [...(i === 0 && !api.save().seenIntro ? PROLOGUE : []), ...c.intro];
-		api.markIntro();
-		playCine(lines, go);
+		const intro = () => playCine(c.intro, { mapId: c.map, rivalColor: c.color }, go);
+		if (i === 0 && !api.save().seenIntro) { api.markIntro(); playCine(PROLOGUE, { mapId: 'skyline' }, intro); } else intro();
 	}
 
-	function playCine(lines, done) {
+	// 애니메이션 컷신: 3D 장면 + 카메라 연출 + 레터박스 + 타이핑 자막. 자동 진행, 클릭/Space로 넘김, SKIP으로 건너뜀.
+	function playCine(lines, scene, done) {
 		if (!lines.length) return done();
-		show('cine'); let idx = 0, ci = 0, timer = 0, full = '';
-		const type = () => { $('cine-text').textContent = full.slice(0, ++ci); if (ci < full.length) timer = setTimeout(type, 22); };
-		const line = () => { const l = lines[idx]; $('cine-who').textContent = l.who; full = l.text; ci = 0; clearTimeout(timer); type(); };
-		const next = () => {
-			if (ci < full.length) { clearTimeout(timer); ci = full.length; $('cine-text').textContent = full; return; }
-			sfx.play('click');
-			if (++idx >= lines.length) { cine = null; hideAll(); done(); } else line();
+		show('cine'); api.cineStart(scene.mapId, scene.rivalColor ?? null);
+		const shots = planShots(lines, scene.rivalColor !== undefined);
+		const box = $('s-cine'); box.classList.remove('fadeout'); box.classList.add('fadein');
+		let idx = 0, ci = 0, timer = 0, auto = 0, full = '', over = false;
+		const finish = () => {
+			if (over) return; over = true; clearTimeout(timer); clearTimeout(auto); cine = null;
+			box.classList.remove('fadein'); box.classList.add('fadeout');
+			setTimeout(() => { box.classList.remove('fadeout'); hideAll(); api.cineEnd(scene.mapId); done(); }, 450);
 		};
-		cine = next; line();
+		const type = () => {
+			$('cine-text').textContent = full.slice(0, ++ci);
+			if (ci < full.length) timer = setTimeout(type, 28);
+			else auto = setTimeout(next, lineDuration(full) * 1000 - full.length * 28);
+		};
+		const line = () => {
+			const l = lines[idx]; $('cine-who').textContent = l.who; $('cine-who').dataset.who = l.who; full = l.text; ci = 0;
+			clearTimeout(timer); clearTimeout(auto); api.cineShot(shots[idx]); type();
+		};
+		function next() {
+			if (over) return;
+			if (ci < full.length) { clearTimeout(timer); ci = full.length; $('cine-text').textContent = full; auto = setTimeout(next, 1400); return; }
+			sfx.play('click'); clearTimeout(auto);
+			if (++idx >= lines.length) finish(); else line();
+		}
+		cine = next; $('cine-skip').onclick = e => { e.stopPropagation(); finish(); };
+		setTimeout(() => { if (!over) line(); }, 500);
 	}
 	$('s-cine').addEventListener('click', () => cine?.());
 	window.addEventListener('keydown', e => { if (cine && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); cine(); } });
@@ -75,10 +92,8 @@ export function createUi(api) {
 		}
 	}
 	function renderQuick() {
-		const s = api.save(), unl = BOT_WEAPONS.filter(id => WEAPONS[id].unlockChapter <= s.chapter);
-		if (!unl.includes(quick.weapon)) quick.weapon = 'vx7';
 		seg('q-map', MAP_IDS.map(m => ({ label: MAP_NAMES[m], value: m })), quick.map, v => quick.map = v);
-		seg('q-weapon', BOT_WEAPONS.map(w => ({ label: WEAPONS[w].name + (unl.includes(w) ? '' : ' 🔒'), value: w, disabled: !unl.includes(w) })), quick.weapon, v => quick.weapon = v);
+		seg('q-weapon', BOT_WEAPONS.map(w => ({ label: WEAPONS[w].name, value: w })), quick.weapon, v => quick.weapon = v);
 		seg('q-diff', [1, 2, 3, 4, 5].map(d => ({ label: ['쉬움', '보통', '어려움', '프로', '악몽'][d - 1], value: d })), quick.diff, v => quick.diff = v);
 	}
 	$('q-start').onclick = () => api.startMatch({ mapId: quick.map, bot: { name: 'SHOTTER BOT', weapon: quick.weapon, difficulty: quick.diff, color: 0x7a8aa0 } });
@@ -102,7 +117,7 @@ export function createUi(api) {
 			for (const id of weaponsOf(cat)) {
 				const w = WEAPONS[id], ok = isUnlocked(s, id);
 				const b = document.createElement('button'); b.className = 'row' + (arSel === id ? ' sel' : '') + (ok ? '' : ' lock') + (s.loadout[cat] === id ? ' eq' : '');
-				b.innerHTML = `<img src="${thumb(id)}" alt=""><span>${w.name}</span>${ok ? '' : '<i>🔒 CH' + w.unlockChapter + '</i>'}`;
+				b.innerHTML = `<img src="${thumb(id)}" alt=""><span>${w.name}</span>${ok ? '' : '<i>🪙 ' + w.price + '</i>'}`;
 				b.onclick = () => { arSel = id; arTab = 'weapon'; sfx.play('click'); renderArmory(); };
 				list.appendChild(b);
 			}
@@ -123,8 +138,12 @@ export function createUi(api) {
 			return;
 		}
 		info.innerHTML = `<div class="lbl">${CATEGORY_LABEL[w.category]} · ${w.label}</div><h3>${w.name}</h3><p>${w.desc ?? ''}</p><div class="stats">${weaponStats(w)}</div>
-			<button class="act" id="ar-eq" ${ok && !eq ? '' : 'disabled'}>${!ok ? '🔒 챕터 ' + w.unlockChapter + ' 클리어 시 해금' : eq ? '장착 중' : '장착'}</button>`;
-		$('ar-eq').onclick = () => { const n = equipWeapon(api.save(), arSel); if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } };
+			<button class="act" id="ar-eq" ${!ok && s.coins < w.price || ok && eq ? 'disabled' : ''}>${!ok ? '🪙 ' + w.price + ' 코인으로 구매' + (s.coins < w.price ? ' (코인 부족)' : '') : eq ? '장착 중' : '장착'}</button>`;
+		$('ar-eq').onclick = () => {
+			const cur = api.save(); let n = null;
+			if (!isUnlocked(cur, arSel)) { n = buyWeapon(cur, arSel); if (n) n = equipWeapon(n, arSel) ?? n; } else n = equipWeapon(cur, arSel);
+			if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } else sfx.play('empty');
+		};
 	}
 	$('ar-t-weapon').onclick = () => { arTab = 'weapon'; sfx.play('click'); renderArmory(); };
 	$('ar-t-skin').onclick = () => { arTab = 'skin'; sfx.play('click'); renderArmory(); };

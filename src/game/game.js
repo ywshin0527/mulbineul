@@ -5,6 +5,7 @@ import { hasLineOfSight, BODY } from '../core/collision.js';
 import { WEAPONS } from '../core/weapons.js';
 import { buildArena } from '../engine/arena.js';
 import { createHumanoid, animateHumanoid } from '../engine/humanoid.js';
+import { createCineScene } from '../engine/cine.js';
 import { createViewmodel, modelClone } from '../engine/viewmodel.js';
 import { createFx } from '../engine/fx.js';
 import * as sfx from '../engine/audio.js';
@@ -44,7 +45,17 @@ export class Game {
 		this.map = buildMap(mapId); this.arena = buildArena(this.rd.scene, this.map); this.state = 'menu'; this.viewmodel.hide();
 	}
 
+	// ---------- 컷신: 아레나 + 주인공/상대 + 카메라 연출 ----------
+	cineStart(mapId, rivalColor = null) {
+		this.stopMatch();
+		this.map = buildMap(mapId); this.arena = buildArena(this.rd.scene, this.map); this.viewmodel.hide();
+		this.cine = createCineScene(this.rd.scene, rivalColor, rivalColor !== null);
+		sfx.startAmbient(mapId === 'vault' ? 'vault' : 'foundry'); this.state = 'cine';
+	}
+	cineShot(id) { this.cine?.shot(id); }
+
 	stopMatch() {
+		if (this.cine) { this.cine.dispose(); this.cine = null; }
 		if (this.arena) { this.arena.dispose(); this.arena = null; }
 		if (this.botMesh) { this.rd.scene.remove(this.botMesh); this.botMesh = null; }
 		this.clearLobby(); this.clearThrown(); this.fx.clear(); sfx.stopAmbient(); this.state = 'idle'; this.hud.showHud(false); this.hud.lobby(false); this.bot = null;
@@ -147,6 +158,7 @@ export class Game {
 			this.rd.camera.lookAt(0, 1.4, 0); this.rd.camera.fov = 70; this.rd.camera.updateProjectionMatrix();
 			this.arena?.update(dt); this.rd.render(dt); input.endFrame(); return;
 		}
+		if (this.state === 'cine') { this.cine?.update(dt, this.rd.camera); this.arena?.update(dt); this.rd.render(dt); input.endFrame(); return; }
 		if (this.state === 'lobby') { this.updateLobby(dt); return; }
 		if (this.state === 'idle' || this.state === 'matchEnd' || this.paused) { this.render(dt, false); input.endFrame(); return; }
 		const live = this.state === 'live';

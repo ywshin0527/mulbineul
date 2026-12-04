@@ -6,7 +6,7 @@ const RAW = {
 		damage: 38, headMult: 1.9, interval: 0.095, mag: 20, reload: 1.9, pellets: 1,
 		spread: 0.3, bloomPerShot: 0.35, bloomMax: 4.0, bloomRecover: 5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 0.55, recoilYaw: 0.4, range: 150, falloffStart: 30, falloffEnd: 90, minMult: 0.55,
-		moveMult: 0.95, adsFov: 0.75, adsSpread: 0.45, scope: false, unlockChapter: 0, tracer: 0x7ad8ff,
+		moveMult: 0.95, adsFov: 0.75, adsSpread: 0.45, scope: false, price: 0, tracer: 0x7ad8ff,
 	},
 	longshot: {
 		desc: '헤드샷 한 방(200)에 즉사하는 볼트액션. 몸통은 70.',
@@ -14,7 +14,7 @@ const RAW = {
 		damage: 70, headMult: 200 / 70, interval: 1.25, mag: 5, reload: 2.7, pellets: 1,
 		spread: 2.5, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 3.0, airSpread: 6,
 		recoilPitch: 4.0, recoilYaw: 0.6, range: 300, falloffStart: 200, falloffEnd: 300, minMult: 1.0,
-		moveMult: 0.85, adsFov: 0.25, adsSpread: 0.02, scope: true, unlockChapter: 3, tracer: 0xff6a8a,
+		moveMult: 0.85, adsFov: 0.25, adsSpread: 0.02, scope: true, price: 1100, tracer: 0xff6a8a,
 	},
 	matchlock: {
 		desc: '단발 화승총. 한 발에 100, 장전이 매우 느립니다.',
@@ -22,7 +22,7 @@ const RAW = {
 		damage: 100, headMult: 2.0, interval: 1.6, mag: 1, reload: 3.4, pellets: 1,
 		spread: 0.6, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 2.5, airSpread: 4,
 		recoilPitch: 6.0, recoilYaw: 1.0, range: 130, falloffStart: 40, falloffEnd: 110, minMult: 0.7,
-		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.3, scope: false, unlockChapter: 3, tracer: 0xffe2b0,
+		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.3, scope: false, price: 600, tracer: 0xffe2b0,
 	},
 	airsoft: {
 		desc: '가볍고 정확한 반자동 소총. 이동 중에도 탄이 잘 모입니다.',
@@ -30,7 +30,7 @@ const RAW = {
 		damage: 48, headMult: 1.8, interval: 0.14, mag: 24, reload: 1.7, pellets: 1,
 		spread: 0.15, bloomPerShot: 0.25, bloomMax: 2.0, bloomRecover: 8, moveSpread: 0.6, airSpread: 1.4,
 		recoilPitch: 0.3, recoilYaw: 0.2, range: 140, falloffStart: 35, falloffEnd: 100, minMult: 0.5,
-		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, unlockChapter: 1, tracer: 0xffffff,
+		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, price: 400, tracer: 0xffffff,
 	},
 	ecannon: {
 		desc: '에너지 탄을 쏘는 중구경 캐논. 한 발이 묵직합니다.',
@@ -38,7 +38,7 @@ const RAW = {
 		damage: 116, headMult: 1.7, interval: 0.6, mag: 8, reload: 2.3, pellets: 1,
 		spread: 0.35, bloomPerShot: 1.2, bloomMax: 3.0, bloomRecover: 4, moveSpread: 0.9, airSpread: 2,
 		recoilPitch: 2.5, recoilYaw: 0.6, range: 160, falloffStart: 50, falloffEnd: 120, minMult: 0.7,
-		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, unlockChapter: 4, tracer: 0x55d8ff,
+		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1500, tracer: 0x55d8ff,
 	},
 	beam: {
 		desc: '가벼운 빔을 끊임없이 쏘는 연사형 캐논. 근거리에 강합니다.',
@@ -46,7 +46,7 @@ const RAW = {
 		damage: 12, headMult: 1.5, interval: 0.045, mag: 80, reload: 2.6, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.12, bloomMax: 2.5, bloomRecover: 6, moveSpread: 0.7, airSpread: 1.5,
 		recoilPitch: 0.18, recoilYaw: 0.15, range: 70, falloffStart: 20, falloffEnd: 60, minMult: 0.5,
-		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, unlockChapter: 5, tracer: 0x6dffb0,
+		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1800, tracer: 0x6dffb0,
 	},
 	breaker: {
 		desc: '9발의 산탄을 뿌리는 근접 제압용 산탄총.',
@@ -54,7 +54,7 @@ const RAW = {
 		damage: 24, headMult: 1.5, interval: 0.85, mag: 6, reload: 2.4, pellets: 9,
 		spread: 4.2, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 5.5, recoilYaw: 1.0, range: 40, falloffStart: 6, falloffEnd: 22, minMult: 0.15,
-		moveMult: 0.92, adsFov: 0.85, adsSpread: 0.7, scope: false, unlockChapter: 2, tracer: 0xffb066,
+		moveMult: 0.92, adsFov: 0.85, adsSpread: 0.7, scope: false, price: 750, tracer: 0xffb066,
 	},
 	// 보조무기
 	pivot: {
@@ -63,7 +63,7 @@ const RAW = {
 		damage: 44, headMult: 2.0, interval: 0.17, mag: 12, reload: 1.35, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.7, bloomMax: 3.0, bloomRecover: 7, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 1.0, recoilYaw: 0.35, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
-		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, unlockChapter: 0, tracer: 0xffd27a,
+		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 0, tracer: 0xffd27a,
 	},
 	eagle: {
 		desc: '한 발 120의 대형 권총. 반동이 큽니다.',
@@ -71,43 +71,43 @@ const RAW = {
 		damage: 120, headMult: 1.8, interval: 0.45, mag: 7, reload: 2.0, pellets: 1,
 		spread: 0.25, bloomPerShot: 1.4, bloomMax: 3.5, bloomRecover: 5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 3.2, recoilYaw: 0.7, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
-		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, unlockChapter: 2, tracer: 0xffc870,
+		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 450, tracer: 0xffc870,
 	},
 	dagger: {
 		desc: '던져서 맞추는 단검. 벽에 꽂히고 헤드샷 보너스가 있습니다.',
 		id: 'dagger', category: 'secondary', name: 'THROWING KNIFE', label: '투척 단검', type: 'throwing', auto: false, model: 'dagger', viewLen: 0.30,
-		damage: 75, headMult: 2.0, interval: 0.35, mag: 3, reload: 2.6, moveMult: 1.05, unlockChapter: 1, tracer: 0xffffff,
+		damage: 75, headMult: 2.0, interval: 0.35, mag: 3, reload: 2.6, moveMult: 1.05, price: 350, tracer: 0xffffff,
 		projectile: { speed: 38, gravity: 5, stick: 4 },
 	},
 	knife: {
 		desc: '가장 빠른 근접 무기. 이동 속도가 오릅니다.',
 		id: 'knife', category: 'melee', name: 'TALON', label: '나이프', type: 'melee', model: 'knife', viewLen: 0.5,
-		damage: 60, interval: 0.38, moveMult: 1.15, unlockChapter: 0, melee: { reach: 2.3, arc: 80 },
+		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, melee: { reach: 2.3, arc: 80 },
 		pose: { pos: [0.02, 0.0, -0.02], rot: [0.55, 0.35, 0.1] },
 	},
 	axe: {
 		desc: '느리지만 한 번에 110을 입히는 묵직한 도끼.',
 		id: 'axe', category: 'melee', name: 'HATCHET', label: '전술 도끼', type: 'melee', model: 'axe', viewLen: 0.5,
-		damage: 110, interval: 0.85, moveMult: 1.0, unlockChapter: 2, melee: { reach: 2.6, arc: 90 },
+		damage: 110, interval: 0.85, moveMult: 1.0, price: 500, melee: { reach: 2.6, arc: 90 },
 		pose: { pos: [0.02, 0.02, -0.02], rot: [0.75, 0.3, 0.0] },
 	},
 	katana: {
 		desc: '넓은 범위와 긴 사거리의 카타나.',
 		id: 'katana', category: 'melee', name: 'KATANA', label: '카타나', type: 'melee', model: 'katana', viewLen: 0.9,
-		damage: 85, interval: 0.5, moveMult: 1.1, unlockChapter: 4, melee: { reach: 3.0, arc: 100 },
+		damage: 85, interval: 0.5, moveMult: 1.1, price: 900, melee: { reach: 3.0, arc: 100 },
 		pose: { pos: [0.04, 0.0, 0.04], rot: [0.45, 0.25, 0.0] },
 	},
 	dynamite: {
 		desc: '던지면 튕기다 2.2초 뒤 폭발합니다. 자폭 주의.',
 		id: 'dynamite', category: 'utility', name: 'DYNAMITE', label: '수류탄', type: 'throwable', model: 'dynamite', viewLen: 0.26,
-		damage: 160, interval: 0.6, mag: 2, reload: 0, moveMult: 1.0, unlockChapter: 0,
+		damage: 160, interval: 0.6, mag: 2, reload: 0, moveMult: 1.0, price: 0,
 		throwable: { kind: 'explosive', speed: 16, gravity: 16, restitution: 0.4, fuse: 2.2, radius: 6.5 },
 		pose: { pos: [0.0, 0.02, -0.02], rot: [0.3, 0.0, -0.2] },
 	},
 	molotov: {
 		desc: '깨지면서 5초간 불바다를 만듭니다. 지나가는 적에게 지속 피해.',
 		id: 'molotov', category: 'utility', name: 'MOLOTOV', label: '화염병', type: 'throwable', model: 'molotov', viewLen: 0.28,
-		damage: 0, interval: 0.6, mag: 2, reload: 0, moveMult: 1.0, unlockChapter: 3, tracer: 0xff8a30,
+		damage: 0, interval: 0.6, mag: 2, reload: 0, moveMult: 1.0, price: 300, tracer: 0xff8a30,
 		throwable: { kind: 'fire', speed: 15, gravity: 16, radius: 3.2, duration: 5, dps: 30 },
 		pose: { pos: [0.0, 0.02, -0.02], rot: [0.3, 0.0, -0.2] },
 	},

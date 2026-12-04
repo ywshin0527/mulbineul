@@ -7,9 +7,11 @@
 - CI: `.github/workflows/ci.yml` — 테스트 → 빌드 → main 푸시 시 GitHub Pages 배포.
 
 ## 구조
-- `src/core/` — **순수 함수·데이터** (three/DOM 의존 금지, 테스트 대상): `weapons.js`(무기·스킨 수치), `rules.js`(피해·탄퍼짐·라운드·랭크·봇 난이도), `collision.js`(AABB 이동·레이캐스트), `maps.js`(맵 3종), `story.js`(대사·챕터), `progress.js`(저장 로직).
+- `src/core/` — **순수 함수·데이터** (three/DOM 의존 금지, 테스트 대상): `weapons.js`(무기·스킨 수치), `rules.js`(피해·탄퍼짐·라운드·랭크·봇 난이도), `collision.js`(AABB 이동·레이캐스트), `maps.js`(맵 3종), `story.js`(대사·챕터·컷신 샷 계획 `planShots`), `progress.js`(저장 로직).
 - `src/engine/` — Three.js 렌더링: `render.js`(컴포저·블룸·색수차), `materials.js`(절차적 PBR 텍스처), `arena.js`, `humanoid.js`, `viewmodel.js`, `fx.js`, `audio.js`(WebAudio 합성).
-- `src/game/` — 게임 로직: `game.js`(라운드·사격·카메라), `player.js`, `bot.js`, `shoot.js`, `input.js`, `hud.js`, `ui.js`(메뉴·컷신), `touch.js`(모바일 조이스틱·버튼, `Input.axis`/마우스 값으로 흘려 넣음).
+- `src/game/` — 게임 로직: `game.js`(라운드·사격·카메라), `player.js`, `bot.js`, `shoot.js`, `input.js`, `hud.js`, `ui.js`(메뉴·컷신 UI), `touch.js`(모바일 조이스틱·버튼, `Input.axis`/마우스 값으로 흘려 넣음).
+- 컷신: `engine/cine.js`(주인공·상대 박스 인간 + 샷별 카메라, 무대는 x=18 라인) + `Game.cineStart/cineShot`(상태 'cine') + `ui.playCine(lines, {mapId, rivalColor}, done)`(레터박스·타이핑 자막·자동 진행·SKIP).
+- 무기 획득: 챕터 해금이 아니라 **코인 구매**. `core/weapons.js`의 `price`(0 = 기본 지급), `progress.js`의 `ownedWeapons`/`buyWeapon`/`isUnlocked`.
 - `src/main.js` — 연결. `window.__rz`는 디버그/자동화용 훅.
 
 ## 무기·모델
