@@ -226,3 +226,5 @@ body.in-lobby #t-pause { display: none; }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -20px); } }
 body:not(.is-touch) .touch-only { display: none !important; }
 label.chk { flex-direction: row !important; align-items: center; gap: 10px; font-size: 16px; } label.chk input { width: 22px; height: 22px; }
+/* 모바일: 플레이 버튼을 작게 */
+body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-spacing: .06em; border-radius: 10px; bottom: 74px; box-shadow: 0 3px 0 #2a8a14, 0 0 14px rgba(120,255,60,.4); }
