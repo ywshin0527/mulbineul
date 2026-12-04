@@ -24,7 +24,7 @@ const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(
 export function defaultSave() {
 	return { rp: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
-		settings: { sens: 1.0, volume: 0.7, fov: 85 }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
+		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false }, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
 
 export function loadSave(storage) {

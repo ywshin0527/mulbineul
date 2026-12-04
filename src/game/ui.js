@@ -231,6 +231,7 @@ export function createUi(api) {
 	function renderSettings() {
 		const s = api.save().settings;
 		const bind = (id, oid, key, fmt) => { const i = $(id); i.value = s[key]; $(oid).textContent = fmt(s[key]); i.oninput = () => { const n = api.save(); n.settings[key] = +i.value; $(oid).textContent = fmt(+i.value); api.setSave(n, true); }; };
+		$('i-auto').checked = !!s.autoFire; $('i-auto').onchange = () => { const n = api.save(); n.settings.autoFire = $('i-auto').checked; api.setSave(n, true); sfx.play('click'); };
 		bind('i-sens', 'o-sens', 'sens', v => (+v).toFixed(2)); bind('i-vol', 'o-vol', 'volume', v => Math.round(v * 100) + '%'); bind('i-fov', 'o-fov', 'fov', v => v + '°');
 	}
 	$('reset-save').onclick = () => { if (confirm(`'${api.accountId()}' 계정의 진행 상황(RP·코인·무기·스킨)이 모두 사라집니다. 정말 초기화할까요?`) && prompt('확인을 위해 계정 ID를 입력하세요') === api.accountId()) api.resetSave(); show('menu'); };

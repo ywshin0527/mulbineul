@@ -118,11 +118,12 @@ export class Player {
 	}
 
 	// 발사: 가능하면 { kind: 'gun'|'melee'|'throw', ... } 를 반환 (방향은 카메라 기준 + 탄퍼짐)
-	tryFire(input, active) {
+	tryFire(input, active, auto = false) {
 		const w = this.weapon;
 		if (!active || !this.alive || this.reloadT > 0 || this.fireCd > 0) return null;
-		const trigger = w.auto ? input.mouse.left : (input.mouse.left && !this._held);
-		this._held = input.mouse.left;
+		const held = input.mouse.left || auto; // auto: 모바일 자동 공격(조준선이 적 위일 때)
+		const trigger = w.auto ? held : (held && !this._held);
+		this._held = held;
 		if (!trigger) return null;
 		if (w.category === 'melee') { this.fireCd = w.interval; this.events.push({ type: 'melee' }); return { kind: 'melee', weapon: w }; }
 		if (this.ammo[w.id] <= 0) { this.fireCd = 0.25; this.events.push({ type: 'empty' }); this.startReload(); return null; }

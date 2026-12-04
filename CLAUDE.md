@@ -16,6 +16,7 @@
 - 계정: `core/accounts.js`(ID별 저장, 예전 단일 저장은 첫 계정이 복사해 가고 원본은 보존, 이어하기 코드 `SHOTTER1.…`). 시작하면 계정 화면(`#s-account`) → 로비.
 - 랭크전: **AI 봇**과 대결(온라인 사람 대전 아님). 티어 브론즈·실버·골드·플래티넘·다이아·네메시스 × 1~3단계(숫자가 클수록 높음, 단계당 100 RP) — `rules.js`의 `TIERS/RANKS/rankFor`, 봇 난이도 `rankedBotDifficulty`, RP `rankedBotDelta`. RP는 랭크전에서만 변한다(퀵 매치·스토리·친선은 0).
 - 이벤트: `core/events.js`의 `EVENTS`(기간·보상 무기). 계정 입장 시 `claimEvents`가 1회 지급(`save.claimedEvents`). 현재: 12/4~12/6 접속 시 스나이퍼(longshot).
+- 나이프 백스탭: `weapons.js` knife.melee.backstab(200) + `rules.js`의 `isBackstab`/`RULES.backstabCone`. 모바일 자동 공격: `save.settings.autoFire`(설정창, 터치 기기에서만 표시) → `Game.autoFlag()`가 조준선이 적 위일 때 `Player.tryFire(…, auto)`로 전달.
 - `src/main.js` — 연결. `window.__rz`는 디버그/자동화용 훅.
 
 ## 무기·모델

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildMap, buildLobby } from '../core/maps.js';
-import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, rankedBotDelta, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
+import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, rankedBotDelta, isBackstab, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
 import { hasLineOfSight, BODY } from '../core/collision.js';
 import { WEAPONS, SKINS } from '../core/weapons.js';
 import { buildArena } from '../engine/arena.js';
@@ -125,7 +125,7 @@ export class Game {
 		player.update(dt, input, this.map.colliders, this.settings.sens, !frozen && this.state !== 'matchEnd');
 		for (const e of player.events) this.playerEvent(e);
 		if (live) {
-			this.fireShot(player.tryFire(input, true));
+			this.fireShot(player.tryFire(input, true, this.autoFlag()));
 			this.updateThrown(dt); this.roundTime -= dt;
 			if (!player.alive && !on.sentDead) { on.sentDead = true; on.net.send({ t: 'dead' }); }
 		} else if (frozen) {
@@ -169,7 +169,7 @@ export class Game {
 		this.dummies = r.targets.map(t => {
 			const mesh = createHumanoid(r.color, r.color); mesh.rotation.y = Math.PI; this.rd.scene.add(mesh);
 			return { pos: { x: t.x, y: 0, z: t.z }, home: { x: t.x, z: t.z }, move: t.move, speed: t.speed, t: Math.random() * 6, spd: 0,
-				height: BODY.height, hp: RULES.maxHealth, alive: true, deadT: 0, mesh };
+				height: BODY.height, hp: RULES.maxHealth, alive: true, deadT: 0, mesh, yaw: Math.PI };
 		});
 		this.player.loadout = cfg.loadout; this.player.prevId = cfg.loadout[1];
 		const sp = this.map.spawns[0]; this.player.resetRound(sp, -1); this.player.fireCd = 0;
@@ -204,7 +204,7 @@ export class Game {
 		const { input, player } = this, active = !this.lobbyFrozen;
 		player.update(dt, input, this.map.colliders, this.settings.sens, active);
 		for (const e of player.events) this.playerEvent(e);
-		this.fireShot(player.tryFire(input, active));
+		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt);
 		const r = this.map.range;
 		for (const d of this.dummies) {
@@ -268,7 +268,7 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 
 		if (live) {
-			this.fireShot(player.tryFire(input, true));
+			this.fireShot(player.tryFire(input, true, this.autoFlag()));
 			this.updateThrown(dt);
 			const bs = bot.update(dt, player, this.map, true);
 			if (bs) this.botShoot(bs);
@@ -351,6 +351,16 @@ export class Game {
 		if (p.hp <= 0) p.alive = false;
 	}
 
+	// 모바일 자동 공격: 설정이 켜져 있고 조준선이 적 위(근접은 사거리 안)일 때 true
+	autoFlag() {
+		const p = this.player, w = p.weapon;
+		if (!this.settings.autoFire || !this.input.touch || !p.alive || w.category === 'utility' || w.type === 'throwing') return false;
+		const aim = p.aimAngles(), dir = anglesToDir(aim.yaw, aim.pitch), eye = p.eyePos(), foes = this.foes();
+		if (w.category === 'melee') return foes.some(b => { const c = { x: b.pos.x, y: b.pos.y + b.height * 0.55, z: b.pos.z }; return meleeHit(eye, dir, c, w.melee.reach, w.melee.arc) && hasLineOfSight(eye, c, this.map.solids); });
+		const hit = hitscanAny(eye, dir, w.range, this.map.solids, foes, w.hitPad);
+		return hit.kind === 'head' || hit.kind === 'body';
+	}
+
 	playerMelee(w) {
 		const p = this.player, aim = p.aimAngles(), dir = anglesToDir(aim.yaw, aim.pitch), eye = p.eyePos();
 		sfx.play(w.id);
@@ -358,7 +368,10 @@ export class Game {
 			const c = { x: b.pos.x, y: b.pos.y + b.height * 0.55, z: b.pos.z };
 			if (meleeHit(eye, dir, c, w.melee.reach, w.melee.arc) && hasLineOfSight(eye, c, this.map.solids)) {
 				sfx.play('slash'); this.fx.impact(new THREE.Vector3(c.x, c.y, c.z), new THREE.Vector3(-dir.x, 0.3, -dir.z).normalize(), 0xff5050, 7, false);
-				this.damageBot(w.damage, 'body', false, b);
+				// 등 뒤 공격(나이프): 즉사급 피해
+				const back = w.melee.backstab && b.yaw !== undefined && isBackstab(b.pos, b.yaw, p.pos);
+				if (back) { sfx.play('headshot'); this.hud.banner('BACKSTAB', '', 0.8, 'win'); }
+				this.damageBot(back ? w.melee.backstab : w.damage, 'body', false, b);
 				break;
 			}
 		}

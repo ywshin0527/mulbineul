@@ -6,6 +6,7 @@ export const RULES = {
 	roundsToWin: 3,
 	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
 	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
+	backstabCone: 100, // 등 뒤 판정: 대상이 바라보는 방향의 정반대를 중심으로 한 부채꼴 전체 각도(도)
 	rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
 	rankedDifficulty: [1, 2, 3, 4, 5, 5], // 티어별 봇 난이도
 	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
@@ -144,4 +145,12 @@ export const DAILY_MISSIONS = [
 export function rankedDelta(myRp, oppRp, won) {
 	const expected = 1 / (1 + Math.pow(10, (oppRp - myRp) / 400));
 	return Math.round(RULES.rankK * ((won ? 1 : 0) - expected));
+}
+
+// 등 뒤 공격 판정: 공격자가 대상의 뒤쪽 부채꼴 안에 있는가 (전방 = (-sin yaw, -cos yaw))
+export function isBackstab(targetPos, targetYaw, attackerPos, coneDeg = RULES.backstabCone) {
+	const dx = attackerPos.x - targetPos.x, dz = attackerPos.z - targetPos.z, l = Math.hypot(dx, dz);
+	if (l < 1e-6) return true;
+	const dot = (-Math.sin(targetYaw) * dx - Math.cos(targetYaw) * dz) / l;
+	return dot < -Math.cos(coneDeg * Math.PI / 360);
 }

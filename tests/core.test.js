@@ -304,3 +304,16 @@ test('히트박스 패딩: 아슬아슬한 샷을 맞게 하되 머리는 덜 �
 	assert.equal(b.head.minY, a.head.minY); // 머리 아래쪽은 넓히지 않아 몸통 샷이 헤드샷이 되지 않음
 	assert.ok(WEAPONS.longshot.hitPad > WEAPONS.vx7.hitPad);
 });
+
+test('등 뒤 공격 판정과 나이프 백스탭 수치', async () => {
+	const { isBackstab, RULES: R } = await import('../src/core/rules.js');
+	// yaw 0: 대상은 -z를 본다 → 뒤쪽은 +z
+	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 0, z: 1.5 }), true);
+	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 0, z: -1.5 }), false); // 정면
+	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.5, z: 0 }), false); // 옆
+	assert.equal(isBackstab({ x: 0, z: 0 }, Math.PI, { x: 0, z: -2 }), true); // 대상이 +z를 볼 때
+	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.0, z: 1 }), true); // 뒤쪽 부채꼴 안(45°)
+	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.4, z: 1 }), false); // 부채꼴 밖(≈54°)
+	assert.equal(WEAPONS.knife.melee.backstab, 200); assert.ok(!WEAPONS.katana.melee.backstab);
+	assert.equal(defaultSave().settings.autoFire, false); assert.ok(R.backstabCone > 0);
+});

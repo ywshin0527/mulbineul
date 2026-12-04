@@ -88,6 +88,7 @@
 		<div class="form">
 			<label>마우스 감도 <output id="o-sens"></output><input id="i-sens" type="range" min="0.2" max="3" step="0.05"></label>
 			<label>볼륨 <output id="o-vol"></output><input id="i-vol" type="range" min="0" max="1" step="0.05"></label>
+			<label class="touch-only chk"><input id="i-auto" type="checkbox"> 자동 공격 (조준선이 적 위에 있으면 자동 발사)</label>
 			<label>시야각(FOV) <output id="o-fov"></output><input id="i-fov" type="range" min="70" max="110" step="1"></label>
 		</div>
 		<button id="set-switch" class="ghost">👤 계정 변경 / 이어하기 화면</button><button id="set-export" class="ghost">🔑 이어하기 코드 복사 (다른 기기로 옮기기)</button><textarea id="set-code" class="hidden" rows="3" readonly></textarea><button id="reset-save" class="ghost">저장 데이터 초기화</button><button class="back" data-go="menu">← 뒤로</button></section>

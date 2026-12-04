@@ -80,9 +80,9 @@ const RAW = {
 		projectile: { speed: 38, gravity: 5, stick: 4 },
 	},
 	knife: {
-		desc: '가장 빠른 근접 무기. 이동 속도가 오릅니다.',
+		desc: '가장 빠른 근접 무기. 이동 속도가 오르고, 등 뒤를 찌르면 200 피해(즉사)를 줍니다.',
 		id: 'knife', category: 'melee', name: 'TALON', label: '나이프', type: 'melee', model: 'knife', viewLen: 0.5,
-		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, melee: { reach: 2.3, arc: 80 },
+		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, melee: { reach: 2.3, arc: 80, backstab: 200 },
 		pose: { pos: [0.02, 0.0, -0.02], rot: [0.55, 0.35, 0.1] },
 	},
 	axe: {
