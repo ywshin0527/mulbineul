@@ -14,6 +14,8 @@
 - 무기 획득: 챕터 해금이 아니라 **코인 구매**. `core/weapons.js`의 `price`(0 = 기본 지급), `progress.js`의 `ownedWeapons`/`buyWeapon`/`isUnlocked`.
 - 온라인: `server/index.js`(Node `ws`, Render 배포 — `render.yaml`, `npm run server`) + `core/netplay.js`(순수 `Match` 라운드 상태기계·`findPair` 랭크 매칭·피해 상한, 테스트 대상) + `net/client.js` + `game/remote.js`(`RemoteFoe`, Bot과 같은 모양) + `Game.startOnline/onNet/updateOnline`. 서버가 라운드 진행, 위치·사격은 중계, 피해는 "맞춘 쪽이 보고 → 서버 상한 검증 → 맞은 쪽이 체력 보고"(클라이언트 신뢰형, 부정행위 방지는 미구현). 랭크전 RP는 `rules.js`의 `rankedDelta`(Elo), 친선(방 코드)은 RP 없음.
 - 계정: `core/accounts.js`(ID별 저장, 예전 단일 저장은 첫 계정이 복사해 가고 원본은 보존, 이어하기 코드 `SHOTTER1.…`). 시작하면 계정 화면(`#s-account`) → 로비.
+- 랭크전: **AI 봇**과 대결(온라인 사람 대전 아님). 티어 브론즈·실버·골드·플래티넘·다이아·네메시스 × 1~3단계(숫자가 클수록 높음, 단계당 100 RP) — `rules.js`의 `TIERS/RANKS/rankFor`, 봇 난이도 `rankedBotDifficulty`, RP `rankedBotDelta`. RP는 랭크전에서만 변한다(퀵 매치·스토리·친선은 0).
+- 이벤트: `core/events.js`의 `EVENTS`(기간·보상 무기). 계정 입장 시 `claimEvents`가 1회 지급(`save.claimedEvents`). 현재: 12/4~12/6 접속 시 스나이퍼(longshot).
 - `src/main.js` — 연결. `window.__rz`는 디버그/자동화용 훅.
 
 ## 무기·모델

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { buildMap, buildLobby } from '../core/maps.js';
-import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
+import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, rankedBotDelta, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
 import { hasLineOfSight, BODY } from '../core/collision.js';
 import { WEAPONS, SKINS } from '../core/weapons.js';
 import { buildArena } from '../engine/arena.js';
@@ -242,9 +242,11 @@ export class Game {
 		const winner = matchWinner(this.wins.player, this.wins.bot);
 		const won = winner === 'player';
 		const reward = matchReward({ won, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: this.cfg.bot.difficulty });
+		// RP는 랭크전(AI 봇)에서만 변한다
+		reward.rp = this.cfg.ranked ? rankedBotDelta(won, this.cfg.myRp ?? 0) : 0;
 		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose');
 		this.input.unlock();
-		this.onMatchEnd?.({ won, ...reward, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex });
+		this.onMatchEnd?.({ won, ...reward, ranked: !!this.cfg.ranked, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex });
 	}
 
 	// ---------- 매 프레임 ----------

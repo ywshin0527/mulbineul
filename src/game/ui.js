@@ -1,7 +1,7 @@
 import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
-import { rankFor } from '../core/rules.js';
+import { rankFor, rankedBotDifficulty } from '../core/rules.js';
 import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 import { connect, getServerUrl, setServerUrl } from '../net/client.js';
@@ -26,7 +26,7 @@ export function createUi(api) {
 	// 로비 오버레이: 랭크·코인·일일 임무
 	function renderLobby() {
 		const s = api.save(), r = rankFor(s.rp);
-		$('rankName').textContent = r.name; $('rankFill').style.width = r.progress * 100 + '%';
+		$('rankName').textContent = r.name; $('rankName').dataset.tier = r.tier; $('rankFill').style.width = r.progress * 100 + '%';
 		$('rankNext').textContent = r.next ? `${r.next}까지 ${r.toNext} RP` : '최고 등급';
 		$('coins').textContent = s.coins;
 		$('lb-list').innerHTML = dailyStatus(s).map(m => `<div class="lb-m ${m.done ? 'done' : ''}"><div class="t"><span>${m.label}</span><em>${m.value}/${m.goal} · 🪙${m.reward}</em></div><div class="bar"><i style="width:${m.value / m.goal * 100}%"></i></div></div>`).join('');
@@ -139,7 +139,7 @@ export function createUi(api) {
 	const status = (t, busy = false) => { $('on-status').textContent = t; $('on-cancel').classList.toggle('hidden', !busy); };
 	function renderOnline() {
 		const s = api.save(), r = rankFor(s.rp);
-		$('on-rank').textContent = `${r.name} · ${s.rp} RP`;
+		$('on-rank').textContent = `내 티어: ${r.name} · ${s.rp} RP`; $('on-rank').dataset.tier = r.tier;
 		$('on-server').value = getServerUrl();
 		if (!$('on-code').value) $('on-code').value = '';
 		status(getServerUrl() ? '' : '서버 주소를 입력하세요 (Render에 배포한 주소)');
@@ -165,7 +165,12 @@ export function createUi(api) {
 		else if (m.t === 'match') { const net = netConn; netConn = null; hosting = false; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mapId: m.mapId, opp: m.opp }, net); }
 		else api.onNet?.(m);
 	}
-	$('on-ranked').onclick = () => { sfx.play('click'); goOnline('ranked'); };
+	// 랭크전: AI 봇과 대결. 티어가 높을수록 강한 봇. 이기면 RP↑ 승급, 지면 RP↓
+	const BOT_NAMES = ['KIRA', 'DRAKE', 'NOVA', 'HAZE', 'ONYX', 'VEGA', 'RAZE', 'ECHO'];
+	$('on-ranked').onclick = () => {
+		sfx.play('click'); const s = api.save(), pick = a => a[Math.floor(Math.random() * a.length)];
+		api.startMatch({ mapId: pick(MAP_IDS), ranked: true, bot: { name: pick(BOT_NAMES), weapon: pick(BOT_WEAPONS), difficulty: rankedBotDifficulty(s.rp), color: 0xc04060 } });
+	};
 	$('on-create').onclick = () => { sfx.play('click'); goOnline('create'); };
 	$('on-join').onclick = () => { sfx.play('click'); goOnline('join'); };
 	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; hosting = false; status(''); sfx.play('click'); };
@@ -234,9 +239,16 @@ export function createUi(api) {
 		const t = $('r-title'); t.textContent = r.won ? 'VICTORY' : 'DEFEAT'; t.className = r.won ? 'win' : 'lose';
 		$('r-score').textContent = `${r.wins.player} : ${r.wins.bot}`;
 		$('r-stats').innerHTML = `<div><b>${r.kills}</b>킬</div><div><b>${r.deaths}</b>데스</div><div><b>${r.headshots}</b>헤드샷</div><div><b>${r.rp >= 0 ? '+' : ''}${r.rp}</b>RP</div><div><b>+${r.coins}</b>COINS</div>`;
-		const rk = rankFor(api.save().rp); $('r-rank').textContent = `등급: ${rk.name}` + (rk.next ? ` (다음까지 ${rk.toNext} RP)` : '');
+		const rk = rankFor(api.save().rp); $('r-rank').textContent = (r.rankBefore && r.rankBefore !== rk.name ? `${r.rankBefore} → ${rk.name} ${r.rp > 0 ? '승급!' : '강등'}` : `티어: ${rk.name}`) + (rk.next ? ` (다음까지 ${rk.toNext} RP)` : ' (최고 티어)');
 		$('r-next').classList.toggle('hidden', !hasNext);
 	}
 
-	return { show, hideAll, renderLobby, playCine, result, startChapter, ENDING, quick };
+	// 이벤트 보상 안내
+	function eventToast(list) {
+		const t = document.createElement('div'); t.id = 'event-toast';
+		t.innerHTML = list.map(e => `<b>🎁 ${e.title}</b><span>${e.desc}</span>${e.weapon ? `<em>${WEAPONS[e.weapon].name} 지급 완료 · 무기고에서 장착하세요</em>` : ''}`).join('<hr>');
+		t.onclick = () => t.remove(); document.body.appendChild(t); sfx.play('go'); setTimeout(() => t.remove(), 9000);
+	}
+
+	return { show, hideAll, eventToast, renderLobby, playCine, result, startChapter, ENDING, quick };
 }

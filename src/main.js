@@ -5,6 +5,9 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
+import { rankFor } from './core/rules.js';
+import { claimEvents } from './core/events.js';
+import { todayKey } from './core/progress.js';
 import { selectAccount, listAccounts, accountStorage, exportCode, importCode, forgetAccount, readIndex, cleanId, validId } from './core/accounts.js';
 import * as sfx from './engine/audio.js';
 import { preloadWeaponModels } from './engine/viewmodel.js';
@@ -37,7 +40,11 @@ let save = defaultSave(), accountId = null, store = null;
 const persist = () => { if (store) writeSave(store, save); };
 function enterAccount(id, seed) {
 	const r = selectAccount(safeStore, id, { seed }); if (!r) return false;
-	accountId = r.id; store = accountStorage(safeStore, r.id); save = r.save; applySettings(); toMenu(); return true;
+	accountId = r.id; store = accountStorage(safeStore, r.id); save = r.save;
+	const ev = claimEvents(save, todayKey()); save = ev.save; if (ev.granted.length) persist();
+	applySettings(); toMenu();
+	if (ev.granted.length) setTimeout(() => ui.eventToast(ev.granted), 600);
+	return true;
 }
 let lastCfg = null, lastChapter = null;
 const lobbyEl = document.getElementById('lobby');
@@ -81,7 +88,7 @@ const ui = createUi({
 
 function startMatch(cfg) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
-	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save) };
+	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
 	game.startMatch(lastCfg);
@@ -98,6 +105,7 @@ function startOnline(cfg, net) {
 game.onMatchEnd = (r) => {
 	input.enabled = false;
 	const before = save.chapter;
+	r.rankBefore = rankFor(save.rp).name;
 	save = applyResult(save, r); persist();
 	game.menuScene('vault');
 	const cleared = r.won && r.chapterIndex !== undefined && r.chapterIndex === before;

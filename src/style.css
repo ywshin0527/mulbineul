@@ -212,3 +212,9 @@ body.in-lobby #t-pause { display: none; }
 #s-online button { font-family: inherit; }
 #s-online .on-join button, .ac-new button { padding: 0 18px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.12); color: #fff; font-weight: 700; cursor: pointer; font-size: 16px; }
 .ac-new .primary { color: #04111a; }
+/* 티어 색 */
+[data-tier="0"] { color: #cd8f5a; } [data-tier="1"] { color: #cfd6df; } [data-tier="2"] { color: #ffd166; }
+[data-tier="3"] { color: #5de0d0; } [data-tier="4"] { color: #7ab8ff; } [data-tier="5"] { color: #ff5a7a; text-shadow: 0 0 10px #ff5a7a88; }
+#event-toast { position: fixed; top: 14%; left: 50%; transform: translateX(-50%); z-index: 50; width: min(440px, 90vw); padding: 14px 18px; border-radius: 12px; background: linear-gradient(135deg, rgba(255,209,102,.95), rgba(255,138,76,.95)); color: #2a1500; box-shadow: 0 10px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 4px; cursor: pointer; text-align: center; animation: toastIn .5s ease; }
+#event-toast b { font-size: 20px; } #event-toast em { font-style: normal; font-weight: 700; } #event-toast hr { width: 100%; border: 0; border-top: 1px solid rgba(0,0,0,.2); }
+@keyframes toastIn { from { opacity: 0; transform: translate(-50%, -20px); } }

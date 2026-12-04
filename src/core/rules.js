@@ -5,7 +5,9 @@ export const RULES = {
 	maxHealth: 200,
 	roundsToWin: 3,
 	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
-	rankK: 32, // 랭크전 RP 변동 폭
+	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
+	rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
+	rankedDifficulty: [1, 2, 3, 4, 5, 5], // 티어별 봇 난이도
 	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
 	roundTime: 90,
 	countdown: 3,
@@ -63,18 +65,21 @@ export function matchWinner(playerWins, botWins, toWin = RULES.roundsToWin) {
 	return null;
 }
 
-export const RANKS = [
-	{ name: 'ROOKIE', rp: 0 }, { name: 'CHALLENGER', rp: 100 }, { name: 'DUELIST', rp: 250 },
-	{ name: 'VETERAN', rp: 450 }, { name: 'ELITE', rp: 700 }, { name: 'MASTER', rp: 1000 },
-	{ name: 'CHAMPION', rp: 1400 }, { name: 'ZERO', rp: 2000 },
-];
+// 티어: 브론즈·실버·골드·플래티넘·다이아·네메시스, 각 1~3단계 (숫자가 클수록 높음). 단계마다 rpPerDivision RP.
+export const TIERS = ['브론즈', '실버', '골드', '플래티넘', '다이아', '네메시스'];
+export const DIVISIONS = 3;
+export const RANKS = TIERS.flatMap((t, ti) => Array.from({ length: DIVISIONS }, (_, d) => ({ name: `${t} ${d + 1}`, tier: ti, division: d + 1, rp: (ti * DIVISIONS + d) * RULES.rpPerDivision })));
 export function rankFor(rp) {
 	let idx = 0;
 	for (let i = 0; i < RANKS.length; i++) if (rp >= RANKS[i].rp) idx = i;
 	const next = RANKS[idx + 1] ?? null;
-	return { index: idx, name: RANKS[idx].name, next: next?.name ?? null, toNext: next ? next.rp - rp : 0,
+	return { index: idx, name: RANKS[idx].name, tier: RANKS[idx].tier, tierName: TIERS[RANKS[idx].tier], next: next?.name ?? null, toNext: next ? next.rp - rp : 0,
 		progress: next ? (rp - RANKS[idx].rp) / (next.rp - RANKS[idx].rp) : 1 };
 }
+
+// 랭크전(AI 봇): 티어가 높을수록 강한 봇. 이기면 +, 지면 − (높은 티어일수록 더 많이 잃는다)
+export const rankedBotDifficulty = rp => RULES.rankedDifficulty[rankFor(rp).tier];
+export const rankedBotDelta = (won, rp) => (won ? RULES.rankedWin : -(RULES.rankedLossBase + rankFor(rp).tier * RULES.rankedLossPerTier));
 
 export function matchReward({ won, kills, deaths, headshots, difficulty }) {
 	let rp = won ? 30 + difficulty * 6 : -12;

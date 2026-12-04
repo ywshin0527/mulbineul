@@ -41,8 +41,8 @@ test('라운드·매치 판정', () => {
 });
 
 test('랭크와 보상', () => {
-	assert.equal(rankFor(0).name, 'ROOKIE');
-	assert.equal(rankFor(260).name, 'DUELIST');
+	assert.equal(rankFor(0).name, '브론즈 1');
+	assert.equal(rankFor(260).name, '브론즈 3'); assert.equal(rankFor(300).name, '실버 1'); assert.equal(rankFor(1799).name, '네메시스 3'); assert.equal(rankFor(0).next, '브론즈 2');
 	assert.equal(rankFor(99999).next, null);
 	const win = matchReward({ won: true, kills: 3, deaths: 1, headshots: 1, difficulty: 2 });
 	const lose = matchReward({ won: false, kills: 0, deaths: 3, headshots: 0, difficulty: 2 });
@@ -269,4 +269,26 @@ test('계정: 예전 저장을 첫 계정이 물려받고 원본은 지우지 �
 	assert.equal(importCode('garbage'), null);
 	const st2 = mem(); const c = selectAccount(st2, imp.id, { seed: imp.save }); assert.equal(c.save.coins, 777);
 	assert.equal(accountStorage(st2, '나인').getItem('x') !== null, true);
+});
+
+test('랭크전(AI 봇): 티어별 난이도·RP 변동', async () => {
+	const { rankedBotDifficulty, rankedBotDelta, RANKS, TIERS, RULES: R } = await import('../src/core/rules.js');
+	assert.equal(RANKS.length, TIERS.length * 3);
+	assert.ok(RANKS.every((r, i) => i === 0 || r.rp > RANKS[i - 1].rp));
+	assert.equal(rankedBotDifficulty(0), 1); assert.equal(rankedBotDifficulty(R.rpPerDivision * 3), 2); assert.equal(rankedBotDifficulty(99999), 5);
+	assert.equal(rankedBotDelta(true, 0), R.rankedWin);
+	assert.ok(rankedBotDelta(false, 99999) < rankedBotDelta(false, 0)); // 높은 티어일수록 더 잃는다
+});
+
+test('이벤트: 기간 중 접속하면 스나이퍼를 한 번만 지급', async () => {
+	const { claimEvents, EVENTS } = await import('../src/core/events.js');
+	const s = defaultSave(); assert.equal(isUnlocked(s, 'longshot'), false);
+	assert.equal(claimEvents(s, '2026-12-03').granted.length, 0); // 시작 전
+	const r = claimEvents(s, '2026-12-04'); assert.equal(r.granted.length, 1); assert.ok(isUnlocked(r.save, 'longshot'));
+	assert.equal(claimEvents(r.save, '2026-12-05').granted.length, 0); // 중복 지급 없음
+	assert.equal(claimEvents(s, '2026-12-06').granted.length, 1); // 일요일까지 포함
+	assert.equal(claimEvents(s, '2026-12-07').granted.length, 0); // 월요일부터 종료
+	assert.equal(s.ownedWeapons.includes('longshot'), false); // 원본 불변
+	assert.ok(EVENTS.every(e => !e.weapon || WEAPONS[e.weapon]));
+	assert.deepEqual(loadSave({ getItem: () => JSON.stringify({ claimedEvents: ['x'] }) }).claimedEvents, ['x']);
 });
