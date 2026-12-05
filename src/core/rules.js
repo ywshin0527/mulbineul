@@ -2,6 +2,7 @@
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export const RULES = {
+	reserveMags: 2, // 대결에서 장전 가능한 무기의 예비 탄창 수(들고 있는 탄창 제외). 로비·눈싸움은 무제한
 	secretCaseReach: 1.8, // 선물 더미 속 특별한 선물을 열 수 있는 거리(m)
 	maxHealth: 200,
 	roundsToWin: 3,
@@ -136,6 +137,10 @@ export function reflectVelocity(vel, n, restitution, friction = 0.75) {
 }
 
 // 투사체 한 걸음 (중력 적분)
+// 장전: 탄창에 채워질 양. 예비 탄(reserve)이 null이면 무제한.
+export function reloadTake(ammo, mag, reserve) { const need = Math.max(0, mag - ammo); return reserve === null ? need : Math.min(need, Math.max(0, reserve)); }
+export const reserveFor = (w, mags = RULES.reserveMags) => (w.mag > 0 && w.reload > 0 ? w.mag * mags : 0);
+
 export function stepProjectile(pos, vel, gravity, dt) {
 	const v = { x: vel.x, y: vel.y - gravity * dt, z: vel.z };
 	return { pos: { x: pos.x + v.x * dt, y: pos.y + v.y * dt, z: pos.z + v.z * dt }, vel: v };

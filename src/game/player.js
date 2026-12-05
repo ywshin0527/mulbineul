@@ -1,5 +1,5 @@
 import { moveBody, BODY } from '../core/collision.js';
-import { RULES, clamp, currentSpread, bloomAfterShot, bloomRecover } from '../core/rules.js';
+import { RULES, clamp, reloadTake, reserveFor, currentSpread, bloomAfterShot, bloomRecover } from '../core/rules.js';
 import { WEAPONS, DEFAULT_LOADOUT } from '../core/weapons.js';
 
 export class Player {
@@ -16,11 +16,12 @@ export class Player {
 	get weapon() { return WEAPONS[this.weaponId]; }
 	get speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
-	resetRound(spawn, facingZ) {
+	resetRound(spawn, facingZ, infinite = false) {
+		this.infinite = infinite;
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
 		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
 		this.hp = RULES.maxHealth; this.alive = true; this.stunT = 0; this.slideT = 0; this.crouch = false; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
-		for (const id of this.loadout) this.ammo[id] = WEAPONS[id].mag;
+		this.reserve = {}; for (const id of this.loadout) { this.ammo[id] = WEAPONS[id].mag; this.reserve[id] = reserveFor(WEAPONS[id]); }
 		this.weaponId = this.loadout[0];
 		this.events.length = 0;
 	}
@@ -33,6 +34,7 @@ export class Player {
 	startReload() {
 		const w = this.weapon;
 		if (w.mag <= 0 || w.reload <= 0 || this.reloadT > 0 || this.ammo[w.id] >= w.mag) return;
+		if (!this.infinite && (this.reserve?.[w.id] ?? 0) <= 0) return; // 예비 탄이 없다
 		this.reloadT = w.reload; this.events.push({ type: 'reload', time: w.reload });
 	}
 
@@ -66,7 +68,7 @@ export class Player {
 		}
 		if (this.reloadT > 0) {
 			this.reloadT -= dt;
-			if (this.reloadT <= 0) { this.ammo[w.id] = w.mag; this.reloadT = 0; }
+			if (this.reloadT <= 0) { const take = reloadTake(this.ammo[w.id], w.mag, this.infinite ? null : this.reserve[w.id] ?? 0); this.ammo[w.id] += take; if (!this.infinite) this.reserve[w.id] -= take; this.reloadT = 0; }
 		}
 
 		// 이동

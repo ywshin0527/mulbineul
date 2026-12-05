@@ -63,7 +63,7 @@ export class Game {
 		sfx.startAmbient(cfg.mapId === 'vault' ? 'vault' : 'foundry');
 		this.hud.showHud(true); this.hud.setBot(o.name);
 		this.state = 'countdown'; this.timer = 99; this.roundTime = 0; this.lastBeep = 99;
-		this.player.resetRound({ x: 0, z: cfg.you === 0 ? 24 : -24 }, cfg.you === 0 ? -1 : 1);
+		this.player.resetRound({ x: 0, z: cfg.you === 0 ? 24 : -24 }, cfg.you === 0 ? -1 : 1, cfg.mode === 'snow');
 		this.hud.banner(cfg.mode === 'snow' ? 'SNOWBALL' : cfg.ranked ? 'RANKED' : 'FRIENDLY', o.name + ' 와(과) ' + (cfg.mode === 'snow' ? '눈싸움' : '결투'), 1.6);
 	}
 
@@ -92,7 +92,7 @@ export class Game {
 				this.wins = { player: m.wins[me], bot: m.wins[1 - me] }; this.round = m.round;
 				if (m.phase === 'countdown') {
 					const ps = this.map.spawns[m.spawns[me]], bs = this.map.spawns[m.spawns[1 - me]];
-					p.resetRound(ps, ps.z < 0 ? 1 : -1); this.bot.reset(bs, bs.z < 0 ? 1 : -1);
+					p.resetRound(ps, ps.z < 0 ? 1 : -1, this.cfg.mode === 'snow'); this.bot.reset(bs, bs.z < 0 ? 1 : -1);
 					this.viewmodel.cancelReload(); this.clearThrown(); this.fx.clear(); on.sentDead = false; on.pend = 0;
 					this.state = 'countdown'; this.timer = m.time; this.roundTime = RULES.roundTime; this.lastBeep = 99; this.lastHitZone = null;
 					this.hud.round(this.round, this.wins); this.hud.banner(`ROUND ${this.round}`, this.cfg.bot.name + ' 와(과) 결투', 1.4);
@@ -181,7 +181,7 @@ export class Game {
 				height: BODY.height, hp: RULES.maxHealth, alive: true, deadT: 0, mesh, yaw: Math.PI };
 		});
 		this.player.loadout = cfg.loadout; this.player.prevId = cfg.loadout[1];
-		const sp = this.map.spawns[0]; this.player.resetRound(sp, -1); this.player.fireCd = 0;
+		const sp = this.map.spawns[0]; this.player.resetRound(sp, -1, true); this.player.fireCd = 0;
 		this.thrown.length = 0; this.fires.length = 0; this.lobbyFrozen = false; this.paused = false;
 		this.inRange = false; this.realLoadout = null;
 		this.state = 'lobby'; this.viewmodel.set(this.player.weapon, cfg.skin);
@@ -254,7 +254,7 @@ export class Game {
 		this.round++;
 		const side = Math.random() < 0.5 ? 0 : 3, pi = Math.floor(Math.random() * 3);
 		const ps = this.map.spawns[side + pi], bs = this.map.spawns[(side + 3) % 6 + (2 - pi)];
-		this.player.resetRound(ps, ps.z < 0 ? 1 : -1);
+		this.player.resetRound(ps, ps.z < 0 ? 1 : -1, this.cfg.mode === 'snow');
 		this.bot.reset(bs, bs.z < 0 ? 1 : -1);
 		this.viewmodel.cancelReload(); this.clearThrown(); this.fx.clear();
 		this.state = 'countdown'; this.timer = RULES.countdown; this.roundTime = RULES.roundTime; this.lastBeep = 99;
@@ -673,7 +673,7 @@ export class Game {
 		rd.grade.uniforms.hurt.value = Math.max(0, rd.grade.uniforms.hurt.value - dt * 2) + (this.shake > 0.45 ? 0.05 : 0);
 		if (running) {
 			const spread = currentSpread(w, player.bloom, player.speed, player.ads, player.onGround);
-			this.hud.update({ maxHp: RULES.maxHealth, hp: player.hp, ammo: player.ammo[w.id], mag: w.mag, melee: w.category === 'melee', name: w.name, reloading: player.reloadT > 0, reloadFrac: player.reloadT > 0 ? 1 - player.reloadT / w.reload : 0,
+			this.hud.update({ maxHp: RULES.maxHealth, hp: player.hp, ammo: player.ammo[w.id], mag: w.mag, reserve: !player.infinite && w.mag > 0 && w.reload > 0 ? (player.reserve[w.id] ?? 0) : undefined, melee: w.category === 'melee', name: w.name, reloading: player.reloadT > 0, reloadFrac: player.reloadT > 0 ? 1 - player.reloadT / w.reload : 0,
 				spread, fov: this.fov, time: this.state === 'live' ? this.roundTime : null, botHp: bot ? bot.hp : 0, botMax: bot ? bot.maxHp : RULES.maxHealth, ads: player.ads && w.scope, slot: player.loadout.indexOf(w.id), loadout: player.loadout, ammoAll: player.ammo });
 		}
 		if (!this.headless) rd.render(dt);

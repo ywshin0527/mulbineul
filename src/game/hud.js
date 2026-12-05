@@ -46,7 +46,7 @@ export function createHud() {
 		scope(on) { el.scope.classList.toggle('hidden', !on); el.cross.style.display = on ? 'none' : ''; },
 		update(s) {
 			el.hpFill.style.width = (s.hp / s.maxHp * 100) + '%'; el.hpNum.textContent = Math.ceil(s.hp); el.hpBox.classList.toggle('low', s.hp <= s.maxHp * 0.3);
-			el.ammo.textContent = s.melee ? '∞' : s.reloading ? '--' : s.ammo; el.mag.textContent = s.melee ? '' : '/ ' + s.mag; el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', !s.melee && s.ammo <= Math.ceil(s.mag * 0.25));
+			el.ammo.textContent = s.melee ? '∞' : s.reloading ? '--' : s.ammo; el.mag.textContent = s.melee ? '' : '/ ' + (s.reserve ?? s.mag); el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', !s.melee && s.ammo <= Math.ceil(s.mag * 0.25));
 			el.reload.classList.toggle('on', s.reloading); el.reload.firstElementChild.style.width = (s.reloadFrac * 100) + '%';
 			el.timer.textContent = s.time === null ? '' : Math.max(0, Math.ceil(s.time));
 			el.botHp.style.width = (s.botHp / (s.botMax ?? s.maxHp) * 100) + '%';

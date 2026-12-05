@@ -435,3 +435,10 @@ test('겨울 로비: 트리는 통과 불가, 특별한 선물은 트리 단상 
 	assert.ok(!C.overlapsAny({ x: M.TREE.x, y: 0.5, z: M.TREE.z + 4 }, 0.3, 1.7, w.colliders)); // 바로 앞 길은 열려 있다
 	assert.equal(w.gift.x, M.GIFTS[M.SECRET_GIFT][0]);
 });
+
+test('탄 제한: 예비 탄만큼만 장전된다', async () => {
+	const R = await import('../src/core/rules.js'), Wp = await import('../src/core/weapons.js');
+	assert.equal(R.reloadTake(5, 20, 40), 15); assert.equal(R.reloadTake(0, 20, 8), 8); assert.equal(R.reloadTake(0, 20, 0), 0); assert.equal(R.reloadTake(3, 20, null), 17);
+	assert.equal(R.reserveFor(Wp.WEAPONS.vx7), Wp.WEAPONS.vx7.mag * R.RULES.reserveMags);
+	assert.equal(R.reserveFor(Wp.WEAPONS.knife), 0);
+});
