@@ -181,7 +181,7 @@ export function createUi(api) {
 	$('on-create').onclick = () => { sfx.play('click'); goOnline('create'); };
 	$('on-join').onclick = () => { sfx.play('click'); goOnline('join'); };
 	// ---- 모드 선택 / 눈싸움 (WINTER 이벤트) ----
-	const FORCE_WINTER = /[?&]winter\b/.test(location.search), snowSel = { map: 'sled' };
+	const FORCE_WINTER = !!window.__WINTER || /[?&]winter\b/.test(location.search), snowSel = { map: 'sled' };
 	const imgSkin = id => `${import.meta.env?.BASE_URL ?? './'}models/skins/${id}.png`;
 	const RAR = { common: '일반', rare: '희귀', epic: '에픽' };
 	function renderModes() {
