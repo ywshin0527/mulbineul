@@ -225,8 +225,11 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.(dt);
-		const sc = this.lobbyDecor?.secret; // 꼭대기까지 올라가 케이스 곁에 서면 발견
-		if (sc?.visible && Math.hypot(player.pos.x - sc.position.x, player.pos.z - sc.position.z) < RULES.secretCaseReach && Math.abs(player.pos.y + 0.9 - sc.position.y) < RULES.secretCaseReach) this.onSecret?.();
+		const pt = this.map.portal; // 광장 포탈: 밟으면 트리 꼭대기로
+		this.portalCd = Math.max(0, (this.portalCd ?? 0) - dt);
+		if (pt && !this.portalCd && player.pos.y < 1.5 && Math.hypot(player.pos.x - pt.x, player.pos.z - pt.z) < pt.r) {
+			player.pos.x = pt.dest.x; player.pos.y = pt.dest.y + 0.05; player.pos.z = pt.dest.z; player.vel.x = player.vel.y = player.vel.z = 0; this.portalCd = 1.5; sfx.play('go');
+		}
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;

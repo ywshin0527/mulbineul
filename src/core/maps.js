@@ -110,13 +110,11 @@ const LOBBY_THEME = { sky: [0x05030c, 0x1a0b33, 0x3a1466], fog: 0x1a0c33, fogDen
 	sunPower: 1.7, hemi: [0x8a6cff, 0x1a1030, 1.5], accent: 0x40d0ff, floor: 'tile', wall: 'metal', crate: 'metal', env: 1.0 };
 // 로비 크기: 광장은 x ±20 구역, 사격장은 게이트를 지나 x ±40까지 넓어진다.
 const LOBBY_DIM = { hx: 40, hz: 48 };
-// 겨울 트리 오르기: 점프(최대 ~1.2m)로 한 칸씩 오르는 가지 발판 나선. 마지막 발판 위가 히든 케이스 자리.
-export const TREE = { x: 0, z: 6, base: 0.35, step: 1.05, count: 6, w: 1.4, thick: 0.3, turn: 1.15, r0: 2.2, dr: 0.1, endAngle: 0.56 };
-export function treeLedges(t = TREE) {
-	return Array.from({ length: t.count }, (_, i) => {
-		const a = t.endAngle - (t.count - 1 - i) * t.turn, r = t.r0 - i * t.dr;
-		return { x: t.x + Math.cos(a) * r, z: t.z + Math.sin(a) * r, top: t.base + t.step * (i + 1), w: t.w };
-	});
+// 겨울 트리: 광장의 포탈을 밟으면 꼭대기 가지 발판(perch)으로 순간이동. 히든 케이스는 그 곁에 걸려 있다.
+export const TREE = { x: 0, z: 6, base: 0.35, perchR: 2.2, perchAngle: 0.56, perchTop: 6.65, perchSize: 1.4, thick: 0.3, portal: { x: 0, z: 12.6, r: 0.9 } };
+export function treePerch(t = TREE) {
+	const ux = Math.cos(t.perchAngle), uz = Math.sin(t.perchAngle);
+	return { x: t.x + ux * t.perchR, z: t.z + uz * t.perchR, top: t.perchTop, w: t.perchSize, ux, uz };
 }
 
 export function buildLobby({ winter = false } = {}) {
@@ -131,8 +129,8 @@ export function buildLobby({ winter = false } = {}) {
 		B(-13, 14, 3, 2.4, 3, 0, 'pillar', true), B(13, 14, 3, 2.4, 3, 0, 'pillar', true),
 		B(-14, 22, 4, 1.2, 3, 0, 'crate', true), B(14, 22, 4, 1.2, 3, 0, 'crate', true),
 	];
-	const ledges = winter ? treeLedges() : [];
-	for (const l of ledges) props.push(B(l.x, l.z, l.w, TREE.thick, l.w, l.top - TREE.thick, 'platform', true));
+	const perch = winter ? treePerch() : null;
+	if (perch) props.push(B(perch.x, perch.z, perch.w, TREE.thick, perch.w, perch.top - TREE.thick, 'platform', true));
 	const board = (x, z) => ({ x, z, move: 0, speed: 0, kind: 'board', scale: 1.8, hitPad: 0.45 }); // 큼직한 과녁(보이는 크기와 판정이 함께 커짐)
 	const range = {
 		counterZ: -4, hall: { minX: -40, maxX: 40 },
@@ -156,6 +154,6 @@ export function buildLobby({ winter = false } = {}) {
 		{ text: 'SHOTTER', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
 	];
 	const m = assemble('lobby', 'LOBBY', LOBBY_THEME, props, [{ x: 0, z: 16 }], { range, signs }, LOBBY_DIM);
-	m.waypoints = []; m.ledges = ledges;
+	m.waypoints = []; m.perch = perch; m.portal = winter ? { ...TREE.portal, dest: { x: perch.x, y: perch.top, z: perch.z } } : null;
 	return m;
 }

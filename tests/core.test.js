@@ -426,3 +426,11 @@ test('히든 케이스: 계정당 1회, 다 모으면 티켓', async () => {
 	const all = P.defaultSave(); all.ownedSkins = ['stock', ...N.boxSkins().map(x => x.id)];
 	const d = P.openSecretCase(all, 0); assert.ok(d.dup && d.save.tickets === N.SNOW.secretCaseTickets);
 });
+
+test('겨울 로비: 포탈 도착지는 꼭대기 발판 위, 평소엔 없음', async () => {
+	const M = await import('../src/core/maps.js'), C = await import('../src/core/collision.js');
+	assert.equal(M.buildLobby().portal, null);
+	const w = M.buildLobby({ winter: true }), d = w.portal.dest;
+	assert.ok(w.perch && Math.hypot(w.portal.x - w.perch.x, w.portal.z - w.perch.z) > 5);
+	assert.ok(w.colliders.some(b => d.x > b.minX && d.x < b.maxX && d.z > b.minZ && d.z < b.maxZ && Math.abs(b.maxY - d.y) < 0.01));
+});
