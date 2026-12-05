@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WEAPONS, SKINS } from '../src/core/weapons.js';
+import { WEAPONS, SKINS, applyBalance, balanceLive, PATCH_AT } from '../src/core/weapons.js';
+applyBalance(true); // 테스트는 패치가 적용된 수치를 기준으로 한다
 import { DAILY_MISSIONS, explosionDamage, meleeHit, reflectVelocity, stepProjectile, RULES, damageFor, currentSpread, roundOutcome, matchWinner, rankFor, matchReward, botProfile } from '../src/core/rules.js';
 import { moveBody, rayBox, rayBoxes, hitboxes, hasLineOfSight, makeBox } from '../src/core/collision.js';
 import { buildMap, MAP_IDS } from '../src/core/maps.js';
@@ -443,4 +444,12 @@ test('탄 제한: 예비 탄만큼만 장전된다', async () => {
 	assert.equal(R.reloadTake(5, 20, 40), 15); assert.equal(R.reloadTake(0, 20, 8), 8); assert.equal(R.reloadTake(0, 20, 0), 0); assert.equal(R.reloadTake(3, 20, null), 17);
 	assert.equal(R.reserveFor(Wp.WEAPONS.vx7), Wp.WEAPONS.vx7.mag * R.RULES.reserveMags);
 	assert.equal(R.reserveFor(Wp.WEAPONS.knife), 0);
+});
+
+test('밸런스 패치는 12/6 13:00 KST 전에는 적용되지 않는다', () => {
+	assert.ok(!balanceLive(PATCH_AT - 1)); assert.ok(balanceLive(PATCH_AT));
+	applyBalance(false);
+	assert.equal(WEAPONS.vx7.damage, 38); assert.equal(WEAPONS.revolver.mag, 6); assert.ok(!WEAPONS.ecannon.premium && WEAPONS.ecannon.price === 450); assert.ok(!WEAPONS.knife.melee.alt && WEAPONS.knife.moveMult === 1.15);
+	applyBalance(true);
+	assert.equal(WEAPONS.vx7.damage, 10); assert.equal(WEAPONS.revolver.mag, 8); assert.ok(WEAPONS.ecannon.premium); assert.ok(WEAPONS.knife.melee.alt.backstab === 200);
 });

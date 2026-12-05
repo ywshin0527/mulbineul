@@ -1,6 +1,6 @@
 import { moveBody, BODY } from '../core/collision.js';
 import { RULES, clamp, reloadTake, reserveFor, currentSpread, bloomAfterShot, bloomRecover } from '../core/rules.js';
-import { WEAPONS, DEFAULT_LOADOUT } from '../core/weapons.js';
+import { WEAPONS, DEFAULT_LOADOUT, balanceLive } from '../core/weapons.js';
 
 export class Player {
 	constructor() {
@@ -17,7 +17,7 @@ export class Player {
 	get speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
 	resetRound(spawn, facingZ, infinite = false) {
-		this.infinite = infinite;
+		this.infinite = infinite || !balanceLive(); // 탄 제한도 패치 시각 이후에만
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
 		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
 		this.hp = RULES.maxHealth; this.alive = true; this.stunT = 0; this.slideT = 0; this.crouch = false; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;

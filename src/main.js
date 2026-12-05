@@ -1,4 +1,4 @@
-import { WEAPONS, CATEGORIES, CATEGORY_LABEL, weaponsOf } from './core/weapons.js';
+import { WEAPONS, CATEGORIES, CATEGORY_LABEL, weaponsOf, applyBalance } from './core/weapons.js';
 import { createRenderer } from './engine/render.js';
 import { Input } from './game/input.js';
 import { createHud } from './game/hud.js';
@@ -57,6 +57,7 @@ let patchTimer = null;
 function schedulePatchPopup() {
 	clearTimeout(patchTimer); const at = nextPatchAt(); if (at === null) return;
 	patchTimer = setTimeout(function fire() {
+		applyBalance(true); // 열려 있던 탭에도 1시에 새 수치가 적용된다
 		if (!accountId) return;
 		if (['live', 'countdown', 'roundEnd', 'cine'].includes(game.state)) { patchTimer = setTimeout(fire, 15000); return; }
 		const un = unseenPatches(save.seenPatch ?? 0); if (un.length) ui.patchNotes(un, () => { save.seenPatch = latestPatch(); persist(); });

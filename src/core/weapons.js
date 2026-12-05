@@ -234,3 +234,255 @@ Object.assign(SKINS.frost, { motion: { bob: 0.45, kick: 0.8, float: [0.004, 2.2]
 Object.assign(SKINS.snowman, { motion: { bob: 1.5, kick: 0.6, sag: 0.018 } });
 Object.assign(SKINS.aurora, { motion: { float: [0.013, 1.5], wobble: [0.02, 1.2], kick: 0.9 } });
 export const SKIN_ORDER = Object.keys(SKINS);
+
+// ───── 12/6 13:00 KST 밸런스 패치 ─────
+// 코드는 미리 배포돼 있고, 수치만 이 시각이 지나야 바뀐다(패치노트도 같은 시각에 뜬다). 아래 표는 무기별 {old: 패치 전, now: 패치 후} — null이면 그 항목이 없다.
+export const PATCH_AT = Date.parse('2026-12-06T13:00:00+09:00');
+export const balanceLive = (now = Date.now()) => now >= PATCH_AT || (typeof window !== 'undefined' && (!!window.__WINTER || /[?&]winter\b/.test(window.location?.search ?? '')));
+export const BALANCE = {
+ "vx7": {
+  "old": {
+   "headMult": 1.9,
+   "desc": "표준 돌격소총. 탄창 20발, 연사 중 아래로 당겨 반동을 잡으세요.",
+   "damage": 38
+  },
+  "now": {
+   "headMult": 2.5,
+   "desc": "표준 돌격소총. 한 발 10, 헤드 25. 탄창 20발, 연사 중 아래로 당겨 반동을 잡으세요.",
+   "damage": 10
+  }
+ },
+ "longshot": {
+  "old": {
+   "hitPad": 0.2
+  },
+  "now": {
+   "hitPad": 0.55
+  }
+ },
+ "airsoft": {
+  "old": {
+   "desc": "가볍고 정확한 반자동 소총. 이동 중에도 탄이 잘 모입니다.",
+   "damage": 48,
+   "interval": 0.14
+  },
+  "now": {
+   "desc": "연사가 매우 빠른 가벼운 소총. 한 발은 9로 약하지만 이동 중에도 탄이 잘 모입니다.",
+   "damage": 9,
+   "interval": 0.075
+  }
+ },
+ "ecannon": {
+  "old": {
+   "price": 450,
+   "premium": null
+  },
+  "now": {
+   "price": 1500,
+   "premium": true
+  }
+ },
+ "beam": {
+  "old": {
+   "price": 550,
+   "premium": null
+  },
+  "now": {
+   "price": 1800,
+   "premium": true
+  }
+ },
+ "breaker": {
+  "old": {
+   "damage": 24
+  },
+  "now": {
+   "damage": 9
+  }
+ },
+ "bow": {
+  "old": {
+   "hitPad": 0.05
+  },
+  "now": {
+   "hitPad": 0.5
+  }
+ },
+ "crossbow": {
+  "old": {
+   "hitPad": 0.05
+  },
+  "now": {
+   "hitPad": 0.5
+  }
+ },
+ "eagle": {
+  "old": {
+   "desc": "한 발 120의 대형 권총. 반동이 큽니다.",
+   "damage": 120
+  },
+  "now": {
+   "desc": "한 발 45의 대형 권총. 반동이 큽니다.",
+   "damage": 45
+  }
+ },
+ "dagger": {
+  "old": {
+   "mag": 3,
+   "damage": 75
+  },
+  "now": {
+   "mag": 5,
+   "damage": 55
+  }
+ },
+ "sprayer": {
+  "old": {
+   "price": 100,
+   "premium": null
+  },
+  "now": {
+   "price": 1200,
+   "premium": true
+  }
+ },
+ "revolver": {
+  "old": {
+   "mag": 6,
+   "desc": "6연발 리볼버. 한 발 100, 헤드샷 200(즉사). 장전이 느리고 반동이 큽니다.",
+   "damage": 100,
+   "interval": 0.55
+  },
+  "now": {
+   "mag": 8,
+   "desc": "8연발 리볼버. 한 발 30, 헤드샷 60. 연사가 빠르고 반동이 큽니다.",
+   "damage": 30,
+   "interval": 0.3
+  }
+ },
+ "knife": {
+  "old": {
+   "moveMult": 1.15,
+   "desc": "가장 빠른 근접 무기. 이동 속도가 오르고, 등 뒤를 찌르면 200 피해(즉사)를 줍니다.",
+   "damage": 60,
+   "melee": {
+    "reach": 2.3,
+    "arc": 80,
+    "backstab": 200
+   }
+  },
+  "now": {
+   "moveMult": 0.95,
+   "desc": "가장 빠른 근접 무기(그래도 들면 느려집니다). 좌클릭은 평범한 베기, 우클릭 찌르기를 상대 등 뒤에서 하면 체력이 전부 닳습니다.",
+   "damage": 45,
+   "melee": {
+    "reach": 2.3,
+    "arc": 80,
+    "alt": {
+     "damage": 45,
+     "interval": 0.9,
+     "reach": 2.3,
+     "arc": 80,
+     "swing": "thrust",
+     "backstab": 200
+    }
+   }
+  }
+ },
+ "axe": {
+  "old": {
+   "moveMult": 1,
+   "desc": "느리지만 한 번에 110을 입히는 묵직한 도끼.",
+   "damage": 110
+  },
+  "now": {
+   "moveMult": 0.85,
+   "desc": "느리지만 한 번에 85를 입히는 묵직한 도끼.",
+   "damage": 85
+  }
+ },
+ "katana": {
+  "old": {
+   "moveMult": 1.1,
+   "pose": {
+    "pos": [
+     0.04,
+     0,
+     0.04
+    ],
+    "rot": [
+     0.45,
+     0.25,
+     0
+    ]
+   },
+   "desc": "넓은 범위와 긴 사거리의 카타나.",
+   "swing": "slash",
+   "damage": 85,
+   "interval": 0.5,
+   "melee": {
+    "reach": 3,
+    "arc": 100
+   }
+  },
+  "now": {
+   "moveMult": 0.9,
+   "pose": {
+    "pos": [
+     0,
+     -0.12,
+     0.02
+    ],
+    "rot": [
+     1.15,
+     0,
+     0.12
+    ]
+   },
+   "desc": "넓은 범위와 긴 사거리의 카타나. 좌클릭 빠른 베기 / 우클릭 강한 내려치기.",
+   "swing": "sweep",
+   "damage": 55,
+   "interval": 0.45,
+   "melee": {
+    "reach": 3,
+    "arc": 100,
+    "alt": {
+     "damage": 120,
+     "interval": 1.1,
+     "reach": 3.4,
+     "arc": 130,
+     "swing": "heavy"
+    }
+   }
+  }
+ },
+ "spear": {
+  "old": {
+   "moveMult": 1,
+   "damage": 95
+  },
+  "now": {
+   "moveMult": 0.85,
+   "damage": 75
+  }
+ },
+ "timber": {
+  "old": {
+   "moveMult": 0.95,
+   "desc": "자루가 긴 장작 도끼. 느리지만 한 방에 130을 입힙니다.",
+   "damage": 130
+  },
+  "now": {
+   "moveMult": 0.8,
+   "desc": "자루가 긴 장작 도끼. 느리지만 한 방에 100을 입힙니다.",
+   "damage": 100
+  }
+ }
+};
+export function applyBalance(live) {
+	for (const [id, b] of Object.entries(BALANCE)) {
+		const w = WEAPONS[id]; if (!w) continue;
+		for (const [k, v] of Object.entries(live ? b.now : b.old)) { if (v === null) delete w[k]; else w[k] = JSON.parse(JSON.stringify(v)); }
+	}
+}
+applyBalance(balanceLive());
