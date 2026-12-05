@@ -2,7 +2,7 @@ import { WEAPONS, WEAPON_ORDER, botWeaponIds, SKINS, SKIN_ORDER, CATEGORIES, CAT
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
 import { KEY_ACTIONS, bindKey, codeLabel } from '../core/keys.js';
-import { PATCHES } from '../core/patchnotes.js';
+import { visiblePatches } from '../core/patchnotes.js';
 import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } from '../core/rules.js';
 import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
@@ -254,7 +254,7 @@ export function createUi(api) {
 		$('pt-list').innerHTML = list.map(p => `<div class="pt"><h3>${p.title}<small>${p.date}</small></h3><ul>${p.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('');
 		$('patch').classList.remove('hidden'); $('pt-ok').onclick = () => { $('patch').classList.add('hidden'); sfx.play('click'); onClose?.(); };
 	}
-	$('set-patch').onclick = () => patchNotes(PATCHES);
+	$('set-patch').onclick = () => patchNotes(visiblePatches());
 	function renderSettings() {
 		const s = api.save().settings; renderKeys();
 		const bind = (id, oid, key, fmt) => { const i = $(id); i.value = s[key]; $(oid).textContent = fmt(s[key]); i.oninput = () => { const n = api.save(); n.settings[key] = +i.value; $(oid).textContent = fmt(+i.value); api.setSave(n, true); }; };

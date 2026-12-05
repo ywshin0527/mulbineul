@@ -1,9 +1,13 @@
 // 패치노트: id가 클수록 최신. 계정별 save.seenPatch 이후의 것만 자동으로 보여 준다.
 export const PATCHES = [
+	// at: 공개 시각(ISO). 이 시각 전에는 목록·자동 팝업에 나타나지 않는다. (내용은 이벤트 확정 후 수정하세요)
+	{ id: 6, at: '2026-12-06T13:00:00+09:00', date: '12/6', title: '❄ WINTER EVENT 오픈', items: ['WINTER EVENT가 시작되었어요! 로비에서 확인하세요', '자세한 이벤트 내용과 보상은 곧 이곳에 업데이트됩니다'] },
 	{ id: 5, date: '12/5', title: '조작 설정 · 앉기 · 밸런스', items: ['로비에 겨울 이벤트(WINTER EVENT) 카운트다운이 생겼어요 — 12/6(일) 오후 1시 오픈', '랭크전: 10판 전에는 \'언랭크\', 봇이 훨씬 강해졌어요 / 스토리는 갈수록 어렵고 최종 보스는 체력 1000에 모든 총기를 써요', '신규 맵 HARBOR, 사격장 과녁이 커졌어요', '일일 임무를 새로 바꾸고 보상 코인을 줄였어요 (하루 전부 90코인)', '무기 가격을 전체적으로 크게 낮췄어요 (앞으로 추가될 프리미엄 무기가 비싸요)', '설정에서 키를 원하는 대로 바꿀 수 있어요 (이동·점프·슬라이드·장전·무기 슬롯 등)', '앉기 추가 — 가만히 선 채로 슬라이드 키를 누르면 앉고, 다시 누르면 일어나요 (앉으면 몸이 작아지고 느려져요)', '스나이퍼 줌 배율 강화, 사거리 대폭 증가 / 산탄총 사거리·집탄 개선', '석궁 추가 (주무기, 조준경 줌 · 스나이퍼보다 약함)', '패치노트 추가 (설정에서 다시 볼 수 있어요)'] },
 	{ id: 4, date: '12/5', title: '사격장 · 근접 모션', items: ['사격장이 훨씬 넓어지고 거리별 과녁이 생겼어요', '사격장 안에서는 모든 무기를 무료로 체험할 수 있어요 (B 키)', '근접 무기 휘두르는 모션 (베기·내려찍기·찌르기)', 'C4: 좌클릭으로 던지고 우클릭(모바일 AIM)으로 폭파', '모바일 플레이 버튼 크기 축소'] },
 	{ id: 3, date: '12/4', title: '새 무기 · 랭크 배치', items: ['활 · 창 · 장작 도끼 · 지뢰 · C4 추가', '랭크전은 10판을 치러야 티어가 공개돼요 (배치고사)'] },
 	{ id: 2, date: '12/4', title: '보조무기 · 이벤트', items: ['분사총 · 리볼버 · 테이저(5초 기절) 추가', '나이프로 등을 찌르면 즉사급 피해, 모바일 자동 공격 옵션', '12/4~12/6 접속 이벤트: 스나이퍼 지급'] },
 ];
-export const LATEST_PATCH = PATCHES[0].id;
-export const unseenPatches = (seen = 0, max = 3) => PATCHES.filter(p => p.id > seen).slice(0, max);
+const isOpen = (p, now) => !p.at || Date.parse(p.at) <= now;
+export const visiblePatches = (now = Date.now()) => PATCHES.filter(p => isOpen(p, now));
+export const latestPatch = (now = Date.now()) => visiblePatches(now)[0].id;
+export const unseenPatches = (seen = 0, max = 3, now = Date.now()) => visiblePatches(now).filter(p => p.id > seen).slice(0, max);

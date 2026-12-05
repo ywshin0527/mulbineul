@@ -6,7 +6,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
-import { unseenPatches, LATEST_PATCH } from './core/patchnotes.js';
+import { unseenPatches, latestPatch } from './core/patchnotes.js';
 import { rankFor, isPlacing, rankLabel } from './core/rules.js';
 import { claimEvents } from './core/events.js';
 import { todayKey } from './core/progress.js';
@@ -47,7 +47,7 @@ function enterAccount(id, seed) {
 	applySettings(); toMenu();
 	if (ev.granted.length) setTimeout(() => ui.eventToast(ev.granted), 600);
 	const un = unseenPatches(save.seenPatch ?? 0);
-	if (un.length) setTimeout(() => ui.patchNotes(un, () => { save.seenPatch = LATEST_PATCH; persist(); }), 1200);
+	if (un.length) setTimeout(() => ui.patchNotes(un, () => { save.seenPatch = latestPatch(); persist(); }), 1200);
 	return true;
 }
 let lastCfg = null, lastChapter = null;
@@ -145,6 +145,11 @@ trialBtn.onclick = () => toggleTrial(trialEl.classList.contains('hidden'));
 document.getElementById('tr-close').onclick = () => toggleTrial(false);
 window.addEventListener('keydown', e => { if (input.map(e.code) === 'KeyB' && game.inRange && game.state === 'lobby' && !e.repeat) toggleTrial(trialEl.classList.contains('hidden')); });
 game.onRange = (v) => { document.body.classList.toggle('in-range', v); trialBtn.classList.toggle('hidden', !v); if (!v) trialEl.classList.add('hidden'); };
+// 접속 중에 공개 시각이 지나면(예: 이벤트 오픈) 로비에서 패치노트를 띄운다
+setInterval(() => {
+	if (!accountId || game.state !== 'lobby' || !document.getElementById('patch').classList.contains('hidden')) return;
+	const un = unseenPatches(save.seenPatch ?? 0); if (un.length) ui.patchNotes(un, () => { save.seenPatch = latestPatch(); persist(); });
+}, 20000);
 let touch = null;
 if (isTouchDevice()) {
 	document.body.classList.add('is-touch');

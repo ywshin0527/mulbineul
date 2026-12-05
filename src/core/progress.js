@@ -1,7 +1,7 @@
 // 저장 데이터 순수 함수 (저장소는 외부에서 주입)
 import { SKINS, WEAPONS, DEFAULT_LOADOUT } from './weapons.js';
 import { DAILY_MISSIONS, RULES } from './rules.js';
-import { LATEST_PATCH } from './patchnotes.js';
+import { latestPatch } from './patchnotes.js';
 
 // 게임 이름을 바꿔도 기존 저장 데이터가 유지되도록 키는 그대로 둔다
 export const SAVE_KEY = 'rival-zero-save-v1';
@@ -25,7 +25,7 @@ const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(
 export function defaultSave() {
 	return { rp: 0, rankedPlayed: 0, coins: 0, chapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
-		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false, keys: {} }, seenPatch: LATEST_PATCH, seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
+		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false, keys: {} }, seenPatch: latestPatch(), seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
 
 export function loadSave(storage) {

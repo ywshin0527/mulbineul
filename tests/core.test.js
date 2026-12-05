@@ -360,7 +360,9 @@ test('키 설정: 바꾸기·맞바꿈·기본 키 차단', async () => {
 	assert.equal(K.remapCode(m, 'ArrowUp'), 'KeyS'); assert.equal(K.remapCode(m, 'KeyS'), 'KeyW');
 	assert.deepEqual(K.bindKey(K.bindKey({}, 'jump', 'KeyX'), 'jump', 'Space'), {}); assert.equal(K.codeLabel('KeyW'), 'W'); assert.equal(K.codeLabel('Digit3'), '3');
 	assert.ok(R.RULES.crouchHeight < 1.8 && R.RULES.crouchSpeed < 1);
-	assert.deepEqual(P.unseenPatches(P.LATEST_PATCH), []); assert.ok(P.unseenPatches(0).length > 0 && P.unseenPatches(0, 1)[0].id === P.LATEST_PATCH);
+	const before = Date.parse('2026-12-06T12:59:00+09:00'), after = Date.parse('2026-12-06T13:00:01+09:00');
+	assert.deepEqual(P.unseenPatches(P.latestPatch(before), 3, before), []); assert.ok(P.unseenPatches(0, 1, before)[0].id < 6); // 공개 시각 전에는 안 보인다
+	assert.equal(P.unseenPatches(P.latestPatch(before), 3, after)[0].id, 6); assert.equal(P.latestPatch(after), 6); // 시각이 지나면 새 패치로 나타난다
 });
 
 test('이벤트 카운트다운', async () => {
