@@ -678,6 +678,7 @@ export class Game {
 		const throwable = w.category === 'utility' || w.type === 'throwing';
 		this.viewmodel.update(dt, { speed: player.alive ? player.speed : 0, onGround: player.onGround, ads: player.ads, look: this.input.look, weapon: w, hidden: throwable && player.ammo[w.id] <= 0 });
 		this.hud.scope(player.ads && w.scope && player.alive);
+		const sightOn = player.ads && w.sight === 'reddot' && player.alive; this.hud.sight(sightOn);
 		// 봇
 		for (const d of this.dummies) { d.mesh.position.set(d.pos.x, 0, d.pos.z); if (d.board) d.mesh.rotation.x += ((d.alive ? 0 : -1.45) - d.mesh.rotation.x) * Math.min(1, dt * 10); else animateHumanoid(d.mesh, dt, d.spd, !d.alive); }
 		if (this.botMesh && bot) {

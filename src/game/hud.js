@@ -12,7 +12,7 @@ export const slotHtml = (s, tag = 'div') => s.loadout.map((id, i) => {
 }).join('');
 
 export function createHud() {
-	const el = { hud: $('hud'), scope: $('scope'), cross: $('crosshair'), hit: $('hitmarker'), timer: $('timer'), botHp: $('botHp').firstElementChild,
+	const el = { hud: $('hud'), scope: $('scope'), sightEl: $('reddot'), cross: $('crosshair'), hit: $('hitmarker'), timer: $('timer'), botHp: $('botHp').firstElementChild,
 		hpFill: $('hpFill'), hpNum: $('hpNum'), hpBox: $('hpBox'), ammo: $('ammo'), mag: $('mag'), wName: $('wName'), ammoBox: $('ammoBox'), reload: $('reloadBar'),
 		banner: $('banner'), count: $('count'), vig: $('hurtVignette'), ind: $('dmgInd'), fl: $('floaters'), slots: $('slots'), sP: $('scoreP'), sB: $('scoreB'), botName: $('botName') };
 	let bannerT = 0, hitT = 0, vigT = 0, lastSlots = '';
@@ -43,6 +43,7 @@ export function createHud() {
 			el.vig.style.opacity = Math.min(1, 0.4 + dmg / 40); clearTimeout(vigT); vigT = setTimeout(() => { el.vig.style.opacity = 0; }, 250);
 			const i = document.createElement('i'); i.style.transform = `rotate(${-angle}rad)`; el.ind.appendChild(i); setTimeout(() => i.remove(), 900);
 		},
+		sight(on) { el.sightEl.classList.toggle('hidden', !on); if (on) el.cross.style.display = 'none'; },
 		scope(on) { el.scope.classList.toggle('hidden', !on); el.cross.style.display = on ? 'none' : ''; },
 		update(s) {
 			el.hpFill.style.width = (s.hp / s.maxHp * 100) + '%'; el.hpNum.textContent = Math.ceil(s.hp); el.hpBox.classList.toggle('low', s.hp <= s.maxHp * 0.3);

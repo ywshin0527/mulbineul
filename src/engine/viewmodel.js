@@ -155,7 +155,7 @@ export function createViewmodel(gunScene) {
 			const mo = SKINS[curSkin]?.motion ?? {}; st.clock = (st.clock ?? 0) + dt;
 			const bobX = Math.sin(st.bob) * 0.008 * sp * (1 - st.ads) * (mo.bob ?? 1), bobY = Math.abs(Math.cos(st.bob)) * 0.01 * sp * (1 - st.ads) * (mo.bob ?? 1);
 			const kk = st.kick * (mo.kick ?? 1);
-			const hip = [0.19, -0.2, -0.42], aim = [0, -0.1, -0.32];
+			const hip = [0.19, -0.2, -0.42], aim = weapon?.adsPos ?? [0, -0.1, -0.32];
 			const rl = Math.sin(Math.min(1, st.reload) * Math.PI);
 			const swap = st.swap * st.swap;
 			holder.position.set(hip[0] + (aim[0] - hip[0]) * st.ads + bobX + st.swayX,
