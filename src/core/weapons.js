@@ -60,7 +60,7 @@ const RAW = {
 	pivot: {
 		desc: '소음기가 달린 권총. 쏴도 상대가 위치를 알아채지 못합니다.',
 		id: 'pivot', category: 'secondary', silenced: true, name: 'PIVOT', label: '소음 권총', type: 'pistol', slot: 8, auto: false, model: 'pistol', viewLen: 0.36,
-		damage: 44, headMult: 2.0, interval: 0.17, mag: 12, reload: 1.35, pellets: 1,
+		damage: 34, headMult: 2.0, interval: 0.2, mag: 12, reload: 1.35, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.7, bloomMax: 3.0, bloomRecover: 7, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 1.0, recoilYaw: 0.35, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 0, tracer: 0xffd27a,
@@ -334,6 +334,16 @@ export const BALANCE = {
    "hitPad": 0.5
   }
  },
+ "pivot": {
+  "old": {
+   "damage": 44,
+   "interval": 0.17
+  },
+  "now": {
+   "damage": 34,
+   "interval": 0.2
+  }
+ },
  "eagle": {
   "old": {
    "desc": "한 발 120의 대형 권총. 반동이 큽니다.",
@@ -497,7 +507,10 @@ export const BALANCE = {
   }
  }
 };
+// 패치 시각 전에는 새 무기(RPG·유탄 발사기)를 무기고·상점·상자 풀에서 숨긴다
+const ORDER_ALL = [...WEAPON_ORDER], NEW_WEAPONS = ['rpg', 'launcher'];
 export function applyBalance(live) {
+	WEAPON_ORDER.length = 0; WEAPON_ORDER.push(...ORDER_ALL.filter(id => live || !NEW_WEAPONS.includes(id)));
 	for (const [id, b] of Object.entries(BALANCE)) {
 		const w = WEAPONS[id]; if (!w) continue;
 		for (const [k, v] of Object.entries(live ? b.now : b.old)) { if (v === null) delete w[k]; else w[k] = JSON.parse(JSON.stringify(v)); }
