@@ -149,7 +149,7 @@ const RAW = {
 	rpg: {
 		desc: '폭발하는 로켓을 쏘는 RPG. 한 발 쏘고 장전해야 합니다. 직격 100, 폭발은 중심 70에서 바깥으로 약해지며, 코앞에서 맞아도(자폭 주의) 피해가 들어갑니다.',
 		id: 'rpg', category: 'primary', name: 'RPG-7', label: 'RPG', type: 'launcher', auto: false, model: 'rpg', viewLen: 0.95,
-		damage: 70, interval: 1.2, mag: 1, reload: 3.2, moveMult: 0.85, hitPad: 0.35, price: 650, tracer: 0xffb066,
+		damage: 70, interval: 1.2, mag: 1, reload: 1.8, moveMult: 0.85, hitPad: 0.35, price: 650, tracer: 0xffb066,
 		adsFov: 0.8, adsSpread: 0.3, sight: 'reddot', adsPos: [0, -0.15, -0.3],
 		projectile: { speed: 42, gravity: 1.5, explode: { radius: 5, direct: 100 }, rocket: true },
 		pose: { pos: [0.08, -0.02, 0.1], rot: [0.0, 0.1, 0.0] },

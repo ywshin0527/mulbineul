@@ -363,7 +363,68 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'snowball': snowball, 'crossbow': crossbow, 'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+
+def zlathe(profile, y=0.0, x=0.0, sections=32):
+	"""(반지름, z) 프로파일을 z축(총구 방향) 둘레로 회전한 메시. 앞 = -z."""
+	m = lathe([(r, z) for r, z in profile], sections)
+	m.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+	m.apply_translation([x, y, 0]); m.fix_normals(); return m
+
+
+def rpg():
+	"""RPG-7: 올리브 발사관 + 나무 열 차폐대 + 앞으로 튀어나온 탄두 + 뒤 나팔. 앞 = -z."""
+	OLIVE, WOODRPG, TAN = (0.22, 0.26, 0.15), (0.40, 0.24, 0.12), (0.30, 0.24, 0.15)
+	Y = 0.07
+	tube = zlathe([(0.0, 0.32), (0.031, 0.32), (0.031, -0.36), (0.0, -0.36)], Y)
+	flare = zlathe([(0.0, 0.50), (0.052, 0.50), (0.047, 0.44), (0.031, 0.32), (0.0, 0.32)], Y)
+	warhead = zlathe([(0.0, -0.34), (0.026, -0.34), (0.034, -0.42), (0.060, -0.50), (0.064, -0.56), (0.050, -0.64), (0.026, -0.72), (0.012, -0.76), (0.0, -0.77)], Y)
+	ring_front = zlathe([(0.0, -0.36), (0.040, -0.36), (0.040, -0.39), (0.0, -0.39)], Y)
+	shield = zlathe([(0.0, -0.02), (0.039, -0.02), (0.039, -0.27), (0.0, -0.27)], Y)
+	band = [zlathe([(0.0, z), (0.042, z), (0.042, z - 0.016), (0.0, z - 0.016)], Y) for z in (-0.02, -0.27)]
+	grip = prism([(0.07, 0.03), (0.095, 0.03), (0.11, -0.12), (0.05, -0.125), (0.04, 0.0)], 0.032, x=0.0)
+	fgrip = prism([(-0.14, 0.03), (-0.09, 0.03), (-0.085, -0.10), (-0.145, -0.105)], 0.03)
+	guard = prism([(0.0, 0.02), (0.07, 0.02), (0.07, 0.005), (0.015, -0.03)], 0.012)
+	rail = box(0.018, 0.012, 0.16, 0, Y + 0.037, 0.18)
+	body = box(0.03, 0.03, 0.05, 0, Y + 0.052, 0.20)
+	dot = cyl(0.014, 0.07, 0.24, Y + 0.075, sections=16)
+	lens = cyl(0.0115, 0.004, 0.172, Y + 0.075, sections=16)
+	parts = [(tube, mat('tube', OLIVE, 0.55, 0.5)), (flare, mat('flare', OLIVE, 0.55, 0.5)), (warhead, mat('warhead', (0.16, 0.18, 0.12), 0.6, 0.45)),
+		(ring_front, mat('ring', BLACK, 0.7, 0.4)), (shield, mat('shield', WOODRPG, 0.0, 0.72)), (grip, mat('grip', TAN, 0.0, 0.65)), (fgrip, mat('grip', TAN, 0.0, 0.65)),
+		(guard, mat('guard', STEEL, 0.9, 0.4)), (rail, mat('rail', BLACK, 0.8, 0.4)), (body, mat('rail', BLACK, 0.8, 0.4)), (dot, mat('dot', BLACK, 0.8, 0.35)),
+		(lens, mat('lens', (0.9, 0.12, 0.1), 0.2, 0.2))]
+	parts += [(b, mat('band', BLACK, 0.8, 0.4)) for b in band]
+	return parts, dict(length=1.1, muzzle=[0.0, Y, -0.77], top=Y + 0.09)
+
+
+def launcher():
+	"""M-GL: 회전식 유탄 발사기 — 둥근 탄창통 + 포신 + 개머리판 + 붉은 점 조준경. 앞 = -z."""
+	DARK, POLY = (0.10, 0.11, 0.12), (0.06, 0.065, 0.07)
+	Y = 0.06
+	drum = zlathe([(0.0, 0.06), (0.062, 0.06), (0.066, 0.05), (0.066, -0.11), (0.062, -0.12), (0.0, -0.12)], Y)
+	barrel = zlathe([(0.0, -0.12), (0.026, -0.12), (0.026, -0.46), (0.032, -0.47), (0.032, -0.52), (0.0, -0.52)], Y)
+	shroud = zlathe([(0.0, -0.12), (0.041, -0.12), (0.041, -0.30), (0.0, -0.30)], Y)
+	muz = zlathe([(0.0, -0.52), (0.038, -0.52), (0.038, -0.545), (0.0, -0.545)], Y)
+	recv = zlathe([(0.0, 0.06), (0.052, 0.06), (0.056, 0.10), (0.056, 0.20), (0.046, 0.24), (0.0, 0.24)], Y)
+	stock = zlathe([(0.0, 0.22), (0.034, 0.22), (0.040, 0.30), (0.046, 0.40), (0.044, 0.46), (0.0, 0.46)], Y - 0.012)
+	pad = zlathe([(0.0, 0.45), (0.050, 0.45), (0.052, 0.47), (0.040, 0.485), (0.0, 0.485)], Y - 0.012)
+	grip = prism([(0.10, Y - 0.04), (0.145, Y - 0.04), (0.16, Y - 0.19), (0.095, Y - 0.19)], 0.034)
+	fgrip = prism([(-0.17, Y - 0.04), (-0.11, Y - 0.04), (-0.105, Y - 0.17), (-0.17, Y - 0.17)], 0.032)
+	guard = prism([(0.02, Y - 0.05), (0.10, Y - 0.05), (0.10, Y - 0.07), (0.035, Y - 0.095)], 0.012)
+	rail = box(0.02, 0.012, 0.30, 0, Y + 0.060, 0.02)
+	body = box(0.032, 0.03, 0.05, 0, Y + 0.081, 0.06)
+	dot = cyl(0.015, 0.075, 0.10, Y + 0.104, sections=16)
+	lens = cyl(0.0125, 0.004, 0.027, Y + 0.104, sections=16)
+	parts = [(drum, mat('drum', (0.34, 0.35, 0.37), 0.9, 0.3)), (barrel, mat('barrel', DARK, 0.85, 0.35)), (shroud, mat('shroud', POLY, 0.3, 0.55)), (muz, mat('muzzle', (0.2, 0.2, 0.22), 0.9, 0.3)),
+		(recv, mat('recv', POLY, 0.3, 0.55)), (stock, mat('stock', POLY, 0.2, 0.6)), (pad, mat('pad', BLACK, 0.0, 0.9)), (grip, mat('grip', POLY, 0.1, 0.7)),
+		(fgrip, mat('grip', POLY, 0.1, 0.7)), (guard, mat('guard', POLY, 0.3, 0.5)), (rail, mat('rail', BLACK, 0.8, 0.4)), (body, mat('rail', BLACK, 0.8, 0.4)),
+		(dot, mat('dot', BLACK, 0.8, 0.35)), (lens, mat('lens', (0.9, 0.12, 0.1), 0.2, 0.2))]
+	for i in range(6):  # 탄창통 홈
+		a = i * np.pi / 3
+		parts.append((box(0.012, 0.012, 0.15, 0.067 * np.cos(a), Y + 0.067 * np.sin(a), -0.03), mat('groove', BLACK, 0.7, 0.4)))
+	return parts, dict(length=1.0, muzzle=[0.0, Y, -0.545], top=Y + 0.13)
+
+
+MODELS = {'rpg': rpg, 'launcher': launcher, 'snowball': snowball, 'crossbow': crossbow, 'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)
