@@ -13,6 +13,7 @@ import * as sfx from '../engine/audio.js';
 import { Player, anglesToDir } from './player.js';
 import { Bot } from './bot.js';
 import { hitscan, hitscanAny, jitter } from './shoot.js';
+import { UPCOMING } from '../core/events.js';
 import { buildLobbyDecor, makeBoard } from '../engine/lobby.js';
 
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -170,11 +171,11 @@ export class Game {
 		this.stopMatch();
 		this.cfg = { skin: cfg.skin, mapId: 'lobby' }; this.map = buildLobby();
 		this.arena = buildArena(this.rd.scene, this.map);
-		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map);
+		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map, UPCOMING);
 		const r = this.map.range;
 		this.dummies = r.targets.map(t => {
-			const mesh = t.kind === 'board' ? makeBoard() : createHumanoid(r.color, r.color); if (t.kind !== 'board') mesh.rotation.y = Math.PI; this.rd.scene.add(mesh);
-			return { board: t.kind === 'board', pos: { x: t.x, y: 0, z: t.z }, home: { x: t.x, z: t.z }, move: t.move, speed: t.speed, t: Math.random() * 6, spd: 0,
+			const mesh = t.kind === 'board' ? makeBoard(t.scale) : createHumanoid(r.color, r.color); if (t.kind !== 'board') mesh.rotation.y = Math.PI; this.rd.scene.add(mesh);
+			return { board: t.kind === 'board', hitPad: t.hitPad ?? 0, pos: { x: t.x, y: 0, z: t.z }, home: { x: t.x, z: t.z }, move: t.move, speed: t.speed, t: Math.random() * 6, spd: 0,
 				height: BODY.height, hp: RULES.maxHealth, alive: true, deadT: 0, mesh, yaw: Math.PI };
 		});
 		this.player.loadout = cfg.loadout; this.player.prevId = cfg.loadout[1];
@@ -221,7 +222,7 @@ export class Game {
 		player.update(dt, input, this.map.colliders, this.settings.sens, active);
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
-		this.updateThrown(dt);
+		this.updateThrown(dt); this.lobbyDecor?.tick?.();
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;
@@ -299,7 +300,7 @@ export class Game {
 			const bs = bot.update(dt, player, this.map, true);
 			if (bs) this.botShoot(bs);
 			this.roundTime -= dt;
-			const out = roundOutcome(player.hp, bot.hp, this.roundTime <= 0);
+			const out = roundOutcome(player.hp / RULES.maxHealth, bot.hp / bot.maxHp, this.roundTime <= 0);
 			if (out) this.endRound(out);
 		} else {
 			bot.update(dt, player, this.map, false);
@@ -622,7 +623,7 @@ export class Game {
 		if (running) {
 			const spread = currentSpread(w, player.bloom, player.speed, player.ads, player.onGround);
 			this.hud.update({ maxHp: RULES.maxHealth, hp: player.hp, ammo: player.ammo[w.id], mag: w.mag, melee: w.category === 'melee', name: w.name, reloading: player.reloadT > 0, reloadFrac: player.reloadT > 0 ? 1 - player.reloadT / w.reload : 0,
-				spread, fov: this.fov, time: this.state === 'live' ? this.roundTime : null, botHp: bot ? bot.hp : 0, ads: player.ads && w.scope, slot: player.loadout.indexOf(w.id), loadout: player.loadout, ammoAll: player.ammo });
+				spread, fov: this.fov, time: this.state === 'live' ? this.roundTime : null, botHp: bot ? bot.hp : 0, botMax: bot ? bot.maxHp : RULES.maxHealth, ads: player.ads && w.scope, slot: player.loadout.indexOf(w.id), loadout: player.loadout, ammoAll: player.ammo });
 		}
 		if (!this.headless) rd.render(dt);
 	}

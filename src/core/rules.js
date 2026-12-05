@@ -9,7 +9,7 @@ export const RULES = {
 	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
 	backstabCone: 100, // 등 뒤 판정: 대상이 바라보는 방향의 정반대를 중심으로 한 부채꼴 전체 각도(도)
 	crouchHeight: 1.25, crouchSpeed: 0.55, placementMatches: 10, placementMult: 3, rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
-	rankedDifficulty: [1, 2, 3, 4, 5, 5], // 티어별 봇 난이도
+	rankedDifficulty: [2, 3, 4, 5, 6, 7], // 티어별 봇 난이도 (브론즈부터 네메시스까지, 높을수록 강함)
 	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
 	roundTime: 90,
 	countdown: 3,
@@ -84,28 +84,29 @@ export const rankedBotDifficulty = rp => RULES.rankedDifficulty[rankFor(rp).tier
 // 배치: 랭크전을 placementMatches번 치르기 전에는 티어를 보여 주지 않고, 그동안은 RP 변동이 placementMult배(빠르게 제 티어로)
 export const isPlacing = played => (played ?? 0) < RULES.placementMatches;
 export const placementLeft = played => Math.max(0, RULES.placementMatches - (played ?? 0));
-export const rankLabel = (rp, played) => (isPlacing(played) ? `배치 ${played ?? 0}/${RULES.placementMatches}` : rankFor(rp).name);
+export const rankLabel = (rp, played) => (isPlacing(played) ? '언랭크' : rankFor(rp).name);
 export const rankedBotDelta = (won, rp, placing = false) => (won ? RULES.rankedWin : -(RULES.rankedLossBase + rankFor(rp).tier * RULES.rankedLossPerTier)) * (placing ? RULES.placementMult : 1);
 
 export function matchReward({ won, kills, deaths, headshots, difficulty }) {
-	let rp = won ? 30 + difficulty * 6 : -12;
+	let rp = won ? 30 + Math.min(difficulty, 5) * 6 : -12;
 	rp += kills * 2 + headshots;
-	const coins = 20 + kills * 5 + headshots * 3 + (won ? 40 + difficulty * 10 : 0);
+	const dc = Math.min(difficulty, 5); // 보상은 난이도 5까지만 늘어난다
+	const coins = 20 + kills * 5 + headshots * 3 + (won ? 40 + dc * 10 : 0);
 	return { rp, coins, deaths };
 }
 
 // 난이도 1~5 → 봇 성능
 export function botProfile(d) {
-	const i = clamp(Math.round(d), 1, 5) - 1;
+	const i = clamp(Math.round(d), 1, 8) - 1; // 1~5: 일반, 6~8: 랭크 상위·스토리 후반·보스
 	return {
-		reaction: [0.65, 0.48, 0.34, 0.24, 0.16][i],
-		aimError: [6.0, 4.2, 2.8, 1.8, 1.0][i],
-		trackSpeed: [110, 160, 230, 320, 440][i],
-		speedMult: [0.7, 0.8, 0.9, 1.0, 1.05][i],
-		dmgMult: [0.6, 0.7, 0.8, 0.9, 1.0][i],
-		burstMin: [2, 2, 3, 3, 4][i],
-		burstMax: [4, 5, 6, 8, 10][i],
-		strafe: [0.4, 0.55, 0.7, 0.85, 1.0][i],
+		reaction: [0.65, 0.48, 0.34, 0.24, 0.16, 0.12, 0.09, 0.07][i],
+		aimError: [6.0, 4.2, 2.8, 1.8, 1.0, 0.7, 0.5, 0.35][i],
+		trackSpeed: [110, 160, 230, 320, 440, 540, 640, 760][i],
+		speedMult: [0.7, 0.8, 0.9, 1.0, 1.05, 1.08, 1.1, 1.12][i],
+		dmgMult: [0.6, 0.7, 0.8, 0.9, 1.0, 1.0, 1.05, 1.1][i],
+		burstMin: [2, 2, 3, 3, 4, 4, 5, 5][i],
+		burstMax: [4, 5, 6, 8, 10, 10, 12, 14][i],
+		strafe: [0.4, 0.55, 0.7, 0.85, 1.0, 1.0, 1.0, 1.0][i],
 	};
 }
 

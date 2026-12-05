@@ -49,7 +49,7 @@ export function createHud() {
 			el.ammo.textContent = s.melee ? '∞' : s.reloading ? '--' : s.ammo; el.mag.textContent = s.melee ? '' : '/ ' + s.mag; el.wName.textContent = s.name; el.ammoBox.classList.toggle('low', !s.melee && s.ammo <= Math.ceil(s.mag * 0.25));
 			el.reload.classList.toggle('on', s.reloading); el.reload.firstElementChild.style.width = (s.reloadFrac * 100) + '%';
 			el.timer.textContent = s.time === null ? '' : Math.max(0, Math.ceil(s.time));
-			el.botHp.style.width = (s.botHp / s.maxHp * 100) + '%';
+			el.botHp.style.width = (s.botHp / (s.botMax ?? s.maxHp) * 100) + '%';
 			// 조준선: 탄퍼짐(도)을 픽셀로
 			const px = Math.min(80, 6 + Math.tan(s.spread * Math.PI / 180) * (innerHeight / 2) / Math.tan(s.fov * Math.PI / 360));
 			arms[0].style.left = -px - 9 + 'px'; arms[1].style.left = px + 'px'; arms[2].style.top = -px - 9 + 'px'; arms[3].style.top = px + 'px';

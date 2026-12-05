@@ -21,7 +21,7 @@ export function hitscan(origin, dir, range, solids, target, pad = 0) {
 	const world = rayBoxesHit(origin, dir, solids, range);
 	let best = world ? { kind: 'world', t: world.t, normal: world.normal } : { kind: 'none', t: range, normal: null };
 	if (target) {
-		const hb = hitboxes(target.pos, target.height, pad);
+		const hb = hitboxes(target.pos, target.height, Math.max(pad, target.hitPad ?? 0)); // 과녁은 판정을 키워 둔다(target.hitPad)
 		const th = rayBox(origin, dir, hb.head, best.t), tb = rayBox(origin, dir, hb.body, best.t);
 		if (th !== null && (tb === null || th <= tb)) best = { kind: 'head', t: th, normal: null };
 		else if (tb !== null) best = { kind: 'body', t: tb, normal: null };

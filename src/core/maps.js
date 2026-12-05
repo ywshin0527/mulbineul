@@ -38,6 +38,14 @@ const DEFS = {
 			B(-6, -20, 2, 4, 2, 0, 'pillar', true), B(6, -20, 2, 4, 2, 0, 'pillar', true), B(-14, -4, 4, 1.2, 2, 0, 'barrier'), B(14, -4, 4, 1.2, 2, 0, 'barrier')],
 		center: [B(0, 0, 8, 2.4, 8, 0, 'platform', true)],
 	},
+	harbor: {
+		name: 'HARBOR', theme: { sky: [0x0b1a2e, 0x2d6a8f, 0xffd6a0], fog: 0x35607a, fogDensity: 0.011, sun: 0xffd0a0, sunPos: [20, 14, -16],
+			sunPower: 2.4, hemi: [0x9fd0ff, 0x1a2430, 0.7], accent: 0x30e0c0, floor: 'concrete', wall: 'metal', crate: 'metal', env: 1.0 },
+		// 컨테이너 골목: 긴 컨테이너 사이로 좁은 길, 가운데는 트인 부두, 크레인 기둥이 시선을 끊는다
+		half: [B(-12, -11, 12, 2.6, 3, 0, 'crate', true), B(12, -11, 12, 2.6, 3, 0, 'crate', true), B(-15, -19, 3, 2.6, 10, 0, 'crate', true), B(15, -19, 3, 2.6, 10, 0, 'crate', true),
+			B(0, -15, 4, 1.2, 2, 0, 'barrier', true), B(-5, -6, 2, 5, 2, 0, 'pillar', true), B(5, -6, 2, 5, 2, 0, 'pillar', true), B(-6, -22, 5, 1.2, 1.5, 0, 'barrier', true), B(6, -22, 5, 1.2, 1.5, 0, 'barrier', true)],
+		center: [B(0, 0, 5, 1.2, 5, 0, 'crate', true), B(-12, 0, 2, 2.6, 6, 0, 'crate', true), B(12, 0, 2, 2.6, 6, 0, 'crate', true)],
+	},
 	vault: {
 		name: 'NEON VAULT', theme: { sky: [0x05030c, 0x1a0b33, 0x3a1466], fog: 0x1a0c33, fogDensity: 0.012, sun: 0xb8a0ff, sunPos: [0, 26, 8],
 			sunPower: 1.9, hemi: [0x8a6cff, 0x1a1030, 1.3], accent: 0xc050ff, floor: 'tile', wall: 'metal', crate: 'metal', env: 1.0 },
@@ -93,7 +101,7 @@ export function buildLobby() {
 		B(-13, 14, 3, 2.4, 3, 0, 'pillar', true), B(13, 14, 3, 2.4, 3, 0, 'pillar', true),
 		B(-14, 22, 4, 1.2, 3, 0, 'crate', true), B(14, 22, 4, 1.2, 3, 0, 'crate', true),
 	];
-	const board = (x, z) => ({ x, z, move: 0, speed: 0, kind: 'board' });
+	const board = (x, z) => ({ x, z, move: 0, speed: 0, kind: 'board', scale: 1.8, hitPad: 0.45 }); // 큼직한 과녁(보이는 크기와 판정이 함께 커짐)
 	const range = {
 		counterZ: -4, hall: { minX: -40, maxX: 40 },
 		// kind 'board' = 과녁(둥근 표적), 그 외는 사람 모양 표적. move: 좌우 왕복 폭(m), speed: 속도

@@ -144,7 +144,7 @@ function toggleTrial(open) {
 trialBtn.onclick = () => toggleTrial(trialEl.classList.contains('hidden'));
 document.getElementById('tr-close').onclick = () => toggleTrial(false);
 window.addEventListener('keydown', e => { if (input.map(e.code) === 'KeyB' && game.inRange && game.state === 'lobby' && !e.repeat) toggleTrial(trialEl.classList.contains('hidden')); });
-game.onRange = (v) => { trialBtn.classList.toggle('hidden', !v); if (!v) trialEl.classList.add('hidden'); };
+game.onRange = (v) => { document.body.classList.toggle('in-range', v); trialBtn.classList.toggle('hidden', !v); if (!v) trialEl.classList.add('hidden'); };
 let touch = null;
 if (isTouchDevice()) {
 	document.body.classList.add('is-touch');

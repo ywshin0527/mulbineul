@@ -1,6 +1,6 @@
 import { moveBody, BODY, hasLineOfSight } from '../core/collision.js';
 import { RULES, botProfile, clamp, damageFor } from '../core/rules.js';
-import { WEAPONS } from '../core/weapons.js';
+import { WEAPONS, botWeaponIds } from '../core/weapons.js';
 import { anglesToDir } from './player.js';
 import { jitter } from './shoot.js';
 
@@ -12,14 +12,14 @@ export class Bot {
 		this.cfg = cfg; this.weapon = WEAPONS[cfg.weapon]; this.p = botProfile(cfg.difficulty);
 		this.pos = { x: 0, y: 0, z: 0 }; this.vel = { x: 0, y: 0, z: 0 };
 		this.height = BODY.height; this.onGround = true;
-		this.yaw = 0; this.pitch = 0; this.hp = RULES.maxHealth; this.alive = true;
+		this.yaw = 0; this.pitch = 0; this.maxHp = cfg.hp ?? RULES.maxHealth; this.hp = this.maxHp; this.alive = true; this.swapT = 0;
 		this.reset({ x: 0, z: 0 }, 1);
 	}
 	get speed() { return Math.hypot(this.vel.x, this.vel.z); }
 
 	reset(spawn, faceZ) {
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
-		this.hp = RULES.maxHealth; this.alive = true; this.yaw = faceZ > 0 ? Math.PI : 0; this.pitch = 0;
+		this.hp = this.maxHp; this.alive = true; this.yaw = faceZ > 0 ? Math.PI : 0; this.pitch = 0;
 		this.ammo = this.weapon.mag; this.reloadT = 0; this.fireCd = 0.8; this.burst = 0; this.burstPause = 0.5;
 		this.seeT = 0; this.lastKnown = null; this.strafeDir = Math.random() < 0.5 ? -1 : 1; this.strafeT = 1; this.goal = null; this.stuckT = 0; this.lastPos = { x: spawn.x, z: spawn.z };
 		this.jumpCd = 0; this.dodgeT = 0; this.stunT = 0;
@@ -31,6 +31,10 @@ export class Bot {
 	update(dt, target, map, canAct) {
 		if (!this.alive) return null;
 		if (this.stunT > 0) { this.stunT -= dt; this.vel.x = this.vel.z = 0; return null; } // 기절: 이동·조준·사격 불가
+		if (this.cfg.allWeapons && canAct) { // 보스: 모든 총기를 돌아가며 쓴다
+			this.swapT -= dt;
+			if (this.swapT <= 0) { const ids = botWeaponIds(); this.weapon = WEAPONS[ids[Math.floor(Math.random() * ids.length)]]; this.ammo = this.weapon.mag; this.reloadT = 0; this.swapT = 5 + Math.random() * 4; }
+		}
 		const eye = { x: this.pos.x, y: this.pos.y + 1.6, z: this.pos.z };
 		const tc = { x: target.pos.x, y: target.pos.y + target.height * 0.62, z: target.pos.z };
 		const sees = target.alive && hasLineOfSight(eye, tc, map.solids);

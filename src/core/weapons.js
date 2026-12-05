@@ -193,6 +193,8 @@ export const WEAPON_ORDER = [
 	'dynamite', 'molotov', 'mine', 'c4', // 유틸리티
 ];
 export const WEAPONS = Object.fromEntries(WEAPON_ORDER.map((id, i) => [id, { ...DEFAULTS, ...RAW[id], slot: i + 1 }]));
+// 봇이 쓸 수 있는 무기(총기류): 주무기·보조무기 중 투사체·테이저 제외
+export const botWeaponIds = () => WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !WEAPONS[id].projectile && WEAPONS[id].type !== 'taser' && WEAPONS[id].type !== 'throwing');
 export const weaponsOf = (cat) => WEAPON_ORDER.filter(id => WEAPONS[id].category === cat);
 export const DEFAULT_LOADOUT = { primary: 'vx7', secondary: 'pivot', melee: 'knife', utility: 'dynamite' };
 

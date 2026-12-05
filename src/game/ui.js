@@ -1,4 +1,4 @@
-import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
+import { WEAPONS, WEAPON_ORDER, botWeaponIds, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
 import { KEY_ACTIONS, bindKey, codeLabel } from '../core/keys.js';
@@ -10,8 +10,8 @@ import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser'].includes(WEAPONS[id].type) && !WEAPONS[id].projectile);
-const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', vault: 'NEON VAULT' };
+const BOT_WEAPONS = botWeaponIds();
+const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', harbor: 'HARBOR', vault: 'NEON VAULT' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.
 export function createUi(api) {
@@ -50,7 +50,7 @@ export function createUi(api) {
 
 	function startChapter(i) {
 		const c = CHAPTERS[i];
-		const go = () => api.startMatch({ mapId: c.map, bot: { name: c.rival, weapon: c.weapon, difficulty: c.difficulty, color: c.color }, chapterIndex: i });
+		const go = () => api.startMatch({ mapId: c.map, bot: { name: c.rival, weapon: c.weapon, difficulty: c.difficulty, color: c.color, hp: c.hp, allWeapons: c.allWeapons }, chapterIndex: i });
 		const intro = () => playCine(c.intro, { mapId: c.map, rivalColor: c.color }, go);
 		if (i === 0 && !api.save().seenIntro) { api.markIntro(); playCine(PROLOGUE, { mapId: 'skyline' }, intro); } else intro();
 	}

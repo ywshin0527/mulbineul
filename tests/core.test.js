@@ -48,7 +48,7 @@ test('랭크와 보상', () => {
 	const lose = matchReward({ won: false, kills: 0, deaths: 3, headshots: 0, difficulty: 2 });
 	assert.ok(win.rp > 0 && lose.rp < 0 && win.coins > lose.coins);
 	assert.ok(botProfile(5).reaction < botProfile(1).reaction);
-	assert.equal(botProfile(99).reaction, botProfile(5).reaction);
+	assert.equal(botProfile(99).reaction, botProfile(8).reaction); assert.ok(botProfile(8).reaction < botProfile(5).reaction);
 });
 
 test('충돌: 바닥 착지, 벽 막힘, 계단 오르기', () => {
@@ -97,8 +97,11 @@ test('스토리 데이터 참조 검증', () => {
 	for (const c of CHAPTERS) {
 		assert.ok(WEAPONS[c.weapon], c.id);
 		assert.ok(MAP_IDS.includes(c.map), c.id);
-		assert.ok(c.difficulty >= 1 && c.difficulty <= 5);
+		assert.ok(c.difficulty >= 1 && c.difficulty <= 8);
 	}
+	// 갈수록 어려워진다: 난이도·체력이 단조 증가, 마지막 보스는 체력 1000 + 모든 총기
+	for (let i = 1; i < CHAPTERS.length; i++) assert.ok(CHAPTERS[i].difficulty >= CHAPTERS[i - 1].difficulty && (CHAPTERS[i].hp ?? 200) > (CHAPTERS[i - 1].hp ?? 200));
+	const boss = CHAPTERS[CHAPTERS.length - 1]; assert.equal(boss.hp, 1000); assert.ok(boss.allWeapons);
 });
 
 test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
@@ -278,7 +281,7 @@ test('랭크전(AI 봇): 티어별 난이도·RP 변동', async () => {
 	const { rankedBotDifficulty, rankedBotDelta, RANKS, TIERS, RULES: R } = await import('../src/core/rules.js');
 	assert.equal(RANKS.length, TIERS.length * 3);
 	assert.ok(RANKS.every((r, i) => i === 0 || r.rp > RANKS[i - 1].rp));
-	assert.equal(rankedBotDifficulty(0), 1); assert.equal(rankedBotDifficulty(R.rpPerDivision * 3), 2); assert.equal(rankedBotDifficulty(99999), 5);
+	assert.equal(rankedBotDifficulty(0), 2); assert.equal(rankedBotDifficulty(R.rpPerDivision * 3), 3); assert.equal(rankedBotDifficulty(99999), 7);
 	assert.equal(rankedBotDelta(true, 0), R.rankedWin);
 	assert.ok(rankedBotDelta(false, 99999) < rankedBotDelta(false, 0)); // 높은 티어일수록 더 잃는다
 });
@@ -337,7 +340,7 @@ test('지뢰: 유틸리티 1개, 밟으면 즉사(체력 이상 피해)', async 
 test('배치고사: 10판 전에는 티어 비공개, RP 변동 배수', async () => {
 	const R = await import('../src/core/rules.js'), P = await import('../src/core/progress.js');
 	assert.ok(R.isPlacing(0) && R.isPlacing(9) && !R.isPlacing(10));
-	assert.equal(R.rankLabel(0, 3), '배치 3/10'); assert.equal(R.rankLabel(150, 10), '브론즈 2');
+	assert.equal(R.rankLabel(0, 3), '언랭크'); assert.equal(R.rankLabel(150, 10), '브론즈 2');
 	assert.equal(R.rankedBotDelta(true, 0, true), R.rankedBotDelta(true, 0) * R.RULES.placementMult);
 	let s = P.defaultSave(); for (let i = 0; i < 10; i++) s = P.applyResult(s, { rp: 75, coins: 0, won: true, kills: 0, deaths: 0, headshots: 0, ranked: true, wins: { player: 3, bot: 0 } });
 	assert.equal(s.rankedPlayed, 10); assert.equal(R.rankFor(s.rp).name, '골드 2');
@@ -358,4 +361,11 @@ test('키 설정: 바꾸기·맞바꿈·기본 키 차단', async () => {
 	assert.deepEqual(K.bindKey(K.bindKey({}, 'jump', 'KeyX'), 'jump', 'Space'), {}); assert.equal(K.codeLabel('KeyW'), 'W'); assert.equal(K.codeLabel('Digit3'), '3');
 	assert.ok(R.RULES.crouchHeight < 1.8 && R.RULES.crouchSpeed < 1);
 	assert.deepEqual(P.unseenPatches(P.LATEST_PATCH), []); assert.ok(P.unseenPatches(0).length > 0 && P.unseenPatches(0, 1)[0].id === P.LATEST_PATCH);
+});
+
+test('이벤트 카운트다운', async () => {
+	const E = await import('../src/core/events.js'), at = Date.parse('2026-12-06T13:00:00+09:00');
+	const p = E.countdownParts(at, at - (((6 * 24 + 23) * 60 + 19) * 60 + 32) * 1000);
+	assert.deepEqual(p, { d: 6, h: 23, m: 19, s: 32, done: false }); assert.equal(E.countdownText(p), '6d 23h 19m 32s');
+	assert.ok(E.countdownParts(at, at + 5000).done); assert.ok(E.UPCOMING.every(u => Number.isFinite(Date.parse(u.at))));
 });

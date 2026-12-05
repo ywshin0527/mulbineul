@@ -232,5 +232,8 @@ label.chk { flex-direction: row !important; align-items: center; gap: 10px; font
 #patch { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); } #patch.hidden { display: none; }
 .pt-card { width: min(92vw, 520px); max-height: 82vh; overflow: auto; padding: 18px 20px 20px; border-radius: 16px; background: #0d1020; border: 1px solid rgba(120,200,255,.5); } .pt-card h2 { margin: 0 0 10px; }
 .pt-card .pt { margin: 12px 0; } .pt-card .pt h3 { margin: 0 0 4px; font-size: 16px; color: #7ad8ff; } .pt-card .pt h3 small { color: var(--dim); margin-left: 8px; font-weight: 400; } .pt-card ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; } .pt-card .primary { width: 100%; margin-top: 8px; }
+/* 모바일: 사격장 안에서는 화면을 가리는 로비 패널을 숨긴다 */
+body.is-touch.in-range #lb-missions, body.is-touch.in-range #lb-play, body.is-touch.in-range #lb-rank { display: none; }
+body.is-touch #lb-trial { left: 12px; bottom: 12px; padding: 8px 12px; font-size: 14px; }
 /* 모바일: 플레이 버튼을 작게 */
 body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-spacing: .06em; border-radius: 10px; bottom: 74px; box-shadow: 0 3px 0 #2a8a14, 0 0 14px rgba(120,255,60,.4); }

@@ -43,3 +43,4 @@
 - 사격장: 로비 맵은 80×96m(`LOBBY_DIM`), 광장(x±20)에서 게이트를 지나면 x±40의 넓은 홀. 과녁 `kind:'board'`(`engine/lobby.js makeBoard`) 14개 + 움직이는 사람 표적 3개. 사격장 안(`Game.inRange`)에서는 `trialEquip`으로 모든 무기를 보유 여부와 무관하게 체험(B 키/버튼), 나가면 원래 장비 복귀.
 - 경제: 무기 가격은 기본 100~550(`weapons.js` price), 프리미엄 무기는 따로 비싸게 추가 예정. 일일 임무 4개(`DAILY_MISSIONS`, 하루 합계 90코인), 매치 보상은 `matchReward`.
 - 키 설정: `core/keys.js`(`KEY_ACTIONS/bindKey/buildKeyMap/remapCode`) — 게임 코드는 기본 키 코드로 읽고 `Input.map`이 사용자 키를 기본 키로 바꿔 줌(`save.settings.keys`). 앉기: 가만히 서서 슬라이드 키(`player.crouch`, `RULES.crouchHeight/crouchSpeed`). 패치노트: `core/patchnotes.js`의 `PATCHES`(업데이트마다 id를 올려 항목 추가 → 계정별 `save.seenPatch` 이후 것만 접속 시 자동 표시).
+- 난이도: `botProfile` 1~8(랭크 `rankedDifficulty` [2..7], 스토리 챕터별 `hp`·`difficulty` 증가, 최종 보스 ZERO 체력 1000·`allWeapons`로 총기 순환). 랭크 10판 전엔 '언랭크'. 신규 맵 HARBOR. 로비 이벤트 카운트다운은 `events.js`의 `UPCOMING`(+ `engine/lobby.js`). 과녁은 `hitPad`로 판정을 키워 둠.
