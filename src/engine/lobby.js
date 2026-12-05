@@ -96,7 +96,7 @@ function buildWinter(group, map) {
 	// 남쪽 벽 리스(화환)와 문구
 	const wr = put(decor, new THREE.TorusGeometry(1.3, 0.32, 10, 28), std(0x1e7a3a, { roughness: 0.85 }), 0, 3.0, 27.3); put(decor, new THREE.SphereGeometry(0.22, 10, 8), std(0xd8202e), 0.6, 2.2, 27.0); put(decor, new THREE.SphereGeometry(0.22, 10, 8), std(0xd8202e), -0.5, 3.9, 27.0);
 	for (let i = 0; i < 14; i++) { const a = i * 0.45; put(decor, new THREE.SphereGeometry(0.1, 8, 6), glowM(cols[i % 4], 1.2), Math.cos(a) * 1.3, 3.0 + Math.sin(a) * 1.3, 27.0); }
-	const msg = makeSign({ text: '❄ MERRY WINTER ❄', color: '#ff8a9a', w: 12, h: 1.4 }); msg.position.set(0, 8.2, 27.3); msg.rotation.y = Math.PI; decor.add(msg);
+	const msg = makeSign({ text: '❄ MERRY WINTER ❄', color: '#ff8a9a', w: 12, h: 1.4 }); msg.position.set(0, 8.6, 27.3); msg.rotation.y = Math.PI; decor.add(msg);
 	// 눈 내림: 로비 전체
 	const N = 1400, pos = new Float32Array(N * 3), seed = new Float32Array(N);
 	for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * map.hx * 2; pos[i * 3 + 1] = Math.random() * 16; pos[i * 3 + 2] = -map.hz + Math.random() * (map.hz * 2); seed[i] = Math.random() * 6.28; }
@@ -115,7 +115,8 @@ function buildWinter(group, map) {
 export function buildLobbyDecor(scene, map, upcoming = [], nowFn = Date.now) {
 	const group = new THREE.Group(); scene.add(group);
 	const winterTick = winterOn(nowFn()) ? buildWinter(group, map) : null;
-	const timers = (winterTick ? [] : upcoming).map((ev, i) => { const m = makeCountdown(ev); m.position.set(0, 5.6, -0.8 - i * 0.1); group.add(m); return { ev, m, at: Date.parse(ev.at) }; });
+	// 카운트다운은 게이트 위 SHOOTING RANGE 간판(높이 6.6~8.6)과 겹치지 않게 작고 낮게 건다
+	const timers = (winterTick ? [] : upcoming).map((ev, i) => { const m = makeCountdown(ev); m.scale.setScalar(0.7); m.position.set(0, 3.9, -0.8 - i * 0.1); group.add(m); return { ev, m, at: Date.parse(ev.at) }; });
 	const tick = (dt = 0.016) => { winterTick?.(dt); for (const t of timers) { const p = countdownParts(t.at, nowFn()); t.m.userData.draw(p.done ? '지금 시작!' : '출시 예정', p.done ? 'OPEN' : countdownText(p)); } };
 	tick();
 	for (const s of map.signs) { const m = makeSign(s); m.position.set(s.x, s.y, s.z); m.rotation.y = s.ry; group.add(m); }
