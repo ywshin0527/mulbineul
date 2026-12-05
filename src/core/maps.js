@@ -140,6 +140,8 @@ export function buildLobby() {
 		{ text: 'ALL WEAPONS FREE', color: '#ffd060', x: 0, y: 6.6, z: -47.3, ry: 0, w: 16, h: 2.4 },
 		{ text: 'DUELS', color: '#ff6aa8', x: -19.3, y: 4.6, z: 4, ry: Math.PI / 2, w: 8, h: 2.4 },
 		{ text: 'WEAPONS', color: '#b070ff', x: 19.3, y: 4.6, z: 4, ry: -Math.PI / 2, w: 8, h: 2.4 },
+		{ text: 'CLKKY FOEVER', color: '#ff7ad0', x: -19.3, y: 4.6, z: 18, ry: Math.PI / 2, w: 10, h: 2.4 },
+		{ text: 'CLKKY FOEVER', color: '#ff7ad0', x: 19.3, y: 4.6, z: 18, ry: -Math.PI / 2, w: 10, h: 2.4 },
 		{ text: 'SHOTTER', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
 	];
 	const m = assemble('lobby', 'LOBBY', LOBBY_THEME, props, [{ x: 0, z: 16 }], { range, signs }, LOBBY_DIM);

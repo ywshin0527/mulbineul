@@ -404,3 +404,16 @@ test('패치노트: 예약 공개 시각과 접속 중 팝업용 nextPatchAt', a
 	assert.ok(!P.visiblePatches(at - 1).some(p => p.id === 6) && P.visiblePatches(at).some(p => p.id === 6)); // 1시 정각에 공개
 	assert.equal(P.unseenPatches(5, 3, at + 1000)[0].id, 6);
 });
+
+test('겨울 스토리: 기간 한정·챕터 데이터·첫 클리어 보상', async () => {
+	const S = await import('../src/core/story.js'), N = await import('../src/core/snow.js');
+	assert.equal(S.WINTER_CHAPTERS.length, N.SNOW.storyTickets.length);
+	for (const c of S.WINTER_CHAPTERS) { assert.ok(N.SNOW_MAPS.some(m => m.id === c.map) && c.intro.length && c.outro.length && c.hp >= 200, c.id); }
+	assert.ok(S.CHAPTERS.every(c => typeof c.color === 'number'), '모든 챕터에 상대 색이 있어야 한다');
+	const at = N.winterOpenAt(), end = Date.parse(N.SNOW.storyEndsAt);
+	assert.ok(!N.winterStoryOpen(at - 1) && N.winterStoryOpen(at) && N.winterStoryOpen(end) && !N.winterStoryOpen(end + 1) && N.winterStoryOpen(0, true));
+	const s0 = defaultSave(), r = { won: true, kills: 1, deaths: 0, headshots: 0, rp: 0, coins: 0, tickets: 3, winterAdvance: true };
+	const s1 = applyResult(s0, r); assert.equal(s1.winterChapter, 1); assert.equal(s1.tickets, 3);
+	assert.equal(applyResult(s1, { ...r, winterAdvance: false }).winterChapter, 1);
+	const W = (await import('../src/core/maps.js')).buildLobby(); assert.ok(W.signs.some(x => x.text === 'CLKKY FOEVER'));
+});

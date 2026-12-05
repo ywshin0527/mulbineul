@@ -47,3 +47,5 @@
 
 - 눈싸움(WINTER 이벤트, 12/6 13:00 KST 오픈 — `?winter` 로 미리 열기): 플레이 버튼 → `#s-modes`(대전 / 눈싸움) → `#s-snow`(맵 sled·ski 선택, 봇전·방 코드, 티켓, 스킨 상자). `core/snow.js`(`SNOW` 수치·`snowReward`·`rollBoxSkin`), `progress.js`의 `tickets`/`openSkinBox`, 무기 `snowball`(`EVENT_ORDER`, `projectile.splat`)은 눈싸움 전용(loadout 고정 `['snowball']`). 봇 눈덩이는 `Game.foeBalls`(`spawnFoeBall/updateFoeBalls`), 온라인은 `sb` 메시지로 모습만 중계(피해는 맞춘 쪽 보고). 맵 `sled`/`ski`는 퀵·랭크 풀(`QUICK_MAP_IDS`)에서 제외(`SNOW_MAP_IDS`).
 - 겨울 스킨(상자 전용 `box:true`, `SKINS`의 `xmas()`): 색 랩핑이 아니라 `engine/skinshapes.js`가 **모든 무기 모델**에 테마 셰이더(무늬)+소품을 입힌다(`dressModel`). 오로라는 이동·시점 활동량(`tickSkins`)에 따라 빛 리본이 길어진다. 미리보기 생성: dev 서버 후 `NODE_PATH=$(npm root -g) node tools/gen_skins.cjs` → `public/models/skins/<id>.png`.
+
+- 겨울 스토리(이벤트 한정): `story.js`의 `WINTER_PROLOGUE/WINTER_CHAPTERS`(눈싸움 규칙 봇전, 챕터별 맵·난이도), `snow.js`의 `winterStoryOpen`·`storyEndsAt`·`storyTickets`, `progress.js`의 `winterChapter`/`r.winterAdvance`, UI `#s-wstory`(모드 선택에서 진입). 로비 'CLKKY FOEVER' 네온 간판은 `maps.js` 로비 signs. 밸런스 패치(탄창 무한 보급, 근접 이동 감속, 프리미엄 무기 ecannon/beam/sprayer `premium:true`)는 `weapons.js`, 근접 우클릭 `melee.alt`.

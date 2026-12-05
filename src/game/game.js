@@ -276,7 +276,7 @@ export class Game {
 		if (this.cfg.mode === 'snow') Object.assign(reward, snowReward(won));
 		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose');
 		this.input.unlock();
-		this.onMatchEnd?.({ won, ...reward, ranked: !!this.cfg.ranked, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex });
+		this.onMatchEnd?.({ won, ...reward, ranked: !!this.cfg.ranked, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex, winterChapterIndex: this.cfg.winterChapterIndex });
 	}
 
 	// ---------- 매 프레임 ----------

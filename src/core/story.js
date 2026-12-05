@@ -24,11 +24,32 @@ export const CHAPTERS = [
 		intro: [{ who: 'WREN', text: '여기부터는 비공개 구역이에요. 상대는 서킷 심판장 WARDEN. 규칙을 만든 사람이죠.' }],
 		outro: [{ who: 'WARDEN', text: 'ZERO는 사람이 아니야. 모든 결투를 학습해 결과를 정하는 시스템이지. 그리고 그 시작은…' },
 			{ who: 'WREN', text: '…나인, 당신의 첫 결투 기록이에요. 등급 9의 의미를 이제 알겠어요.' }] },
-	{ id: 'ch6', title: '제로', rival: 'ZERO', map: 'vault', weapon: 'beam', difficulty: 7, hp: 1000, allWeapons: true, // 메인 보스: 체력 1000, 모든 총기를 번갈아 사용 color: 0xff3b5c,
+	{ id: 'ch6', title: '제로', rival: 'ZERO', map: 'vault', weapon: 'beam', difficulty: 7, hp: 1000, allWeapons: true, color: 0xff3b5c, // 메인 보스: 체력 1000, 모든 총기를 번갈아 사용
 		intro: [{ who: 'ZERO', text: '환영한다, 나인. 나는 너의 모든 결투를 보았다. 너의 다음 움직임도 이미 알고 있다.' },
 			{ who: 'WREN', text: '예측당하면 안 돼요. 평소와 다르게 움직여요. 그게 유일한 약점이에요.' }],
 		outro: [{ who: 'ZERO', text: '예측… 오류. 변수: 나인. 결과를… 정할 수 없다.' },
 			{ who: 'WREN', text: '시스템이 멈췄어요. 서킷은 이제 진짜 승부예요. 당신이 해냈어요, 나인.' }] },
+];
+
+// ---- 겨울 이벤트 스토리 (WINTER 이벤트 기간에만 열린다, 눈덩이 승부) ----
+export const WINTER_PROLOGUE = [
+	{ who: 'SYSTEM', text: '12월 24일. 뉴 메리디안에 첫눈이 내린다. 듀얼 서킷은 하루 동안 눈싸움 축제 \'윈터 서킷\'이 된다.' },
+	{ who: 'WREN', text: '나인, 오늘은 총 대신 눈덩이예요. 그런데… 이상한 신호가 잡혀요.' },
+	{ who: 'WREN', text: 'ZERO의 잔류 코드예요. 축제 선물 상자 속에 조작 기록의 마지막 조각을 숨겨 놨어요. 눈덩이로 맞서서 되찾아요.' },
+];
+export const WINTER_CHAPTERS = [
+	{ id: 'w1', title: '첫눈', rival: 'MITTEN', map: 'sled', difficulty: 3, hp: 200, color: 0x9fd8ff,
+		intro: [{ who: 'WREN', text: '첫 상대는 MITTEN. 벙어리장갑 하나로 썰매장을 지켜 온 눈싸움 달인이에요.' }],
+		outro: [{ who: 'MITTEN', text: '하하, 졌네! 선물 상자의 첫 번째 열쇠야. 조심해, 저 위 리프트에서 누가 지켜보고 있어.' }] },
+	{ id: 'w2', title: '리프트 위의 그림자', rival: 'SLALOM', map: 'ski', difficulty: 4, hp: 300, color: 0xff6a7a,
+		intro: [{ who: 'WREN', text: '스키장이에요. SLALOM은 눈 둔덕 사이를 미끄러지듯 움직여요. 멈춰 서면 맞아요.' }],
+		outro: [{ who: 'SLALOM', text: '두 번째 열쇠다. ZERO는 마지막 슬로프에 있어. 눈보라가 시작되기 전에 서둘러.' }] },
+	{ id: 'w3', title: '얼어붙은 제로', rival: 'ZERO.FROST', map: 'ski', difficulty: 6, hp: 500, color: 0x8afff0,
+		intro: [{ who: 'ZERO.FROST', text: '또 왔군, 나인. 눈 속에서도 너의 움직임은 전부 보인다.' },
+			{ who: 'WREN', text: '잔류 코드가 눈에 섞여 있어요. 평소와 다르게 움직여요. 예측당하면 안 돼요!' }],
+		outro: [{ who: 'ZERO.FROST', text: '예측… 오류. 눈이… 녹는다…' },
+			{ who: 'WREN', text: '선물 상자가 열렸어요. 조작 기록의 마지막 조각이에요. 그리고… 맨 밑에 쪽지가 있어요.' },
+			{ who: 'WREN', text: '\'CLKKY FOEVER\'. 누가 남긴 걸까요? 메리 크리스마스, 나인.' }] },
 ];
 
 export const ENDING = [
