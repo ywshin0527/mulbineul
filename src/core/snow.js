@@ -1,12 +1,12 @@
-// 눈싸움(WINTER 이벤트) 규칙: 눈덩이로 상대(AI 봇 또는 방 코드로 만난 사람)를 쓰러트린다. 이기면 빨간 티켓 → 15장으로 스킨 상자.
+// 눈싸움(WINTER 이벤트) 규칙: 눈덩이로 상대(AI 봇 또는 방 코드로 만난 사람)를 쓰러트린다. 이기면 빨간 티켓 → 5장으로 스킨 상자.
 import { SKINS } from './weapons.js';
 import { UPCOMING } from './events.js';
 
 export const SNOW = {
-	ticketsPerBox: 15,   // 스킨 상자 1개 가격(빨간 티켓)
+	ticketsPerBox: 5,    // 스킨 상자 1개 가격(빨간 티켓)
 	winTickets: 1,       // 한 판 이기면 받는 티켓
 	winCoins: 15, loseCoins: 5,
-	dupRefund: 7,        // 이미 가진 스킨이 나오면 돌려받는 티켓 (모든 스킨을 모은 뒤에만 중복이 나온다)
+	dupRefund: 2,        // 이미 가진 스킨이 나오면 돌려받는 티켓 (모든 스킨을 모은 뒤에만 중복이 나온다)
 	botDifficulty: 3,    // 눈싸움 봇 난이도(1~8)
 	botHp: 200,
 	storyTickets: [2, 3, 5], // 겨울 스토리 챕터를 처음 깰 때 받는 티켓
