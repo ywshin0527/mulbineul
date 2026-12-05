@@ -128,7 +128,7 @@ test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER, ...EVENT_ORDER].sort());
 	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length + EVENT_ORDER.length);
-	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [9, 6, 5, 4]);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [11, 6, 5, 4]);
 	for (const w of Object.values(WEAPONS)) {
 		assert.ok(CATEGORIES.includes(w.category) || EVENT_ORDER.includes(w.id), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
@@ -466,4 +466,11 @@ test('조준선 디자인: 범위·기본값 보정', async () => {
 	assert.deepEqual(S.sanitizeCross(undefined), S.DEFAULT_CROSS);
 	const c = S.sanitizeCross({ color: 'x', length: 99, thick: 0, gap: 3.6, dot: false, hideTop: 1 });
 	assert.equal(c.color, '#ffffff'); assert.equal(c.length, S.CROSS_RANGE.length.max); assert.equal(c.thick, S.CROSS_RANGE.thick.min); assert.equal(c.gap, 4); assert.ok(!c.dot && c.hideTop);
+});
+
+test('RPG·유탄 발사기: 폭발 투사체 수치', () => {
+	const r = WEAPONS.rpg, l = WEAPONS.launcher;
+	assert.equal(r.damage, 70); assert.equal(r.projectile.explode.direct, 100); assert.equal(r.mag, 1); assert.ok(!r.premium);
+	assert.equal(l.damage, 50); assert.equal(l.projectile.explode.direct, 80); assert.equal(l.mag, 6); assert.ok(l.premium && l.price > WEAPONS.ecannon.price);
+	for (const w of [r, l]) { assert.ok(explosionDamage(w.damage, w.projectile.explode.radius, 0) === w.damage); assert.ok(explosionDamage(w.damage, w.projectile.explode.radius, 0.5) > 0); } // 코앞에서도 피해
 });

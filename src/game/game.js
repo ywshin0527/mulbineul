@@ -1,3 +1,4 @@
+import { shellMesh } from '../engine/shell.js';
 import * as THREE from 'three';
 import { buildMap, buildLobby } from '../core/maps.js';
 import { RULES, damageFor, roundOutcome, matchWinner, matchReward, rankedDelta, rankedBotDelta, isBackstab, clamp, currentSpread, explosionDamage, meleeHit, reflectVelocity, stepProjectile } from '../core/rules.js';
@@ -491,8 +492,8 @@ export class Game {
 		const p = this.player, aim = p.aimAngles(), eye = p.eyePos(), spec = w.throwable ?? w.projectile;
 		const d = anglesToDir(aim.yaw, aim.pitch); if (w.throwable) d.y += 0.14; // 유틸리티는 살짝 포물선
 		const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
-		const mesh = modelClone(w.projModel ? { ...w, model: w.projModel, viewLen: 0.7 } : w); this.rd.scene.add(mesh);
-		this.thrown.push({ w, kind: w.throwable ? w.throwable.kind : 'dagger', spec, g: spec.gravity, mesh, t: 0, fuse: spec.fuse ?? 0,
+		const mesh = spec.explode ? shellMesh(spec) : modelClone(w.projModel ? { ...w, model: w.projModel, viewLen: 0.7 } : w); this.rd.scene.add(mesh);
+		this.thrown.push({ w, kind: w.throwable ? w.throwable.kind : spec.explode ? 'rocket' : 'dagger', spec, g: spec.gravity, mesh, t: 0, fuse: spec.fuse ?? 0,
 			pos: { x: eye.x + d.x * 0.5, y: eye.y - (w.scope ? 0 : 0.12) + d.y * 0.5, z: eye.z + d.z * 0.5 },
 			vel: { x: d.x * spec.speed + p.vel.x * 0.5, y: d.y * spec.speed, z: d.z * spec.speed + p.vel.z * 0.5 } });
 		sfx.play(w.id, { skin: true });
@@ -529,6 +530,8 @@ export class Game {
 				if (pr.spec.splat) { this.snowSplat(hit.point, hit.normal); remove(); continue; }
 				pr.pos = hit.point; pr.stuck = true; pr.stuckT = pr.spec.stick; sfx.play('clang', { gain: 0.5 });
 				this.fx.impact(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0xffe0a0, 4, false);
+			} else if (pr.kind === 'rocket') { // 로켓·유탄: 맞은 곳에서 바로 터진다(직격이면 직격 피해)
+				this.explode(hit.point, pr.w, hit.kind === 'head' || hit.kind === 'body' ? hit.target : null); remove(); continue;
 			} else if (pr.kind === 'c4') { // 맞은 곳(벽·바닥·상대)에 붙는다
 				const q = { x: hit.point.x, y: Math.max(0, hit.point.y - 0.02), z: hit.point.z };
 				this.addMine(q, pr.w, 'me'); sfx.play('click', { gain: 0.6 });
@@ -544,7 +547,7 @@ export class Game {
 				else sfx.play('click', { gain: 0.4 });
 			}
 			pr.mesh.position.set(pr.pos.x, pr.pos.y, pr.pos.z);
-			if (pr.kind === 'dagger' && !pr.stuck) pr.mesh.lookAt(pr.pos.x - pr.vel.x, pr.pos.y - pr.vel.y, pr.pos.z - pr.vel.z);
+			if ((pr.kind === 'dagger' || pr.kind === 'rocket') && !pr.stuck) pr.mesh.lookAt(pr.pos.x - pr.vel.x, pr.pos.y - pr.vel.y, pr.pos.z - pr.vel.z);
 			else if (!pr.stuck && !pr.rest) { pr.mesh.rotation.x += dt * 9; pr.mesh.rotation.z += dt * 4; }
 			if (pr.kind === 'explosive') { pr.fuse -= dt; if (pr.fuse <= 0) { this.explode(pr.pos, pr.w); remove(); } }
 		}
@@ -568,8 +571,8 @@ export class Game {
 		this.fires.push({ pos: { x: point.x, y: Math.max(0, point.y - 0.05), z: point.z }, r: sp.radius, t: sp.duration, dps: sp.dps, acc: new Map() });
 	}
 
-	explode(pos, w) {
-		const sp = w.throwable, c = { x: pos.x, y: pos.y + 0.2, z: pos.z };
+	explode(pos, w, directTarget = null) {
+		const sp = w.throwable ?? w.projectile.explode, c = { x: pos.x, y: pos.y + 0.2, z: pos.z };
 		this.fx.explosion(new THREE.Vector3(c.x, c.y, c.z), sp.radius);
 		sfx.play('boom', { pan: clamp(this.relPan(c), -1, 1) });
 		for (const t of [...this.foes(), this.player]) {
@@ -577,7 +580,8 @@ export class Game {
 			const tc = { x: t.pos.x, y: t.pos.y + t.height * 0.5, z: t.pos.z };
 			const d = Math.hypot(tc.x - c.x, tc.y - c.y, tc.z - c.z);
 			if (d >= sp.radius || !hasLineOfSight(c, tc, this.map.solids)) continue;
-			const dmg = explosionDamage(w.damage, sp.radius, d);
+			let dmg = explosionDamage(w.damage, sp.radius, d);
+			if (t === directTarget) dmg = Math.max(dmg, sp.direct ?? 0); // 직격
 			if (t === this.player) this.damagePlayer(dmg, c); else this.damageBot(dmg, 'body', false, t);
 		}
 		this.shake = Math.max(this.shake, clamp(1.1 - Math.hypot(this.player.pos.x - c.x, this.player.pos.z - c.z) / sp.radius / 2, 0.15, 0.9));

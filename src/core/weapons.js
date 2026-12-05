@@ -146,6 +146,22 @@ const RAW = {
 		adsFov: 0.2, adsSpread: 0.02, scope: true,
 		projectile: { speed: 150, gravity: 2, stick: 6 },
 	},
+	rpg: {
+		desc: '폭발하는 로켓을 쏘는 RPG. 한 발 쏘고 장전해야 합니다. 직격 100, 폭발은 중심 70에서 바깥으로 약해지며, 코앞에서 맞아도(자폭 주의) 피해가 들어갑니다.',
+		id: 'rpg', category: 'primary', name: 'RPG-7', label: 'RPG', type: 'launcher', auto: false, model: 'rpg', viewLen: 0.95,
+		damage: 70, interval: 1.2, mag: 1, reload: 3.2, moveMult: 0.85, hitPad: 0.35, price: 650, tracer: 0xffb066,
+		adsFov: 0.8, adsSpread: 0.3, sight: 'reddot', adsPos: [0, -0.15, -0.3],
+		projectile: { speed: 42, gravity: 1.5, explode: { radius: 5, direct: 100 }, rocket: true },
+		pose: { pos: [0.08, -0.02, 0.1], rot: [0.0, 0.1, 0.0] },
+	},
+	launcher: {
+		desc: '프리미엄 유탄 발사기. 6발 장전, 포물선으로 날아가 터집니다. 직격 80, 폭발은 중심 50에서 바깥으로 약해집니다.',
+		id: 'launcher', category: 'primary', name: 'M-GL', label: '유탄 발사기', type: 'launcher', auto: false, model: 'launcher', viewLen: 0.9,
+		damage: 50, interval: 0.9, mag: 6, reload: 3.0, moveMult: 0.9, hitPad: 0.3, price: 1600, premium: true, tracer: 0xffd27a,
+		adsFov: 0.8, adsSpread: 0.3,
+		projectile: { speed: 36, gravity: 7, explode: { radius: 4, direct: 80 }, rocket: false },
+		pose: { pos: [0.04, -0.02, 0.05], rot: [0.0, 0.1, 0.0] },
+	},
 	spear: {
 		desc: '가장 긴 사거리의 창. 좁은 범위를 길게 찌릅니다.',
 		id: 'spear', category: 'melee', name: 'LANCER', label: '창', type: 'melee', model: 'spear', viewLen: 1.5,
@@ -191,7 +207,7 @@ const DEFAULTS = {
 export const CATEGORIES = ['primary', 'secondary', 'melee', 'utility'];
 export const CATEGORY_LABEL = { primary: '주무기', secondary: '보조무기', melee: '근접무기', utility: '유틸리티' };
 export const WEAPON_ORDER = [
-	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', 'bow', 'crossbow', // 주무기
+	'vx7', 'longshot', 'matchlock', 'airsoft', 'ecannon', 'beam', 'breaker', 'bow', 'crossbow', 'rpg', 'launcher', // 주무기
 	'pivot', 'eagle', 'dagger', 'sprayer', 'revolver', 'taser', // 보조무기
 	'knife', 'axe', 'katana', 'spear', 'timber', // 근접무기
 	'dynamite', 'molotov', 'mine', 'c4', // 유틸리티

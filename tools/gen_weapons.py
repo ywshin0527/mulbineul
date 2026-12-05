@@ -25,6 +25,8 @@ SPECS = {
 	'ecannon':  dict(file='5.webp', crop=None, rot=0, muzzle='right', length=0.8, hold=0.76, half_mm=40, erase=[], glow=True),
 	'beam':     dict(file='6.jpg', crop=None, rot=0, muzzle='left', length=1.2, hold=0.45, half_mm=22, erase=[], glow=True),
 	'shotgun':  dict(file='7.jpg', crop=None, rot=21, muzzle='left', length=1.0, hold=0.60, half_mm=18, erase=[], glow=False, thresh=60, lum_max=140, open=3),
+	'rpg':      dict(file='rpg.webp', crop=None, rot=0, muzzle='right', length=0.95, hold=0.78, half_mm=42, erase=[], glow=False),
+	'launcher': dict(file='launcher.webp', crop=None, rot=0, muzzle='right', length=1.0, hold=0.70, half_mm=17, erase=[], glow=False),
 }
 TARGET_FACES = 24000
 
