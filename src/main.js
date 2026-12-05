@@ -120,10 +120,13 @@ function startOnline(cfg, net) {
 	input.enabled = true; input.lock();
 }
 
+const giftBtn = document.getElementById('gift-btn');
+game.onGiftNear = on => giftBtn.classList.toggle('hidden', !on);
+giftBtn.onclick = () => game.onSecret?.();
 game.onSecret = () => {
 	if (!accountId) return;
 	const r = openSecretCase(save); if (!r) return;
-	save = r.save; persist(); game.lobbyDecor?.takeSecret(); ui.secretReveal(r);
+	save = r.save; persist(); game.lobbyDecor?.takeSecret(); giftBtn.classList.add('hidden'); ui.secretReveal(r);
 };
 game.onMatchEnd = (r) => {
 	input.enabled = false;

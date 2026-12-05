@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { countdownParts, countdownText } from '../core/events.js';
 import { snowOpen } from '../core/snow.js';
+import { GIFTS, SECRET_GIFT } from '../core/maps.js';
 
 // 네온 간판: 캔버스에 글자를 그려 평면에 붙인다.
 function makeSign({ text, color, w, h }) {
@@ -74,30 +75,12 @@ function makeGift(w, h, c, rc) {
 	return g;
 }
 function flake() { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 15); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); }
-function makePortal() {
-	const g = new THREE.Group(), glow = (c, k) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: k, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-	const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 12, 48), new THREE.MeshBasicMaterial({ color: 0x9be8ff, toneMapped: false })); ring.position.y = 1.35; g.add(ring);
-	const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), glow(0x5a9bff, 0.45)); disc.position.y = 1.35; g.add(disc);
-	const core = new THREE.Mesh(new THREE.CircleGeometry(0.6, 32), glow(0xffd9ff, 0.5)); core.position.set(0, 1.35, 0.02); g.add(core);
-	const lab = makeSign({ text: '▲ TREE TOP', color: '#9be8ff', w: 3.2, h: 0.7 }); lab.position.set(0, 2.95, 0); g.add(lab);
-	const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 36).rotateX(-Math.PI / 2), glow(0x5a9bff, 0.35)); floor.position.y = 0.02; g.add(floor);
-	g.userData = { disc, core, ring }; return g;
-}
-let portalSpin = null;
 function buildWinter(group, map) {
-	portalSpin = null;
 	const blink = [], bulbs = [], decor = new THREE.Group(); group.add(decor);
 	// 중앙 단상 위 대형 트리 + 선물 더미
 	const big = makeTree(9, blink); big.g.position.set(0, 0.35, 6); decor.add(big.g);
-	// 히든 스킨 케이스: 트리 꼭대기 가까운 가지 사이에 작게 숨겨 둔다(쏘면 열림)
-	const pc = map.perch, secret = new THREE.Group(); secret.position.set(pc ? pc.x - pc.ux * 0.85 : 0.55, pc ? pc.top + 0.9 : 7.55, pc ? pc.z - pc.uz * 0.85 : 6.35); secret.rotation.y = 0.6;
-	put(secret, new THREE.BoxGeometry(0.34, 0.26, 0.26), std(0x1a4a2a, { roughness: 0.7 }), 0, 0, 0); put(secret, new THREE.BoxGeometry(0.36, 0.05, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13); put(secret, new THREE.BoxGeometry(0.05, 0.28, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13);
-	decor.add(secret); decor.userData.secret = secret;
-	// 꼭대기 가지 발판(둥근 눈 방석)과 광장의 포탈
-	if (pc) { put(decor, new THREE.CylinderGeometry(1.0, 1.1, 0.14, 28), std(0x1e7a3a, { roughness: 0.85 }), pc.x, pc.top - 0.04, pc.z); put(decor, new THREE.CylinderGeometry(0.92, 0.96, 0.1, 28), std(0xf2f7ff, { roughness: 1, emissive: 0x9aa4c0, emissiveIntensity: 0.4 }), pc.x, pc.top + 0.02, pc.z); }
-	if (map.portal) { const pt = makePortal(); pt.position.set(map.portal.x, 0.05, map.portal.z); decor.add(pt); portalSpin = pt; }
 	const light = new THREE.PointLight(0xffd9a0, 6, 22); light.position.set(0, 5, 7.5); decor.add(light);
-	[[-2.6, 8.4, 1.1, 0xd8202e, 0xffd24a], [2.8, 8.2, 0.9, 0x2a7ad8, 0xffffff], [-1.2, 9.2, 0.8, 0x2fb85a, 0xd8202e], [1.6, 9.0, 1.3, 0xb04ad8, 0xffd24a], [3.8, 9.6, 0.7, 0xffd24a, 0xd8202e], [-3.9, 9.4, 0.75, 0xff7ad0, 0xffffff]].forEach(([x, z, w, c, r]) => { const gi = makeGift(w, w * 0.8, c, r); gi.position.set(x, 0.35, z); gi.rotation.y = x; decor.add(gi); });
+	GIFTS.forEach(([x, z, w, c, r], k) => { const gi = makeGift(w, w * 0.8, c, r); gi.position.set(x, 0.35, z); gi.rotation.y = x; decor.add(gi);  if (k === SECRET_GIFT) decor.userData.secret = gi; });
 	// 광장 작은 트리 4그루 + 눈사람 2
 	for (const [x, z, h] of [[-17, 6, 5], [17, 6, 5], [-17, 25, 5.5], [17, 25, 5.5]]) { const t = makeTree(h, blink); t.g.position.set(x, 0, z); decor.add(t.g); }
 	for (const [x, z, ry] of [[-8, 22, 0.5], [8, 22, -0.5]]) { const sm = makeSnowman(1); sm.position.set(x, 0, z); sm.rotation.y = ry; decor.add(sm); }
@@ -121,8 +104,7 @@ function buildWinter(group, map) {
 	const snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.2, map: flake(), alphaTest: 0.05, transparent: true, opacity: 0.95, depthWrite: false })); snow.frustumCulled = false; decor.add(snow);
 	let t = 0;
 	return dt => {
-		t += dt; if (portalSpin) { const u = portalSpin.userData; u.disc.material.opacity = 0.38 + Math.sin(t * 3) * 0.1; u.core.scale.setScalar(0.85 + Math.sin(t * 4.2) * 0.15); u.core.rotation.z += dt * 2; u.ring.rotation.z += dt * 0.8; }
-		light.intensity = 5.5 + Math.sin(t * 2.3) * 0.8; big.star.rotation.y += dt * 1.4; big.star.material.emissiveIntensity = 1.5 + Math.sin(t * 4) * 0.5;
+		t += dt; light.intensity = 5.5 + Math.sin(t * 2.3) * 0.8; big.star.rotation.y += dt * 1.4; big.star.material.emissiveIntensity = 1.5 + Math.sin(t * 4) * 0.5;
 		for (const b of blink) b.m.emissiveIntensity = 0.25 + (Math.sin(t * 3 + b.phase * 2.1) * 0.5 + 0.5) * 1.6;
 		const p = geo.attributes.position;
 		for (let i = 0; i < N; i++) { let y = p.getY(i) - dt * (1.1 + (i % 5) * 0.12); if (y < 0) y += 16; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(t * 0.8 + seed[i]) * dt * 0.35); }
@@ -144,7 +126,7 @@ export function buildLobbyDecor(scene, map, upcoming = [], nowFn = Date.now) {
 		const lab = makeSign({ text: d + 'm', color: '#40d0ff', w: 1.8, h: 0.8 }); lab.rotation.x = -Math.PI / 2; lab.position.set(-map.hx + 5, 0.03, z + 0.7); group.add(lab);
 	}
 	const secret = group.children.flatMap(c => c.userData?.secret ? [c.userData.secret] : [])[0] ?? null;
-	return { group, tick, secret, takeSecret() { if (secret) secret.visible = false; }, dispose() { scene.remove(group); group.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); } };
+	return { group, tick, secret, takeSecret() { if (secret) secret.userData.opened = true; }, dispose() { scene.remove(group); group.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); } };
 }
 
 // 과녁: 둥근 표적판(붉은·흰 동심원, 가운데 노랑)과 받침대. 앞면 = +z. 판정은 사람 모양 상자(머리 = 위쪽)를 그대로 쓴다.

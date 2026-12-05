@@ -205,7 +205,7 @@ export class Game {
 	}
 
 	clearLobby() {
-		this.lobbyDecor?.dispose(); this.lobbyDecor = null;
+		this.lobbyDecor?.dispose(); this.lobbyDecor = null; if (this.giftNear) { this.giftNear = false; this.onGiftNear?.(false); }
 		for (const d of this.dummies) this.rd.scene.remove(d.mesh);
 		this.dummies = [];
 	}
@@ -225,11 +225,10 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.(dt);
-		const pt = this.map.portal; // 광장 포탈: 밟으면 트리 꼭대기로
-		this.portalCd = Math.max(0, (this.portalCd ?? 0) - dt);
-		if (pt && !this.portalCd && player.pos.y < 1.5 && Math.hypot(player.pos.x - pt.x, player.pos.z - pt.z) < pt.r) {
-			player.pos.x = pt.dest.x; player.pos.y = pt.dest.y + 0.05; player.pos.z = pt.dest.z; player.vel.x = player.vel.y = player.vel.z = 0; this.portalCd = 1.5; sfx.play('go');
-		}
+		// 선물 더미 속 특별한 선물: 가까이 가면 열기 안내(E 키·터치는 버튼), 열면 스킨 케이스 하나
+		const gf = this.map.gift, gs = this.lobbyDecor?.secret, near = !!(gf && gs && !gs.userData.opened && !this.lobbyFrozen && Math.hypot(player.pos.x - gf.x, player.pos.z - gf.z) < RULES.secretCaseReach);
+		if (near !== this.giftNear) { this.giftNear = near; this.onGiftNear?.(near); }
+		if (near && input.was('KeyE')) this.onSecret?.();
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;
@@ -348,7 +347,6 @@ export class Game {
 		const muzzle = new THREE.Vector3(eye.x + base.x * 0.7 + right.x * 0.18, eye.y + base.y * 0.7 - 0.14, eye.z + base.z * 0.7 + right.z * 0.18);
 		this.viewmodel.fire(weapon); sfx.play(weapon.id, { skin: true });
 		if (!weapon.silenced) this.bot?.hear(p.pos);
-		this.checkSecret(eye, base, weapon.range);
 		const foes = this.foes(), dealt = new Map();
 		for (let i = 0; i < weapon.pellets; i++) {
 			const dir = jitter(base, spread);
@@ -391,15 +389,6 @@ export class Game {
 		p.hp = Math.max(0, p.hp - total); this.shake = Math.min(0.8, 0.2 + total * 0.01);
 		this.hud.hurt(from ? Math.atan2(-(from.x - p.pos.x), -(from.z - p.pos.z)) - p.yaw : 0, total);
 		if (p.hp <= 0) p.alive = false;
-	}
-
-	// 로비 히든 케이스: 조준선이 케이스 가까이를 지나가면 발견
-	checkSecret(eye, dir, range) {
-		const s = this.lobbyDecor?.secret; if (this.state !== 'lobby' || !s?.visible) return;
-		const v = { x: s.position.x - eye.x, y: s.position.y - eye.y, z: s.position.z - eye.z }, t = v.x * dir.x + v.y * dir.y + v.z * dir.z;
-		if (t < 0 || t > range) return;
-		const d = Math.hypot(v.x - dir.x * t, v.y - dir.y * t, v.z - dir.z * t);
-		if (d < RULES.secretCaseRadius) this.onSecret?.();
 	}
 
 	// 모바일 자동 공격: 설정이 켜져 있고 조준선이 적 위(근접은 사거리 안)일 때 true

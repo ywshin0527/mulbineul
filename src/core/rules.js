@@ -2,7 +2,7 @@
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 export const RULES = {
-	secretCaseRadius: 0.7, // 로비 히든 케이스를 맞히는 조준 허용 거리(m)
+	secretCaseReach: 1.8, // 선물 더미 속 특별한 선물을 열 수 있는 거리(m)
 	maxHealth: 200,
 	roundsToWin: 3,
 	maxStun: 6, // 온라인: 기절 시간 상한(초, 서버 검증)

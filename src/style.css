@@ -264,3 +264,8 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 #boxrev[data-r="rare"] .br-card { border-color: #6ab8ff; box-shadow: 0 0 40px #6ab8ff88; } #boxrev[data-r="epic"] .br-card { border-color: #c080ff; box-shadow: 0 0 50px #c080ffaa; }
 #br-t { font-size: 14px; letter-spacing: .3em; color: #8fe3ff; } #br-img { width: 100%; } #br-n { display: block; font-size: 30px; } #br-r { font-style: normal; color: #ffd24a; letter-spacing: .2em; } #br-d { font-size: 13px; opacity: .8; }
 @keyframes brpop { from { transform: scale(.5) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+#gift-btn { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); padding: 12px 22px; border-radius: 14px; border: 1px solid #ffd24a; background: linear-gradient(180deg, #d8202e, #a3121e); color: #fff; font: 700 16px 'Noto Sans KR', sans-serif; pointer-events: auto; z-index: 30; box-shadow: 0 0 24px #ffd24a66; animation: giftPulse 1.2s ease-in-out infinite; }
+#gift-btn small { margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: #0006; font-size: 12px; }
+#gift-btn.hidden { display: none; }
+@keyframes giftPulse { 50% { transform: translateX(-50%) scale(1.06); } }

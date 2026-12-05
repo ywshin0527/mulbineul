@@ -110,12 +110,10 @@ const LOBBY_THEME = { sky: [0x05030c, 0x1a0b33, 0x3a1466], fog: 0x1a0c33, fogDen
 	sunPower: 1.7, hemi: [0x8a6cff, 0x1a1030, 1.5], accent: 0x40d0ff, floor: 'tile', wall: 'metal', crate: 'metal', env: 1.0 };
 // 로비 크기: 광장은 x ±20 구역, 사격장은 게이트를 지나 x ±40까지 넓어진다.
 const LOBBY_DIM = { hx: 40, hz: 48 };
-// 겨울 트리: 광장의 포탈을 밟으면 꼭대기 가지 발판(perch)으로 순간이동. 히든 케이스는 그 곁에 걸려 있다.
-export const TREE = { x: 0, z: 6, base: 0.35, perchR: 2.2, perchAngle: 0.56, perchTop: 6.65, perchSize: 1.4, thick: 0.3, portal: { x: 0, z: 12.6, r: 0.9 } };
-export function treePerch(t = TREE) {
-	const ux = Math.cos(t.perchAngle), uz = Math.sin(t.perchAngle);
-	return { x: t.x + ux * t.perchR, z: t.z + uz * t.perchR, top: t.perchTop, w: t.perchSize, ux, uz };
-}
+// 겨울 트리와 선물 더미: 트리는 통과할 수 없고(보이지 않는 충돌 상자), 선물 하나(gift)에 다가가 열면 스킨 케이스 1개(계정당 1회).
+export const TREE = { x: 0, z: 6, solid: 3.2, height: 9.5 };
+export const GIFTS = [[-2.6, 8.4, 1.1, 0xd8202e, 0xffd24a], [2.8, 8.2, 0.9, 0x2a7ad8, 0xffffff], [-1.2, 9.2, 0.8, 0x2fb85a, 0xd8202e], [1.6, 9.0, 1.3, 0xb04ad8, 0xffd24a], [3.8, 9.6, 0.7, 0xffd24a, 0xd8202e], [-3.9, 9.4, 0.75, 0xff7ad0, 0xffffff]];
+export const SECRET_GIFT = 4; // GIFTS 중 케이스가 들어 있는 선물
 
 export function buildLobby({ winter = false } = {}) {
 	const props = [
@@ -129,8 +127,6 @@ export function buildLobby({ winter = false } = {}) {
 		B(-13, 14, 3, 2.4, 3, 0, 'pillar', true), B(13, 14, 3, 2.4, 3, 0, 'pillar', true),
 		B(-14, 22, 4, 1.2, 3, 0, 'crate', true), B(14, 22, 4, 1.2, 3, 0, 'crate', true),
 	];
-	const perch = winter ? treePerch() : null;
-	if (perch) props.push(B(perch.x, perch.z, perch.w, TREE.thick, perch.w, perch.top - TREE.thick, 'platform', true));
 	const board = (x, z) => ({ x, z, move: 0, speed: 0, kind: 'board', scale: 1.8, hitPad: 0.45 }); // 큼직한 과녁(보이는 크기와 판정이 함께 커짐)
 	const range = {
 		counterZ: -4, hall: { minX: -40, maxX: 40 },
@@ -154,6 +150,7 @@ export function buildLobby({ winter = false } = {}) {
 		{ text: 'SHOTTER', color: '#ffffff', x: 0, y: 6.4, z: 27.3, ry: Math.PI, w: 12, h: 2.4 },
 	];
 	const m = assemble('lobby', 'LOBBY', LOBBY_THEME, props, [{ x: 0, z: 16 }], { range, signs }, LOBBY_DIM);
-	m.waypoints = []; m.perch = perch; m.portal = winter ? { ...TREE.portal, dest: { x: perch.x, y: perch.top, z: perch.z } } : null;
+	m.waypoints = []; m.gift = winter ? { x: GIFTS[SECRET_GIFT][0], z: GIFTS[SECRET_GIFT][1] } : null;
+	if (winter) m.colliders.push({ ...makeBox(TREE.x, TREE.z, TREE.solid, TREE.height, TREE.solid, 0) });
 	return m;
 }
