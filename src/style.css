@@ -269,3 +269,9 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 #gift-btn small { margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: #0006; font-size: 12px; }
 #gift-btn.hidden { display: none; }
 @keyframes giftPulse { 50% { transform: translateX(-50%) scale(1.06); } }
+
+#lb-bar button { position: relative; }
+#pack-n { position: absolute; top: 2px; right: 6px; min-width: 18px; height: 18px; line-height: 18px; border-radius: 9px; background: #e0344a; color: #fff; font-size: 11px; text-align: center; }
+#pack-n.hidden { display: none; }
+#s-pack .empty { opacity: .6; padding: 30px; }
+#br-ok:disabled { opacity: .4; pointer-events: none; }

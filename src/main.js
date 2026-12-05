@@ -78,7 +78,7 @@ applySettings();
 
 const ui = createUi({
 	save: () => save,
-	setSave: (s, quiet) => { save = s; persist(); applySettings(); },
+	setSave: (s, quiet) => { save = s; persist(); applySettings(); if (game.cfg) game.cfg.weaponSkins = save.weaponSkins; },
 	markIntro: () => { save.seenIntro = true; persist(); },
 	markWinterIntro: () => { save.seenWinterIntro = true; persist(); },
 	resetSave: () => { save = defaultSave(); persist(); applySettings(); },
@@ -106,7 +106,7 @@ const ui = createUi({
 
 function startMatch(cfg) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
-	lastCfg = { ...cfg, skin: save.skin, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp, placing: isPlacing(save.rankedPlayed) };
+	lastCfg = { ...cfg, skin: save.skin, weaponSkins: save.weaponSkins, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp, placing: isPlacing(save.rankedPlayed) };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
 	game.startMatch(lastCfg);
@@ -116,7 +116,7 @@ function startMatch(cfg) {
 function startOnline(cfg, net) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
 	ui.hideAll();
-	game.startOnline({ ...cfg, skin: save.skin, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp }, net);
+	game.startOnline({ ...cfg, skin: save.skin, weaponSkins: save.weaponSkins, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp }, net);
 	input.enabled = true; input.lock();
 }
 
@@ -194,7 +194,7 @@ await preloadWeaponModels();
 // 로비로: 이미 로비면 장비만 갱신, 아니면 새로 입장
 const toMenu = () => {
 	save = rollDaily(save); persist();
-	const cfg = { skin: save.skin, loadout: loadoutList(save) };
+	const cfg = { skin: save.skin, weaponSkins: save.weaponSkins, loadout: loadoutList(save) };
 	if (game.state === 'lobby') game.lobbyRefresh(cfg); else game.lobbyStart(cfg);
 	if (save.secretCase) game.lobbyDecor?.takeSecret();
 	ui.hideAll(); ui.renderLobby(); lobbyFocus(true);

@@ -418,13 +418,15 @@ test('겨울 스토리: 기간 한정·챕터 데이터·첫 클리어 보상', 
 	const W = (await import('../src/core/maps.js')).buildLobby(); assert.ok(W.signs.some(x => x.text === 'CLKKY FOEVER'));
 });
 
-test('히든 케이스: 계정당 1회, 다 모으면 티켓', async () => {
-	const P = await import('../src/core/progress.js'), N = await import('../src/core/snow.js');
-	const r = P.openSecretCase(P.defaultSave(), 0);
-	assert.ok(r && !r.dup && r.save.secretCase && r.save.ownedSkins.includes(r.skinId));
+test('배낭: 히든 선물은 케이스를 넣고, 열면 무기 하나에 스킨이 입혀진다', async () => {
+	const P = await import('../src/core/progress.js'), N = await import('../src/core/snow.js'), Wp = await import('../src/core/weapons.js');
+	const r = P.openSecretCase(P.defaultSave());
+	assert.ok(r && r.save.secretCase && r.save.backpack.length === 1 && r.item.skin === 'gingerbread');
 	assert.equal(P.openSecretCase(r.save), null);
-	const all = P.defaultSave(); all.ownedSkins = ['stock', ...N.boxSkins().map(x => x.id)];
-	const d = P.openSecretCase(all, 0); assert.ok(d.dup && d.save.tickets === N.SNOW.secretCaseTickets);
+	const o = P.openBackpackCase(r.save, 0, 0); assert.ok(o && !o.dup && o.save.backpack.length === 0 && o.save.weaponSkins[o.weaponId] === 'gingerbread');
+	assert.equal(P.openBackpackCase(o.save, 0), null);
+	const full = P.defaultSave(); full.backpack = [{ id: 'c', type: 'case', skin: 'gingerbread' }]; full.weaponSkins = Object.fromEntries(Wp.WEAPON_ORDER.map(id => [id, 'gingerbread']));
+	const d = P.openBackpackCase(full, 0, 0.5); assert.ok(d.dup && d.save.tickets === N.SNOW.secretCaseTickets);
 });
 
 test('겨울 로비: 트리는 통과 불가, 특별한 선물은 트리 단상 위에 하나', async () => {

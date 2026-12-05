@@ -6,7 +6,7 @@ import { visiblePatches } from '../core/patchnotes.js';
 import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } from '../core/rules.js';
 import { SNOW, SNOW_MAPS, snowOpen, winterStoryOpen, winterOpenAt, boxSkins } from '../core/snow.js';
 import { countdownParts, countdownText } from '../core/events.js';
-import { buySkin, openSkinBox, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
+import { buySkin, openSkinBox, openBackpackCase, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
@@ -24,7 +24,7 @@ export function createUi(api) {
 	const show = name => {
 		if (name === 'menu') { api.toLobby(); return; }
 		api.lobbyFocus?.(false);
-		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'online') { stp = 'on'; renderOnline(); } if (name === 'modes') { renderModes(); renderModesStory(); } if (name === 'wstory') renderWStory(); if (name === 'snow') { stp = 'sn'; renderSnow(); } if (name === 'account') renderAccount(); if (name === 'settings') renderSettings(); };
+		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'online') { stp = 'on'; renderOnline(); } if (name === 'modes') { renderModes(); renderModesStory(); } if (name === 'wstory') renderWStory(); if (name === 'pack') renderPack(); if (name === 'snow') { stp = 'sn'; renderSnow(); } if (name === 'account') renderAccount(); if (name === 'settings') renderSettings(); };
 	const hideAll = () => screens.forEach(s => s.classList.add('hidden'));
 
 	// 로비 오버레이: 랭크·코인·일일 임무
@@ -34,6 +34,7 @@ export function createUi(api) {
 		$('rankName').textContent = rankLabel(s.rp, s.rankedPlayed); $('rankName').dataset.tier = pl ? '' : r.tier; $('rankFill').style.width = (pl ? (s.rankedPlayed ?? 0) / (placementLeft(s.rankedPlayed) + (s.rankedPlayed ?? 0)) : r.progress) * 100 + '%';
 		$('rankNext').textContent = pl ? `랭크전 ${placementLeft(s.rankedPlayed)}판 더 하면 티어 공개` : r.next ? `${r.next}까지 ${r.toNext} RP` : '최고 등급';
 		$('coins').textContent = s.coins;
+		{ const n = (s.backpack ?? []).length, el = $('pack-n'); el.textContent = n; el.classList.toggle('hidden', !n); }
 		$('lb-list').innerHTML = dailyStatus(s).map(m => `<div class="lb-m ${m.done ? 'done' : ''}"><div class="t"><span>${m.label}</span><em>${m.value}/${m.goal} · 🪙${m.reward}</em></div><div class="bar"><i style="width:${m.value / m.goal * 100}%"></i></div></div>`).join('');
 	}
 	$('lb-shop').classList.toggle('hidden', SKIN_ORDER.length <= 1);
@@ -234,11 +235,35 @@ export function createUi(api) {
 		$('br-d').textContent = r.dup ? `이미 가진 스킨이라 티켓 ${SNOW.dupRefund}장을 돌려받았어요` : '무기고 › 스킨에서 장착하세요';
 		$('boxrev').classList.remove('hidden'); renderSnow();
 	};
-	// 히든 케이스 발견: 무료 스킨 공개
+	// 배낭: 얻은 케이스를 보관하고 열어 본다
+	let packBusy = false;
+	function renderPack() {
+		const s = api.save(), list = s.backpack ?? [];
+		$('pack-list').innerHTML = list.length ? '' : '<div class="empty">배낭이 비어 있어요</div>';
+		list.forEach((it, i) => {
+			const k = SKINS[it.skin], b = document.createElement('button'); b.className = 'card';
+			b.innerHTML = `<small>스킨 케이스</small><b>${k.name} 케이스</b><img src="${imgSkin(it.skin)}" alt="" style="width:100%;max-height:90px;object-fit:contain"><span class="st">열기 · 무기가 랜덤으로 뽑혀요</span>`;
+			b.onclick = () => openPackCase(i); $('pack-list').appendChild(b);
+		});
+		const own = Object.entries(s.weaponSkins ?? {});
+		$('pack-note').textContent = own.length ? '내 스킨 무기: ' + own.map(([w, sk]) => `${WEAPONS[w].label} (${SKINS[sk].name})`).join(', ') : '케이스를 열면 무기 하나에 스킨이 입혀져요';
+	}
+	function openPackCase(i) {
+		if (packBusy) return; const r = openBackpackCase(api.save(), i); if (!r) { sfx.play('empty'); return; }
+		packBusy = true; api.setSave(r.save); sfx.play('go'); const k = SKINS[r.skinId], ids = Object.keys(WEAPONS);
+		$('br-n').textContent = '뽑는 중…'; $('br-r').textContent = ''; $('br-d').textContent = ''; $('boxrev').dataset.r = k.rarity; $('boxrev').classList.remove('hidden'); $('br-ok').disabled = true;
+		const roll = setInterval(() => { $('br-img').src = thumb(ids[Math.floor(Math.random() * ids.length)]); sfx.play('click'); }, 110);
+		setTimeout(() => {
+			clearInterval(roll); packBusy = false; $('br-ok').disabled = false; sfx.play('go'); const w = WEAPONS[r.weaponId];
+			$('br-img').src = thumb(r.weaponId); $('br-n').textContent = `${w.label} · ${k.name}`; $('br-r').textContent = RAR[k.rarity];
+			$('br-d').textContent = r.dup ? `모든 무기에 이미 입혀서 티켓 ${SNOW.secretCaseTickets}장으로 바꿔 드렸어요` : `${w.label}을(를) 들면 ${k.name} 스킨이 보여요`; renderPack();
+		}, 1800);
+	}
+	// 히든 선물 발견: 배낭에 케이스가 들어온다
 	function secretReveal(r) {
-		sfx.play('go'); const k = SKINS[r.skinId];
-		$('br-img').src = imgSkin(r.skinId); $('br-n').textContent = k.name; $('br-r').textContent = RAR[k.rarity]; $('boxrev').dataset.r = k.rarity;
-		$('br-d').textContent = r.dup ? `이미 가진 스킨이라 티켓 ${SNOW.secretCaseTickets}장으로 바꿔 드렸어요` : '🎁 히든 케이스를 찾았어요! 무기고 › 스킨에서 장착하세요';
+		sfx.play('go'); const k = SKINS[r.item.skin];
+		$('br-img').src = imgSkin(r.item.skin); $('br-n').textContent = `${k.name} 스킨 케이스`; $('br-r').textContent = '🎒 배낭에 넣었어요'; $('boxrev').dataset.r = k.rarity;
+		$('br-d').textContent = '로비 아래 🎒 배낭에서 열어 보세요. 무기가 하나 랜덤으로 뽑혀요';
 		$('boxrev').classList.remove('hidden');
 	}
 	$('br-ok').onclick = () => { $('boxrev').classList.add('hidden'); sfx.play('click'); };

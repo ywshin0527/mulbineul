@@ -36,7 +36,7 @@ export class Game {
 		this.botMesh = createHumanoid(cfg.bot.color, cfg.bot.color); this.rd.scene.add(this.botMesh);
 		this.player.loadout = cfg.loadout; this.player.weaponId = cfg.loadout[0]; this.player.prevId = cfg.loadout[1];
 		this.wins = { player: 0, bot: 0 }; this.round = 0; this.stats = { kills: 0, deaths: 0, headshots: 0 };
-		this.viewmodel.set(this.player.weapon, cfg.skin);
+		this.viewmodel.set(this.player.weapon, this.skinFor(this.player.weaponId));
 		sfx.startAmbient(cfg.mapId === 'vault' ? 'vault' : 'foundry');
 		this.hud.showHud(true); this.hud.setBot(cfg.bot.name);
 		this.nextRound();
@@ -59,7 +59,7 @@ export class Game {
 		this.online = { net, you: cfg.you, ranked: cfg.ranked, sendT: 0, pend: 0, sentDead: false, oppRp: o.rp ?? 0, myRp: cfg.myRp ?? 0, over: false, snow: cfg.mode === 'snow' };
 		this.player.loadout = cfg.loadout; this.player.weaponId = cfg.loadout[0]; this.player.prevId = cfg.loadout[1];
 		this.wins = { player: 0, bot: 0 }; this.round = 0; this.stats = { kills: 0, deaths: 0, headshots: 0 };
-		this.viewmodel.set(this.player.weapon, cfg.skin);
+		this.viewmodel.set(this.player.weapon, this.skinFor(this.player.weaponId));
 		sfx.startAmbient(cfg.mapId === 'vault' ? 'vault' : 'foundry');
 		this.hud.showHud(true); this.hud.setBot(o.name);
 		this.state = 'countdown'; this.timer = 99; this.roundTime = 0; this.lastBeep = 99;
@@ -171,7 +171,7 @@ export class Game {
 	// ---------- 로비: 걸어 다니며 사격장에서 연습 ----------
 	lobbyStart(cfg) {
 		this.stopMatch();
-		this.cfg = { skin: cfg.skin, mapId: 'lobby' }; this.map = buildLobby({ winter: winterOn() });
+		this.cfg = { skin: cfg.skin, weaponSkins: cfg.weaponSkins, mapId: 'lobby' }; this.map = buildLobby({ winter: winterOn() });
 		this.arena = buildArena(this.rd.scene, this.map);
 		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map, UPCOMING);
 		const r = this.map.range;
@@ -184,11 +184,12 @@ export class Game {
 		const sp = this.map.spawns[0]; this.player.resetRound(sp, -1, true); this.player.fireCd = 0;
 		this.thrown.length = 0; this.fires.length = 0; this.lobbyFrozen = false; this.paused = false;
 		this.inRange = false; this.realLoadout = null;
-		this.state = 'lobby'; this.viewmodel.set(this.player.weapon, cfg.skin);
+		this.state = 'lobby'; this.viewmodel.set(this.player.weapon, this.skinFor(this.player.weaponId));
 		sfx.startAmbient('vault'); this.hud.lobby(true);
 	}
 
-	lobbyRefresh({ loadout, skin }) {
+	lobbyRefresh({ loadout, skin, weaponSkins }) {
+		this.cfg.weaponSkins = weaponSkins;
 		this.realLoadout = null;
 		const p = this.player; p.loadout = loadout; p.prevId = loadout[1];
 		for (const id of loadout) p.ammo[id] = WEAPONS[id].mag;
@@ -196,12 +197,15 @@ export class Game {
 		this.cfg.skin = skin; this.lobbyFrozen = false;
 	}
 
+	// 무기별로 입힌 스킨(배낭 케이스)이 있으면 그것을, 없으면 장착 스킨을 쓴다
+	skinFor(id) { return this.cfg?.weaponSkins?.[id] ?? this.cfg?.skin; }
+
 	trialEquip(id) {
 		if (this.state !== 'lobby' || !this.inRange) return;
 		const w = WEAPONS[id], p = this.player, idx = CATEGORIES.indexOf(w.category);
 		if (!this.realLoadout) this.realLoadout = [...p.loadout];
 		p.loadout = [...p.loadout]; p.loadout[idx] = id; p.ammo[id] = w.mag; p.prevId = p.weaponId; p.weaponId = id; p.reloadT = 0; p.fireCd = 0.2;
-		this.viewmodel.set(w, this.cfg.skin); sfx.play('click');
+		this.viewmodel.set(w, this.skinFor(id)); sfx.play('click');
 	}
 
 	clearLobby() {
@@ -332,7 +336,7 @@ export class Game {
 			case 'throw': this.viewmodel.throwAnim(this.player.weapon.interval + 0.2); break;
 			case 'empty': sfx.play('empty'); break;
 			case 'reload': sfx.play('reload'); this.viewmodel.reload(e.time); break;
-			case 'swap': this.viewmodel.set(this.player.weapon, this.cfg.skin); sfx.play('click'); this.viewmodel.cancelReload(); break;
+			case 'swap': this.viewmodel.set(this.player.weapon, this.skinFor(this.player.weaponId)); sfx.play('click'); this.viewmodel.cancelReload(); break;
 			case 'jump': sfx.play('jump'); break;
 			case 'land': sfx.play('land'); this.shake = Math.min(0.6, e.v * 0.03); break;
 			case 'slide': sfx.play('slide'); break;
@@ -658,7 +662,7 @@ export class Game {
 		this.fov += (this.settings.fov * adsAmt - this.fov) * Math.min(1, dt * 14);
 		cam.fov = this.fov; cam.updateProjectionMatrix();
 		rd.gunCamera.fov = 55; rd.gunCamera.updateProjectionMatrix();
-		this.viewmodel.set(w, this.cfg.skin); sfx.setSkin(this.cfg.skin);
+		{ const sk = this.skinFor(w.id); this.viewmodel.set(w, sk); sfx.setSkin(sk); }
 		const throwable = w.category === 'utility' || w.type === 'throwing';
 		this.viewmodel.update(dt, { speed: player.alive ? player.speed : 0, onGround: player.onGround, ads: player.ads, look: this.input.look, weapon: w, hidden: throwable && player.ammo[w.id] <= 0 });
 		this.hud.scope(player.ads && w.scope && player.alive);

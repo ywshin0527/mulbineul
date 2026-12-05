@@ -1,5 +1,5 @@
 // 저장 데이터 순수 함수 (저장소는 외부에서 주입)
-import { SKINS, WEAPONS, DEFAULT_LOADOUT } from './weapons.js';
+import { SKINS, WEAPONS, WEAPON_ORDER, DEFAULT_LOADOUT } from './weapons.js';
 import { DAILY_MISSIONS, RULES } from './rules.js';
 import { latestPatch } from './patchnotes.js';
 import { SNOW, rollBoxSkin } from './snow.js';
@@ -24,7 +24,7 @@ export function dailyStatus(save) {
 const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(w => w.id);
 
 export function defaultSave() {
-	return { rp: 0, rankedPlayed: 0, tickets: 0, coins: 0, chapter: 0, winterChapter: 0, secretCase: false, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
+	return { rp: 0, rankedPlayed: 0, tickets: 0, coins: 0, chapter: 0, winterChapter: 0, secretCase: false, backpack: [], weaponSkins: {}, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
 		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false, keys: {} }, seenPatch: latestPatch(), seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
@@ -35,7 +35,7 @@ export function loadSave(storage) {
 		if (!raw) return defaultSave();
 		const d = defaultSave();
 		const s = JSON.parse(raw);
-		return { ...d, ...s, rankedPlayed: s.rankedPlayed ?? (s.rp > 0 ? RULES.placementMatches : 0), ownedWeapons: [...new Set([...d.ownedWeapons, ...(s.ownedWeapons ?? [])])], claimedEvents: s.claimedEvents ?? [], stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
+		return { ...d, ...s, rankedPlayed: s.rankedPlayed ?? (s.rp > 0 ? RULES.placementMatches : 0), ownedWeapons: [...new Set([...d.ownedWeapons, ...(s.ownedWeapons ?? [])])], claimedEvents: s.claimedEvents ?? [], backpack: s.backpack ?? [], weaponSkins: s.weaponSkins ?? {}, stats: { ...d.stats, ...s.stats }, settings: { ...d.settings, ...s.settings }, loadout: { ...d.loadout, ...s.loadout }, daily: { ...d.daily, ...s.daily } };
 	} catch { return defaultSave(); }
 }
 
@@ -98,13 +98,23 @@ export function loadoutList(save) {
 	});
 }
 
-// 히든 케이스(트리 꼭대기, 쏴서 찾기): 계정당 1회 무료로 겨울 스킨 하나. 이미 다 모았으면 티켓으로 대신 준다.
-export function openSecretCase(save, rand = Math.random()) {
+// 선물 더미 속 특별한 선물: 계정당 1회, 배낭에 진저브레드 스킨 케이스가 들어온다.
+export function openSecretCase(save) {
 	if (save.secretCase) return null;
-	const s = JSON.parse(JSON.stringify(save)), r = rollBoxSkin(s.ownedSkins, rand);
-	s.secretCase = true;
-	if (r.dup) s.tickets = (s.tickets ?? 0) + SNOW.secretCaseTickets; else s.ownedSkins.push(r.id);
-	return { save: s, skinId: r.id, dup: r.dup };
+	const s = JSON.parse(JSON.stringify(save)); s.secretCase = true;
+	s.backpack = [...(s.backpack ?? []), { id: 'case-gingerbread', type: 'case', skin: 'gingerbread' }];
+	return { save: s, item: s.backpack.at(-1) };
+}
+
+// 배낭의 스킨 케이스 열기: 무기 하나가 랜덤으로 뽑히고 그 무기에 케이스의 스킨이 입혀진다(이미 입혀진 무기는 제외, 다 모았으면 티켓).
+export function openBackpackCase(save, index, rand = Math.random()) {
+	const it = save.backpack?.[index]; if (!it || it.type !== 'case') return null;
+	const s = JSON.parse(JSON.stringify(save)); s.backpack.splice(index, 1);
+	const pool = WEAPON_ORDER.filter(id => s.weaponSkins?.[id] !== it.skin), dup = pool.length === 0;
+	if (dup) { s.tickets = (s.tickets ?? 0) + SNOW.secretCaseTickets; return { save: s, weaponId: WEAPON_ORDER[Math.floor(rand * WEAPON_ORDER.length)], skinId: it.skin, dup: true }; }
+	const w = pool[Math.min(pool.length - 1, Math.floor(rand * pool.length))];
+	s.weaponSkins = { ...(s.weaponSkins ?? {}), [w]: it.skin };
+	return { save: s, weaponId: w, skinId: it.skin, dup: false };
 }
 
 // 스킨 상자 열기: 빨간 티켓 ticketsPerBox장 → 겨울 스킨 하나(랜덤, 가진 것 제외). → { save, skinId, dup } | null
