@@ -1,3 +1,4 @@
+import { crossCfg, layoutCross } from './sight.js';
 import { RULES } from '../core/rules.js';
 import { WEAPONS } from '../core/weapons.js';
 
@@ -53,7 +54,7 @@ export function createHud() {
 			el.botHp.style.width = (s.botHp / (s.botMax ?? s.maxHp) * 100) + '%';
 			// 조준선: 탄퍼짐(도)을 픽셀로
 			const px = Math.min(80, 6 + Math.tan(s.spread * Math.PI / 180) * (innerHeight / 2) / Math.tan(s.fov * Math.PI / 360));
-			arms[0].style.left = -px - 9 + 'px'; arms[1].style.left = px + 'px'; arms[2].style.top = -px - 9 + 'px'; arms[3].style.top = px + 'px';
+			layoutCross(el.cross, crossCfg, px - 6);
 			const key = slotKey(s);
 			if (key !== lastSlots) {
 				lastSlots = key;

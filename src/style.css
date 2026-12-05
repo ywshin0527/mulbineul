@@ -59,9 +59,11 @@ output { color: var(--ac); }
 #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0,0,0,.85); }
 #scope::before { left: 0; right: 0; top: 50%; height: 2px; } #scope::after { top: 0; bottom: 0; left: 50%; width: 2px; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#crosshair i { position: absolute; background: #fff; box-shadow: 0 0 3px #000; }
-#crosshair .l, #crosshair .r { width: 9px; height: 2px; margin-top: -1px; } #crosshair .t, #crosshair .b { width: 2px; height: 9px; margin-left: -1px; }
-#crosshair .dot { width: 2px; height: 2px; margin: -1px 0 0 -1px; }
+#crosshair i, .xh i { position: absolute; background: var(--cc, #fff); opacity: var(--ca, 1); }
+#crosshair[data-outline="1"] i, .xh[data-outline="1"] i { box-shadow: 0 0 0 1px #000; } #crosshair:not([data-outline]) i { box-shadow: 0 0 3px #000; }
+#crosshair .l, #crosshair .r, .xh .l, .xh .r { width: var(--cl, 9px); height: var(--ct, 2px); margin-top: calc(var(--ct, 2px) / -2); } #crosshair .t, #crosshair .b, .xh .t, .xh .b { width: var(--ct, 2px); height: var(--cl, 9px); margin-left: calc(var(--ct, 2px) / -2); }
+#crosshair .dot, .xh .dot { width: var(--cd, 2px); height: var(--cd, 2px); margin: calc(var(--cd, 2px) / -2) 0 0 calc(var(--cd, 2px) / -2); border-radius: 50%; }
+.xh { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 #hitmarker { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; opacity: 0; transition: opacity .25s;
 	background: linear-gradient(45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%), linear-gradient(-45deg, transparent 46%, #fff 46%, #fff 54%, transparent 54%); mask: radial-gradient(circle, transparent 5px, #000 6px); -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); }
 #hitmarker.on { opacity: 1; transition: none; } #hitmarker.head, #hitmarker.kill { filter: drop-shadow(0 0 4px #ff4a4a); }
@@ -278,15 +280,26 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 
 /* 붉은 점 조준경: 일부 주무기를 조준하면 조준선 대신 표시. 모양·색·크기는 설정(--sc 색, --ss 크기, data-shape)에서 바꾼다 */
 #reddot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-.rd { --sc: #ff2b2b; --ss: 1; }
+.rd { --sc: #ff2b2b; --ss: 1; --st: 1; --sa: 1; --sg: 1; --sf: #0c0c10; opacity: var(--sa); }
 .rd i { position: absolute; display: none; }
-.rd .dot { display: block; width: calc(6px * var(--ss)); height: calc(6px * var(--ss)); margin: calc(-3px * var(--ss)) 0 0 calc(-3px * var(--ss)); border-radius: 50%; background: var(--sc); box-shadow: 0 0 calc(6px * var(--ss)) calc(2px * var(--ss)) var(--sc), 0 0 2px #fff; }
-.rd[data-shape=ring] .ring { display: block; width: calc(38px * var(--ss)); height: calc(38px * var(--ss)); margin: calc(-19px * var(--ss)) 0 0 calc(-19px * var(--ss)); border-radius: 50%; border: calc(3px * var(--ss)) solid rgba(12,12,16,.92); box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
-.rd[data-shape=dot] .dot { width: calc(10px * var(--ss)); height: calc(10px * var(--ss)); margin: calc(-5px * var(--ss)) 0 0 calc(-5px * var(--ss)); }
-.rd[data-shape=cross] .cx, .rd[data-shape=cross] .cy { display: block; background: var(--sc); box-shadow: 0 0 4px var(--sc); }
-.rd[data-shape=cross] .cx { width: calc(34px * var(--ss)); height: 2px; margin: -1px 0 0 calc(-17px * var(--ss)); }
-.rd[data-shape=cross] .cy { width: 2px; height: calc(34px * var(--ss)); margin: calc(-17px * var(--ss)) 0 0 -1px; }
-.rd[data-shape=chevron] .ch { display: block; width: calc(22px * var(--ss)); height: calc(22px * var(--ss)); margin: calc(-22px * var(--ss)) 0 0 calc(-11px * var(--ss)); border-left: 3px solid var(--sc); border-top: 3px solid var(--sc); transform: rotate(45deg) translate(30%, 30%); box-shadow: 0 0 6px var(--sc); }
+.rd .dot { display: block; width: calc(6px * var(--ss)); height: calc(6px * var(--ss)); margin: calc(-3px * var(--ss)) 0 0 calc(-3px * var(--ss)); border-radius: 50%; background: var(--sc); box-shadow: 0 0 calc(6px * var(--ss) * var(--sg)) calc(2px * var(--ss) * var(--sg)) var(--sc), 0 0 2px #fff; }
+.rd[data-dot="0"] .dot { display: none; }
+.rd[data-shape=dot] .dot { display: block; width: calc(10px * var(--ss)); height: calc(10px * var(--ss)); margin: calc(-5px * var(--ss)) 0 0 calc(-5px * var(--ss)); }
+.rd[data-shape=ring] .ring { display: block; width: calc(38px * var(--ss)); height: calc(38px * var(--ss)); margin: calc(-19px * var(--ss)) 0 0 calc(-19px * var(--ss)); border-radius: 50%; border: calc(3px * var(--ss) * var(--st)) solid var(--sf); box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.rd[data-shape=cross] .cx, .rd[data-shape=cross] .cy { display: block; background: var(--sc); box-shadow: 0 0 calc(4px * var(--sg)) var(--sc); }
+.rd[data-shape=cross] .cx { width: calc(34px * var(--ss)); height: calc(2px * var(--st)); margin: calc(-1px * var(--st)) 0 0 calc(-17px * var(--ss)); }
+.rd[data-shape=cross] .cy { width: calc(2px * var(--st)); height: calc(34px * var(--ss)); margin: calc(-17px * var(--ss)) 0 0 calc(-1px * var(--st)); }
+.rd[data-shape=chevron] .ch { display: block; width: calc(22px * var(--ss)); height: calc(22px * var(--ss)); margin: calc(-22px * var(--ss)) 0 0 calc(-11px * var(--ss)); border-left: calc(3px * var(--st)) solid var(--sc); border-top: calc(3px * var(--st)) solid var(--sc); transform: rotate(45deg) translate(30%, 30%); box-shadow: 0 0 calc(6px * var(--sg)) var(--sc); }
+/* 모서리: 네 귀퉁이만 있는 사각 틀 */
+.rd[data-shape=bracket] .bk { display: block; width: calc(40px * var(--ss)); height: calc(40px * var(--ss)); margin: calc(-20px * var(--ss)) 0 0 calc(-20px * var(--ss)); --b: calc(3px * var(--st)) solid var(--sf);
+	background: linear-gradient(var(--sf), var(--sf)) top left / calc(11px * var(--ss)) calc(3px * var(--st)) no-repeat, linear-gradient(var(--sf), var(--sf)) top left / calc(3px * var(--st)) calc(11px * var(--ss)) no-repeat,
+	linear-gradient(var(--sf), var(--sf)) top right / calc(11px * var(--ss)) calc(3px * var(--st)) no-repeat, linear-gradient(var(--sf), var(--sf)) top right / calc(3px * var(--st)) calc(11px * var(--ss)) no-repeat,
+	linear-gradient(var(--sf), var(--sf)) bottom left / calc(11px * var(--ss)) calc(3px * var(--st)) no-repeat, linear-gradient(var(--sf), var(--sf)) bottom left / calc(3px * var(--st)) calc(11px * var(--ss)) no-repeat,
+	linear-gradient(var(--sf), var(--sf)) bottom right / calc(11px * var(--ss)) calc(3px * var(--st)) no-repeat, linear-gradient(var(--sf), var(--sf)) bottom right / calc(3px * var(--st)) calc(11px * var(--ss)) no-repeat; }
+.rd[data-shape=diamond] .dm { display: block; width: calc(26px * var(--ss)); height: calc(26px * var(--ss)); margin: calc(-13px * var(--ss)) 0 0 calc(-13px * var(--ss)); transform: rotate(45deg); border: calc(3px * var(--ss) * var(--st)) solid var(--sf); box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+/* T자: 위쪽은 비워 두고 좌·우·아래만 */
+.rd[data-shape=tee] .tt { display: block; width: calc(30px * var(--ss)); height: calc(18px * var(--ss)); margin: calc(-1px * var(--st)) 0 0 calc(-15px * var(--ss)); border-top: calc(2px * var(--st)) solid var(--sc); box-shadow: 0 0 calc(4px * var(--sg)) var(--sc); }
+.rd[data-shape=tee] .tt::after { content: ''; position: absolute; left: 50%; top: 0; width: calc(2px * var(--st)); height: calc(18px * var(--ss)); margin-left: calc(-1px * var(--st)); background: var(--sc); }
 .sight-set { margin: 14px 0; padding: 12px; border: 1px solid #ffffff22; border-radius: 12px; background: #ffffff08; }
 .sight-set > b small { opacity: .6; font-weight: 500; }
 #sight-prev { position: relative; height: 110px; margin: 10px 0; border-radius: 10px; background: radial-gradient(circle at 50% 50%, #2b3350, #11141f); overflow: hidden; }
@@ -297,3 +310,5 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 .chip.sw { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
 #sight-cust { width: 34px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
 .sight-set .ghost { padding: 6px 14px; font-size: 13px; min-height: 0; }
+
+.prevbox, #sight-prev { position: relative; height: 110px; margin: 10px 0; border-radius: 10px; background: radial-gradient(circle at 50% 50%, #2b3350, #11141f); overflow: hidden; }

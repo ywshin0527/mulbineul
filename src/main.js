@@ -1,4 +1,4 @@
-import { applySight } from './game/sight.js';
+import { applySight, applyCrosshair } from './game/sight.js';
 import { WEAPONS, CATEGORIES, CATEGORY_LABEL, weaponsOf, applyBalance } from './core/weapons.js';
 import { createRenderer } from './engine/render.js';
 import { Input } from './game/input.js';
@@ -75,7 +75,7 @@ function lobbyFocus(v) {
 	if (!v) input.unlock();
 }
 
-const applySettings = () => { applySight(save.settings.sight); game.settings = save.settings; sfx.setVolume(save.settings.volume); input.setKeys(save.settings.keys ?? {}); };
+const applySettings = () => { applySight(save.settings.sight); applyCrosshair(save.settings.crosshair); game.settings = save.settings; sfx.setVolume(save.settings.volume); input.setKeys(save.settings.keys ?? {}); };
 applySettings();
 
 const ui = createUi({

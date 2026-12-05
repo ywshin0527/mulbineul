@@ -7,9 +7,9 @@ import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } fro
 import { SNOW, SNOW_MAPS, snowOpen, winterStoryOpen, winterOpenAt, boxSkins } from '../core/snow.js';
 import { countdownParts, countdownText } from '../core/events.js';
 import { buySkin, openSkinBox, openBackpackCase, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
-import { SIGHT_SHAPES, SIGHT_COLORS, DEFAULT_SIGHT, sanitizeSight } from '../core/sights.js';
+import { SIGHT_SHAPES, SIGHT_COLORS, SIGHT_FRAMES, DEFAULT_SIGHT, sanitizeSight, CROSS_COLORS, DEFAULT_CROSS, sanitizeCross } from '../core/sights.js';
 import * as sfx from '../engine/audio.js';
-import { applySight } from './sight.js';
+import { applySight, applyCrosshair } from './sight.js';
 import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
@@ -354,6 +354,17 @@ export function createUi(api) {
 		$('pt-ok').onclick = close; $('pt-x').onclick = close; $('patch').onclick = e => { if (e.target === $('patch')) close(); }; // 중간에 X·바깥 클릭·Esc 로도 닫힌다
 	}
 	$('set-patch').onclick = () => patchNotes(visiblePatches());
+	function renderCross() {
+		const get = () => sanitizeCross(api.save().settings.crosshair), put = (patch, rerender) => { const n = api.save(); n.settings.crosshair = sanitizeCross({ ...get(), ...patch }); api.setSave(n, true); applyCrosshair(n.settings.crosshair); if (rerender) { renderCross(); sfx.play('click'); } };
+		const cur = get(); applyCrosshair(cur);
+		$('cross-colors').innerHTML = CROSS_COLORS.map(c => `<button class="chip sw ${c === cur.color ? 'on' : ''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('') + `<input id="cross-cust" type="color" value="${cur.color}" title="직접 고르기">`;
+		$('cross-colors').querySelectorAll('[data-c]').forEach(b => b.onclick = () => put({ color: b.dataset.c }, true));
+		$('cross-cust').oninput = e => put({ color: e.target.value }); $('cross-cust').onchange = () => renderCross();
+		const sl = (id, oid, key, fmt) => { $(id).value = cur[key]; $(oid).textContent = fmt(cur[key]); $(id).oninput = e => { put({ [key]: +e.target.value }); $(oid).textContent = fmt(get()[key]); }; };
+		sl('i-cl', 'o-cl', 'length', v => v + 'px'); sl('i-ct', 'o-ct', 'thick', v => v + 'px'); sl('i-cg', 'o-cg', 'gap', v => v + 'px'); sl('i-cd', 'o-cd', 'dotSize', v => v + 'px'); sl('i-ca', 'o-ca', 'alpha', v => Math.round(v * 100) + '%');
+		for (const [id, key] of [['i-cdot', 'dot'], ['i-cout', 'outline'], ['i-cdyn', 'dynamic'], ['i-ctop', 'hideTop']]) { $(id).checked = cur[key]; $(id).onchange = e => put({ [key]: e.target.checked }, true); }
+		$('cross-reset').onclick = () => put({ ...DEFAULT_CROSS }, true);
+	}
 	function renderSight() {
 		const get = () => sanitizeSight(api.save().settings.sight), set = (patch) => { const n = api.save(); n.settings.sight = sanitizeSight({ ...get(), ...patch }); api.setSave(n, true); renderSight(); sfx.play('click'); };
 		const cur = get(); applySight(cur);
@@ -363,15 +374,19 @@ export function createUi(api) {
 		$('sight-colors').querySelectorAll('[data-c]').forEach(b => b.onclick = () => set({ color: b.dataset.c }));
 		$('sight-cust').oninput = e => { const n = api.save(); n.settings.sight = sanitizeSight({ ...get(), color: e.target.value }); api.setSave(n, true); applySight(n.settings.sight); };
 		$('sight-cust').onchange = () => renderSight();
-		$('i-sight').value = cur.size; $('o-sight').textContent = '×' + cur.size.toFixed(2);
-		$('i-sight').oninput = e => { const n = api.save(); n.settings.sight = sanitizeSight({ ...get(), size: +e.target.value }); api.setSave(n, true); $('o-sight').textContent = '×' + n.settings.sight.size.toFixed(2); applySight(n.settings.sight); };
+		const sl = (id, oid, key, fmt) => { $(id).value = cur[key]; $(oid).textContent = fmt(cur[key]); $(id).oninput = e => { const n = api.save(); n.settings.sight = sanitizeSight({ ...get(), [key]: +e.target.value }); api.setSave(n, true); $(oid).textContent = fmt(n.settings.sight[key]); applySight(n.settings.sight); }; };
+		sl('i-sight', 'o-sight', 'size', v => '×' + v.toFixed(2)); sl('i-sthick', 'o-sthick', 'thick', v => '×' + v.toFixed(1)); sl('i-salpha', 'o-salpha', 'alpha', v => Math.round(v * 100) + '%');
+		$('sight-frames').innerHTML = SIGHT_FRAMES.map(c => `<button class="chip sw ${c === cur.frame ? 'on' : ''}" data-f="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+		$('sight-frames').querySelectorAll('[data-f]').forEach(b => b.onclick = () => set({ frame: b.dataset.f }));
+		$('i-sdot').checked = cur.dot; $('i-sdot').onchange = e => set({ dot: e.target.checked });
+		$('i-sglow').checked = cur.glow; $('i-sglow').onchange = e => set({ glow: e.target.checked });
 		$('sight-reset').onclick = () => set({ ...DEFAULT_SIGHT });
 	}
 	function renderSettings() {
 		const s = api.save().settings; renderKeys();
 		const bind = (id, oid, key, fmt) => { const i = $(id); i.value = s[key]; $(oid).textContent = fmt(s[key]); i.oninput = () => { const n = api.save(); n.settings[key] = +i.value; $(oid).textContent = fmt(+i.value); api.setSave(n, true); }; };
 		$('i-auto').checked = !!s.autoFire; $('i-auto').onchange = () => { const n = api.save(); n.settings.autoFire = $('i-auto').checked; api.setSave(n, true); sfx.play('click'); };
-		renderSight();
+		renderSight(); renderCross();
 		bind('i-sens', 'o-sens', 'sens', v => (+v).toFixed(2)); bind('i-vol', 'o-vol', 'volume', v => Math.round(v * 100) + '%'); bind('i-fov', 'o-fov', 'fov', v => v + '°');
 	}
 	$('reset-save').onclick = () => { if (confirm(`'${api.accountId()}' 계정의 진행 상황(RP·코인·무기·스킨)이 모두 사라집니다. 정말 초기화할까요?`) && prompt('확인을 위해 계정 ID를 입력하세요') === api.accountId()) api.resetSave(); show('menu'); };

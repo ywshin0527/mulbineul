@@ -457,6 +457,13 @@ test('밸런스 패치는 12/6 13:00 KST 전에는 적용되지 않는다', () =
 test('조준경 디자인: 잘못된 값은 기본값/범위로 고쳐진다', async () => {
 	const S = await import('../src/core/sights.js');
 	assert.deepEqual(S.sanitizeSight(undefined), S.DEFAULT_SIGHT);
-	assert.deepEqual(S.sanitizeSight({ shape: 'x', color: 'red', size: 99 }), { shape: 'ring', color: '#ff2b2b', size: S.SIGHT_SIZE.max });
-	assert.deepEqual(S.sanitizeSight({ shape: 'cross', color: '#33D6FF', size: 0.1 }), { shape: 'cross', color: '#33d6ff', size: S.SIGHT_SIZE.min });
+	assert.deepEqual(S.sanitizeSight({ shape: 'x', color: 'red', size: 99, alpha: -1, frame: 'zz', dot: 0 }), { ...S.DEFAULT_SIGHT, size: S.SIGHT_SIZE.max, alpha: S.SIGHT_ALPHA.min, dot: false });
+	assert.deepEqual(S.sanitizeSight({ shape: 'bracket', color: '#33D6FF', size: 0.1, thick: 9, glow: false }), { ...S.DEFAULT_SIGHT, shape: 'bracket', color: '#33d6ff', size: S.SIGHT_SIZE.min, thick: S.SIGHT_THICK.max, glow: false });
+});
+
+test('조준선 디자인: 범위·기본값 보정', async () => {
+	const S = await import('../src/core/sights.js');
+	assert.deepEqual(S.sanitizeCross(undefined), S.DEFAULT_CROSS);
+	const c = S.sanitizeCross({ color: 'x', length: 99, thick: 0, gap: 3.6, dot: false, hideTop: 1 });
+	assert.equal(c.color, '#ffffff'); assert.equal(c.length, S.CROSS_RANGE.length.max); assert.equal(c.thick, S.CROSS_RANGE.thick.min); assert.equal(c.gap, 4); assert.ok(!c.dot && c.hideTop);
 });
