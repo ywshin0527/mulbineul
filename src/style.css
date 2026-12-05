@@ -278,5 +278,5 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 
 /* 레드닷 조준경: 일부 주무기를 조준하면 조준선 대신 둥근 틀과 붉은 점 */
 #reddot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-#reddot .ring { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; border: 5px solid rgba(12,12,16,.92); box-shadow: 0 0 0 2px rgba(255,255,255,.18), inset 0 0 10px rgba(255,60,60,.18); }
-#reddot .dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ff2b2b; box-shadow: 0 0 8px 3px rgba(255,40,40,.75), 0 0 2px #fff; }
+#reddot .ring { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 3px solid rgba(12,12,16,.92); box-shadow: 0 0 0 2px rgba(255,255,255,.18), inset 0 0 10px rgba(255,60,60,.18); }
+#reddot .dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ff2b2b; box-shadow: 0 0 6px 2px rgba(255,40,40,.75), 0 0 2px #fff; }

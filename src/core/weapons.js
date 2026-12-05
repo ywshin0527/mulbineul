@@ -6,7 +6,7 @@ const RAW = {
 		damage: 10, headMult: 2.5, interval: 0.095, mag: 20, reload: 1.9, pellets: 1,
 		spread: 0.3, bloomPerShot: 0.35, bloomMax: 4.0, bloomRecover: 5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 0.55, recoilYaw: 0.4, range: 150, falloffStart: 30, falloffEnd: 90, minMult: 0.55,
-		moveMult: 0.95, adsFov: 0.75, adsSpread: 0.45, scope: false, price: 0, tracer: 0x7ad8ff, sight: 'reddot', adsPos: [0, -0.125, -0.27],
+		moveMult: 0.95, adsFov: 0.75, adsSpread: 0.45, scope: false, price: 0, tracer: 0x7ad8ff, sight: 'reddot', adsPos: [0, -0.115, -0.36],
 	},
 	longshot: {
 		desc: '헤드샷 한 방(200)에 즉사하는 볼트액션. 몸통은 70.',
@@ -30,7 +30,7 @@ const RAW = {
 		damage: 9, headMult: 1.8, interval: 0.075, mag: 24, reload: 1.7, pellets: 1,
 		spread: 0.15, bloomPerShot: 0.25, bloomMax: 2.0, bloomRecover: 8, moveSpread: 0.6, airSpread: 1.4,
 		recoilPitch: 0.3, recoilYaw: 0.2, range: 140, falloffStart: 35, falloffEnd: 100, minMult: 0.5,
-		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, price: 100, tracer: 0xffffff, sight: 'reddot', adsPos: [0, -0.125, -0.27],
+		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, price: 100, tracer: 0xffffff, sight: 'reddot', adsPos: [0, -0.115, -0.36],
 	},
 	ecannon: {
 		desc: '에너지 탄을 쏘는 중구경 캐논. 한 발이 묵직합니다.',
@@ -38,7 +38,7 @@ const RAW = {
 		damage: 116, headMult: 1.7, interval: 0.6, mag: 8, reload: 2.3, pellets: 1,
 		spread: 0.35, bloomPerShot: 1.2, bloomMax: 3.0, bloomRecover: 4, moveSpread: 0.9, airSpread: 2,
 		recoilPitch: 2.5, recoilYaw: 0.6, range: 160, falloffStart: 50, falloffEnd: 120, minMult: 0.7,
-		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1500, premium: true, tracer: 0x55d8ff, sight: 'reddot', adsPos: [0, -0.125, -0.27],
+		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1500, premium: true, tracer: 0x55d8ff, sight: 'reddot', adsPos: [0, -0.115, -0.36],
 	},
 	beam: {
 		desc: '가벼운 빔을 끊임없이 쏘는 연사형 캐논. 근거리에 강합니다.',
@@ -46,7 +46,7 @@ const RAW = {
 		damage: 12, headMult: 1.5, interval: 0.045, mag: 80, reload: 2.6, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.12, bloomMax: 2.5, bloomRecover: 6, moveSpread: 0.7, airSpread: 1.5,
 		recoilPitch: 0.18, recoilYaw: 0.15, range: 70, falloffStart: 20, falloffEnd: 60, minMult: 0.5,
-		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1800, premium: true, tracer: 0x6dffb0, sight: 'reddot', adsPos: [0, -0.125, -0.27],
+		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1800, premium: true, tracer: 0x6dffb0, sight: 'reddot', adsPos: [0, -0.115, -0.36],
 	},
 	breaker: {
 		desc: '9발의 산탄을 뿌리는 산탄총. 사거리가 넓어 중거리까지 위력이 남습니다.',
