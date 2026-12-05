@@ -27,7 +27,7 @@ const RAW = {
 	airsoft: {
 		desc: '연사가 매우 빠른 가벼운 소총. 한 발은 9로 약하지만 이동 중에도 탄이 잘 모입니다.',
 		id: 'airsoft', category: 'primary', name: 'AIRSOFT', label: '에어소프트', type: 'marksman', slot: 4, auto: false, model: 'airsoft', viewLen: 0.50,
-		damage: 9, headMult: 1.8, interval: 0.075, mag: 24, reload: 1.7, pellets: 1,
+		damage: 9, headMult: 1.8, interval: 0.04, mag: 24, reload: 1.7, pellets: 1,
 		spread: 0.15, bloomPerShot: 0.25, bloomMax: 2.0, bloomRecover: 8, moveSpread: 0.6, airSpread: 1.4,
 		recoilPitch: 0.3, recoilYaw: 0.2, range: 140, falloffStart: 35, falloffEnd: 100, minMult: 0.5,
 		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, price: 100, tracer: 0xffffff, sight: 'reddot', adsPos: [0, -0.115, -0.36],
@@ -285,7 +285,7 @@ export const BALANCE = {
   "now": {
    "desc": "연사가 매우 빠른 가벼운 소총. 한 발은 9로 약하지만 이동 중에도 탄이 잘 모입니다.",
    "damage": 9,
-   "interval": 0.075
+   "interval": 0.04
   }
  },
  "ecannon": {
