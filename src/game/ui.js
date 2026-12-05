@@ -237,7 +237,7 @@ export function createUi(api) {
 			for (const id of weaponsOf(cat)) {
 				const w = WEAPONS[id], ok = isUnlocked(s, id);
 				const b = document.createElement('button'); b.className = 'row' + (arSel === id ? ' sel' : '') + (ok ? '' : ' lock') + (s.loadout[cat] === id ? ' eq' : '');
-				b.innerHTML = `<img src="${thumb(id)}" alt=""><span>${w.name}</span>${ok ? '' : '<i>🪙 ' + w.price + '</i>'}`;
+				b.innerHTML = `<img src="${thumb(id)}" alt=""><span>${w.name}</span>${ok ? (w.premium ? '<i>★ PREMIUM</i>' : '') : '<i>' + (w.premium ? '★ ' : '') + '🪙 ' + w.price + '</i>'}`;
 				b.onclick = () => { arSel = id; arTab = 'weapon'; sfx.play('click'); renderArmory(); };
 				list.appendChild(b);
 			}
@@ -257,7 +257,7 @@ export function createUi(api) {
 			info.innerHTML = `<h3>스킨</h3><p>스킨은 모든 무기에 적용됩니다. 코인으로 구매하세요.</p>`;
 			return;
 		}
-		info.innerHTML = `<div class="lbl">${CATEGORY_LABEL[w.category]} · ${w.label}</div><h3>${w.name}</h3><p>${w.desc ?? ''}</p><div class="stats">${weaponStats(w)}</div>
+		info.innerHTML = `<div class="lbl">${CATEGORY_LABEL[w.category]} · ${w.label}${w.premium ? ' · <b style="color:#ffd24a">★ PREMIUM</b>' : ''}</div><h3>${w.name}</h3><p>${w.desc ?? ''}</p><div class="stats">${weaponStats(w)}</div>
 			<button class="act" id="ar-eq" ${!ok && s.coins < w.price || ok && eq ? 'disabled' : ''}>${!ok ? '🪙 ' + w.price + ' 코인으로 구매' + (s.coins < w.price ? ' (코인 부족)' : '') : eq ? '장착 중' : '장착'}</button>`;
 		$('ar-eq').onclick = () => {
 			const cur = api.save(); let n = null;

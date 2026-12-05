@@ -9,9 +9,9 @@ import { defaultSave, applyResult, buySkin, buyWeapon, equipSkin, loadSave, equi
 
 test('피해: 헤드샷 배율과 거리 감쇠', () => {
 	const w = WEAPONS.vx7;
-	assert.equal(damageFor(w, 'body', 5), 38);
-	assert.equal(damageFor(w, 'head', 5), Math.round(38 * 1.9));
-	assert.ok(damageFor(w, 'body', 200) < 38);
+	assert.equal(damageFor(w, 'body', 5), 10);
+	assert.equal(damageFor(w, 'head', 5), 25);
+	assert.ok(damageFor(w, 'body', 200) < 10);
 	// 스나이퍼: 헤드 200(원킬), 몸통 70, 거리와 무관
 	assert.equal(damageFor(WEAPONS.longshot, 'head', 10), 200);
 	assert.equal(damageFor(WEAPONS.longshot, 'head', 300), 200);
@@ -326,7 +326,7 @@ test('등 뒤 공격 판정과 나이프 백스탭 수치', async () => {
 test('새 보조무기: 리볼버 헤드샷 즉사 · 테이저 기절 5초 2발 · 분사총 속사', async () => {
 	const { damageFor, RULES: R, botProfile } = await import('../src/core/rules.js');
 	const { sanitizeStun } = await import('../src/core/netplay.js');
-	assert.equal(damageFor(WEAPONS.revolver, 'head', 5), R.maxHealth); // 헤드 200
+	assert.equal(damageFor(WEAPONS.revolver, 'body', 5), 30); assert.equal(WEAPONS.revolver.mag, 8); // 리볼버: 한 발 30, 탄창 8
 	assert.equal(WEAPONS.taser.stun, 5); assert.equal(WEAPONS.taser.mag, 2); assert.ok(WEAPONS.taser.damage < 30);
 	assert.ok(!WEAPONS.sprayer.stun && WEAPONS.sprayer.auto && WEAPONS.sprayer.interval < 0.1 && WEAPONS.sprayer.range < WEAPONS.pivot.range);
 	assert.equal(sanitizeStun(999), R.maxStun); assert.equal(sanitizeStun(-1), 0); assert.equal(sanitizeStun(NaN), 0);
@@ -387,4 +387,20 @@ test('눈싸움: 맵·눈덩이·티켓·스킨 상자', async () => {
 	assert.ok(Wp.SKINS[r.skinId].box); assert.equal(P.buySkin({ ...s, coins: 999 }, r.skinId), null); // 상자 스킨은 코인으로 못 산다
 	const all = S.boxSkins().map(k => k.id); assert.equal(S.rollBoxSkin(all, 0.5).dup, true); // 전부 모으면 중복 → 환급
 	const seen = new Set(); for (let i = 0; i < 200; i++) seen.add(S.rollBoxSkin(['stock'], i / 200).id); assert.equal(seen.size, all.length); // 모든 스킨이 나올 수 있다
+});
+
+test('밸런스 패치: 프리미엄 무기·근접 이동속도·히트박스', () => {
+	for (const id of ['ecannon', 'beam', 'sprayer']) { assert.ok(WEAPONS[id].premium && WEAPONS[id].price >= 1000, id); }
+	assert.ok(!WEAPONS.vx7.premium);
+	for (const id of ['knife', 'axe', 'katana', 'spear', 'timber']) assert.ok(WEAPONS[id].moveMult < 1, id); // 근접을 들면 느려진다
+	for (const id of ['longshot', 'bow', 'crossbow']) assert.ok(WEAPONS[id].hitPad >= 0.5, id);
+	assert.ok(WEAPONS.airsoft.damage === 9 && WEAPONS.airsoft.interval < 0.1 && WEAPONS.dagger.mag === 5);
+});
+
+test('패치노트: 예약 공개 시각과 접속 중 팝업용 nextPatchAt', async () => {
+	const P = await import('../src/core/patchnotes.js');
+	const at = Date.parse('2026-12-06T13:00:00+09:00');
+	assert.equal(P.nextPatchAt(at - 60000), at); assert.equal(P.nextPatchAt(at + 1), null);
+	assert.ok(!P.visiblePatches(at - 1).some(p => p.id === 6) && P.visiblePatches(at).some(p => p.id === 6)); // 1시 정각에 공개
+	assert.equal(P.unseenPatches(5, 3, at + 1000)[0].id, 6);
 });

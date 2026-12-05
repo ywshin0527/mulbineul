@@ -1,9 +1,9 @@
 // 무기 밸런스 데이터. 수치는 전부 여기서만 바꾼다.
 const RAW = {
 	vx7: {
-		desc: '표준 돌격소총. 탄창 20발, 연사 중 아래로 당겨 반동을 잡으세요.',
+		desc: '표준 돌격소총. 한 발 10, 헤드 25. 탄창 20발, 연사 중 아래로 당겨 반동을 잡으세요.',
 		id: 'vx7', category: 'primary', name: 'VX-7', label: '돌격소총', type: 'rifle', slot: 1, auto: true, model: 'stg', viewLen: 0.54,
-		damage: 38, headMult: 1.9, interval: 0.095, mag: 20, reload: 1.9, pellets: 1,
+		damage: 10, headMult: 2.5, interval: 0.095, mag: 20, reload: 1.9, pellets: 1,
 		spread: 0.3, bloomPerShot: 0.35, bloomMax: 4.0, bloomRecover: 5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 0.55, recoilYaw: 0.4, range: 150, falloffStart: 30, falloffEnd: 90, minMult: 0.55,
 		moveMult: 0.95, adsFov: 0.75, adsSpread: 0.45, scope: false, price: 0, tracer: 0x7ad8ff,
@@ -14,7 +14,7 @@ const RAW = {
 		damage: 70, headMult: 200 / 70, interval: 1.25, mag: 5, reload: 2.7, pellets: 1,
 		spread: 1.5, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 2.0, airSpread: 4,
 		recoilPitch: 4.0, recoilYaw: 0.6, range: 800, falloffStart: 600, falloffEnd: 800, minMult: 1.0,
-		moveMult: 0.85, adsFov: 0.12, adsSpread: 0.02, hitPad: 0.2, scope: true, price: 350, tracer: 0xff6a8a,
+		moveMult: 0.85, adsFov: 0.12, adsSpread: 0.02, hitPad: 0.55, scope: true, price: 350, tracer: 0xff6a8a,
 	},
 	matchlock: {
 		desc: '단발 화승총. 한 발에 100, 장전이 매우 느립니다.',
@@ -25,9 +25,9 @@ const RAW = {
 		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.3, scope: false, price: 200, tracer: 0xffe2b0,
 	},
 	airsoft: {
-		desc: '가볍고 정확한 반자동 소총. 이동 중에도 탄이 잘 모입니다.',
+		desc: '연사가 매우 빠른 가벼운 소총. 한 발은 9로 약하지만 이동 중에도 탄이 잘 모입니다.',
 		id: 'airsoft', category: 'primary', name: 'AIRSOFT', label: '에어소프트', type: 'marksman', slot: 4, auto: false, model: 'airsoft', viewLen: 0.50,
-		damage: 48, headMult: 1.8, interval: 0.14, mag: 24, reload: 1.7, pellets: 1,
+		damage: 9, headMult: 1.8, interval: 0.075, mag: 24, reload: 1.7, pellets: 1,
 		spread: 0.15, bloomPerShot: 0.25, bloomMax: 2.0, bloomRecover: 8, moveSpread: 0.6, airSpread: 1.4,
 		recoilPitch: 0.3, recoilYaw: 0.2, range: 140, falloffStart: 35, falloffEnd: 100, minMult: 0.5,
 		moveMult: 1.0, adsFov: 0.7, adsSpread: 0.35, scope: false, price: 100, tracer: 0xffffff,
@@ -38,7 +38,7 @@ const RAW = {
 		damage: 116, headMult: 1.7, interval: 0.6, mag: 8, reload: 2.3, pellets: 1,
 		spread: 0.35, bloomPerShot: 1.2, bloomMax: 3.0, bloomRecover: 4, moveSpread: 0.9, airSpread: 2,
 		recoilPitch: 2.5, recoilYaw: 0.6, range: 160, falloffStart: 50, falloffEnd: 120, minMult: 0.7,
-		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 450, tracer: 0x55d8ff,
+		moveMult: 0.93, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1500, premium: true, tracer: 0x55d8ff,
 	},
 	beam: {
 		desc: '가벼운 빔을 끊임없이 쏘는 연사형 캐논. 근거리에 강합니다.',
@@ -46,12 +46,12 @@ const RAW = {
 		damage: 12, headMult: 1.5, interval: 0.045, mag: 80, reload: 2.6, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.12, bloomMax: 2.5, bloomRecover: 6, moveSpread: 0.7, airSpread: 1.5,
 		recoilPitch: 0.18, recoilYaw: 0.15, range: 70, falloffStart: 20, falloffEnd: 60, minMult: 0.5,
-		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 550, tracer: 0x6dffb0,
+		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1800, premium: true, tracer: 0x6dffb0,
 	},
 	breaker: {
 		desc: '9발의 산탄을 뿌리는 산탄총. 사거리가 넓어 중거리까지 위력이 남습니다.',
 		id: 'breaker', category: 'primary', name: 'BREAKER', label: '산탄총', type: 'shotgun', slot: 7, auto: false, model: 'shotgun', viewLen: 0.60,
-		damage: 24, headMult: 1.5, interval: 0.85, mag: 6, reload: 2.4, pellets: 9,
+		damage: 9, headMult: 1.5, interval: 0.85, mag: 6, reload: 2.4, pellets: 9,
 		spread: 3.2, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 5.5, recoilYaw: 1.0, range: 70, falloffStart: 14, falloffEnd: 45, minMult: 0.3,
 		moveMult: 0.92, adsFov: 0.85, adsSpread: 0.7, scope: false, price: 200, tracer: 0xffb066,
@@ -66,9 +66,9 @@ const RAW = {
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 0, tracer: 0xffd27a,
 	},
 	eagle: {
-		desc: '한 발 120의 대형 권총. 반동이 큽니다.',
+		desc: '한 발 45의 대형 권총. 반동이 큽니다.',
 		id: 'eagle', category: 'secondary', name: 'HAWK', label: '대형 권총', type: 'pistol', auto: false, model: 'eagle', viewLen: 0.36,
-		damage: 120, headMult: 1.8, interval: 0.45, mag: 7, reload: 2.0, pellets: 1,
+		damage: 45, headMult: 1.8, interval: 0.45, mag: 7, reload: 2.0, pellets: 1,
 		spread: 0.25, bloomPerShot: 1.4, bloomMax: 3.5, bloomRecover: 5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 3.2, recoilYaw: 0.7, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 150, tracer: 0xffc870,
@@ -79,12 +79,12 @@ const RAW = {
 		damage: 15, headMult: 1.5, interval: 0.065, mag: 40, reload: 2.0, pellets: 1,
 		spread: 1.4, bloomPerShot: 0.18, bloomMax: 3.5, bloomRecover: 6, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 0.25, recoilYaw: 0.25, range: 45, falloffStart: 8, falloffEnd: 28, minMult: 0.35,
-		moveMult: 1.05, adsFov: 0.9, adsSpread: 0.6, scope: false, price: 100, tracer: 0xff5ec8,
+		moveMult: 1.05, adsFov: 0.9, adsSpread: 0.6, scope: false, price: 1200, premium: true, tracer: 0xff5ec8,
 	},
 	revolver: {
-		desc: '6연발 리볼버. 한 발 100, 헤드샷 200(즉사). 장전이 느리고 반동이 큽니다.',
+		desc: '8연발 리볼버. 한 발 30, 헤드샷 60. 연사가 빠르고 반동이 큽니다.',
 		id: 'revolver', category: 'secondary', name: 'COLT', label: '리볼버', type: 'pistol', auto: false, model: 'revolver', viewLen: 0.40,
-		damage: 100, headMult: 2.0, interval: 0.55, mag: 6, reload: 2.8, pellets: 1,
+		damage: 30, headMult: 2.0, interval: 0.3, mag: 8, reload: 2.8, pellets: 1,
 		spread: 0.2, bloomPerShot: 1.6, bloomMax: 3.5, bloomRecover: 4.5, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 3.8, recoilYaw: 0.8, range: 130, falloffStart: 30, falloffEnd: 80, minMult: 0.65,
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 200, tracer: 0xffd27a,
@@ -100,29 +100,29 @@ const RAW = {
 	dagger: {
 		desc: '던져서 맞추는 단검. 벽에 꽂히고 헤드샷 보너스가 있습니다.',
 		id: 'dagger', category: 'secondary', name: 'THROWING KNIFE', label: '투척 단검', type: 'throwing', auto: false, model: 'dagger', viewLen: 0.30,
-		damage: 75, headMult: 2.0, interval: 0.35, mag: 3, reload: 2.6, moveMult: 1.05, price: 100, tracer: 0xffffff,
+		damage: 55, headMult: 2.0, interval: 0.35, mag: 5, reload: 2.6, moveMult: 1.05, price: 100, tracer: 0xffffff,
 		projectile: { speed: 38, gravity: 5, stick: 4 },
 	},
 	knife: {
-		desc: '가장 빠른 근접 무기. 좌클릭은 평범한 베기, 우클릭 찌르기를 상대 등 뒤에서 하면 체력이 전부 닳습니다.',
+		desc: '가장 빠른 근접 무기(그래도 들면 느려집니다). 좌클릭은 평범한 베기, 우클릭 찌르기를 상대 등 뒤에서 하면 체력이 전부 닳습니다.',
 		id: 'knife', category: 'melee', name: 'TALON', label: '나이프', type: 'melee', model: 'knife', viewLen: 0.5,
-		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, swing: 'slash',
+		damage: 45, interval: 0.38, moveMult: 0.95, price: 0, swing: 'slash',
 		// 좌클릭 = 평범한 베기, 우클릭 = 찌르기(상대 등 뒤에서는 체력을 전부 깎는다)
-		melee: { reach: 2.3, arc: 80, alt: { damage: 60, interval: 0.9, reach: 2.3, arc: 80, swing: 'thrust', backstab: 200 } },
+		melee: { reach: 2.3, arc: 80, alt: { damage: 45, interval: 0.9, reach: 2.3, arc: 80, swing: 'thrust', backstab: 200 } },
 		pose: { pos: [0.02, 0.0, -0.02], rot: [0.55, 0.35, 0.1] },
 	},
 	axe: {
-		desc: '느리지만 한 번에 110을 입히는 묵직한 도끼.',
+		desc: '느리지만 한 번에 85를 입히는 묵직한 도끼.',
 		id: 'axe', category: 'melee', name: 'HATCHET', label: '전술 도끼', type: 'melee', model: 'axe', viewLen: 0.5,
-		swing: 'chop', damage: 110, interval: 0.85, moveMult: 1.0, price: 150, melee: { reach: 2.6, arc: 90 },
+		swing: 'chop', damage: 85, interval: 0.85, moveMult: 0.85, price: 150, melee: { reach: 2.6, arc: 90 },
 		pose: { pos: [0.02, 0.02, -0.02], rot: [0.75, 0.3, 0.0] },
 	},
 	katana: {
 		desc: '넓은 범위와 긴 사거리의 카타나. 좌클릭 빠른 베기 / 우클릭 강한 내려치기.',
 		id: 'katana', category: 'melee', name: 'KATANA', label: '카타나', type: 'melee', model: 'katana', viewLen: 0.9,
-		swing: 'sweep', damage: 70, interval: 0.45, moveMult: 1.1, price: 250,
+		swing: 'sweep', damage: 55, interval: 0.45, moveMult: 0.9, price: 250,
 		// 좌클릭 = 빠른 옆 베기, 우클릭 = 크게 치켜들어 내려치는 강한 공격(느리고 넓다)
-		melee: { reach: 3.0, arc: 100, alt: { damage: 150, interval: 1.1, reach: 3.4, arc: 130, swing: 'heavy' } },
+		melee: { reach: 3.0, arc: 100, alt: { damage: 120, interval: 1.1, reach: 3.4, arc: 130, swing: 'heavy' } },
 		pose: { pos: [0.0, -0.12, 0.02], rot: [1.15, 0.0, 0.12] }, // 칼날이 위로 선 채 쥔다
 	},
 	dynamite: {
@@ -135,27 +135,27 @@ const RAW = {
 	bow: {
 		desc: '소리 없이 날아가는 국궁. 화살은 중력에 떨어지며 벽에 꽂힙니다. 헤드샷 180.',
 		id: 'bow', category: 'primary', name: 'HORN BOW', label: '활', type: 'bow', auto: false, model: 'bow', projModel: 'arrow', viewLen: 0.95,
-		damage: 80, headMult: 2.25, interval: 0.8, mag: 6, reload: 2.2, moveMult: 0.95, silenced: true, price: 200, tracer: 0xffffff,
+		damage: 80, headMult: 2.25, interval: 0.8, mag: 6, reload: 2.2, moveMult: 0.95, hitPad: 0.5, silenced: true, price: 200, tracer: 0xffffff,
 		projectile: { speed: 64, gravity: 7, stick: 6 },
 		pose: { pos: [-0.32, -0.1, -0.1], rot: [0.0, 0.15, 0.08] },
 	},
 	crossbow: {
 		desc: '조준경이 달린 석궁. 스나이퍼보다 약하지만 줌이 되고, 볼트는 소리 없이 곧게 날아갑니다. 헤드샷 150.',
 		id: 'crossbow', category: 'primary', name: 'ARBALEST', label: '석궁', type: 'crossbow', auto: false, model: 'crossbow', projModel: 'arrow', viewLen: 0.62,
-		damage: 50, headMult: 3.0, interval: 1.4, mag: 4, reload: 2.4, moveMult: 0.9, silenced: true, price: 250, tracer: 0xffffff,
+		damage: 50, headMult: 3.0, interval: 1.4, mag: 4, reload: 2.4, moveMult: 0.9, hitPad: 0.5, silenced: true, price: 250, tracer: 0xffffff,
 		adsFov: 0.2, adsSpread: 0.02, scope: true,
 		projectile: { speed: 150, gravity: 2, stick: 6 },
 	},
 	spear: {
 		desc: '가장 긴 사거리의 창. 좁은 범위를 길게 찌릅니다.',
 		id: 'spear', category: 'melee', name: 'LANCER', label: '창', type: 'melee', model: 'spear', viewLen: 1.5,
-		swing: 'thrust', damage: 95, interval: 0.65, moveMult: 1.0, price: 250, melee: { reach: 4.2, arc: 45 },
+		swing: 'thrust', damage: 75, interval: 0.65, moveMult: 0.85, price: 250, melee: { reach: 4.2, arc: 45 },
 		pose: { pos: [0.1, -0.05, 0.3], rot: [0.0, 0.0, 0.0] },
 	},
 	timber: {
-		desc: '자루가 긴 장작 도끼. 느리지만 한 방에 130을 입힙니다.',
+		desc: '자루가 긴 장작 도끼. 느리지만 한 방에 100을 입힙니다.',
 		id: 'timber', category: 'melee', name: 'TIMBER AXE', label: '장작 도끼', type: 'melee', model: 'timber', viewLen: 1.05,
-		swing: 'chop', damage: 130, interval: 1.0, moveMult: 0.95, price: 200, melee: { reach: 3.1, arc: 85 },
+		swing: 'chop', damage: 100, interval: 1.0, moveMult: 0.8, price: 200, melee: { reach: 3.1, arc: 85 },
 		pose: { pos: [0.06, -0.02, 0.1], rot: [0.3, 0.2, 0.0] },
 	},
 	c4: {

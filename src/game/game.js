@@ -224,7 +224,7 @@ export class Game {
 		player.update(dt, input, this.map.colliders, this.settings.sens, active);
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
-		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.();
+		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.(dt);
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;

@@ -6,7 +6,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
-import { unseenPatches, latestPatch } from './core/patchnotes.js';
+import { unseenPatches, latestPatch, nextPatchAt } from './core/patchnotes.js';
 import { rankFor, isPlacing, rankLabel } from './core/rules.js';
 import { claimEvents } from './core/events.js';
 import { todayKey } from './core/progress.js';
@@ -48,7 +48,19 @@ function enterAccount(id, seed) {
 	if (ev.granted.length) setTimeout(() => ui.eventToast(ev.granted), 600);
 	const un = unseenPatches(save.seenPatch ?? 0);
 	if (un.length) setTimeout(() => ui.patchNotes(un, () => { save.seenPatch = latestPatch(); persist(); }), 1200);
+	schedulePatchPopup();
 	return true;
+}
+// 접속 중에 예약된 패치(예: 12/6 오후 1시)가 공개되는 순간 팝업을 띄운다. 경기 중이면 끝날 때까지 미룬다.
+let patchTimer = null;
+function schedulePatchPopup() {
+	clearTimeout(patchTimer); const at = nextPatchAt(); if (at === null) return;
+	patchTimer = setTimeout(function fire() {
+		if (!accountId) return;
+		if (['live', 'countdown', 'roundEnd', 'cine'].includes(game.state)) { patchTimer = setTimeout(fire, 15000); return; }
+		const un = unseenPatches(save.seenPatch ?? 0); if (un.length) ui.patchNotes(un, () => { save.seenPatch = latestPatch(); persist(); });
+		schedulePatchPopup();
+	}, Math.min(at - Date.now() + 500, 2 ** 31 - 1));
 }
 let lastCfg = null, lastChapter = null;
 const lobbyEl = document.getElementById('lobby');
