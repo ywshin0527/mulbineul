@@ -10,7 +10,7 @@ import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser', 'bow'].includes(WEAPONS[id].type));
+const BOT_WEAPONS = WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !['throwing', 'taser'].includes(WEAPONS[id].type) && !WEAPONS[id].projectile);
 const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', vault: 'NEON VAULT' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.

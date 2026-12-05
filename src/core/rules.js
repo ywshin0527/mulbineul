@@ -141,9 +141,10 @@ export function stepProjectile(pos, vel, gravity, dt) {
 
 // 일일 임무: stat은 save.daily의 카운터 이름. 달성하면 코인 지급.
 export const DAILY_MISSIONS = [
-	{ id: 'play', stat: 'play', label: '듀얼 플레이', goal: 1, reward: 30 },
-	{ id: 'kills', stat: 'kills', label: '처치', goal: 15, reward: 80 },
-	{ id: 'wins', stat: 'wins', label: '듀얼에서 승리', goal: 2, reward: 120 },
+	{ id: 'play', stat: 'play', label: '매치 1판 치르기', goal: 1, reward: 10 },
+	{ id: 'kills', stat: 'kills', label: '적 12명 처치', goal: 12, reward: 20 },
+	{ id: 'hs', stat: 'headshots', label: '헤드샷 5번', goal: 5, reward: 25 },
+	{ id: 'wins', stat: 'wins', label: '매치 2번 승리', goal: 2, reward: 35 },
 ];
 
 // 랭크전 RP 변동 (Elo 방식): 강한 상대를 이기면 많이, 약한 상대에게 지면 많이 잃는다

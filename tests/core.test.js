@@ -124,7 +124,7 @@ test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
 	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
 	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
-	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [8, 6, 5, 4]);
+	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [9, 6, 5, 4]);
 	for (const w of Object.values(WEAPONS)) {
 		assert.ok(CATEGORIES.includes(w.category), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
@@ -184,16 +184,16 @@ test('모든 동작 무기에 발사음이 등록되어 있다', async () => {
 test('일일 임무: 진행·보상(1회만)·날짜 변경 시 초기화', () => {
 	const day = '2026-03-01';
 	let s = rollDaily(defaultSave(), day);
-	assert.deepEqual(dailyStatus(s).map(m => m.done), [false, false, false]);
-	const win = { rp: 10, coins: 0, kills: 8, deaths: 0, headshots: 0, won: true };
+	assert.deepEqual(dailyStatus(s).map(m => m.done), DAILY_MISSIONS.map(() => false));
+	const win = { rp: 10, coins: 0, kills: 8, deaths: 0, headshots: 3, won: true };
 	s = applyResult(s, win, day); // 플레이 달성
 	assert.equal(dailyStatus(s)[0].done, true); assert.equal(s.coins, DAILY_MISSIONS[0].reward);
-	s = applyResult(s, win, day); // 처치 16 ≥ 15, 승리 2 ≥ 2
-	assert.deepEqual(dailyStatus(s).map(m => m.done), [true, true, true]);
+	s = applyResult(s, win, day); // 처치 16 ≥ 12, 헤드샷 6 ≥ 5, 승리 2 ≥ 2
+	assert.deepEqual(dailyStatus(s).map(m => m.done), DAILY_MISSIONS.map(() => true));
 	const coins = s.coins; assert.equal(coins, DAILY_MISSIONS.reduce((a, m) => a + m.reward, 0));
 	s = applyResult(s, win, day); assert.equal(s.coins, coins); // 보상은 한 번만
 	assert.equal(dailyStatus(s)[1].value, DAILY_MISSIONS[1].goal); // 표시값은 목표치에서 멈춤
-	s = rollDaily(s, '2026-03-02'); assert.deepEqual(dailyStatus(s).map(m => m.done), [false, false, false]);
+	s = rollDaily(s, '2026-03-02'); assert.deepEqual(dailyStatus(s).map(m => m.done), DAILY_MISSIONS.map(() => false));
 	assert.equal(rollDaily(s, '2026-03-02'), s); // 같은 날이면 그대로
 });
 

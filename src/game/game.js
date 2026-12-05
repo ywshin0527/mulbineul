@@ -468,7 +468,7 @@ export class Game {
 		const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
 		const mesh = modelClone(w.projModel ? { ...w, model: w.projModel, viewLen: 0.7 } : w); this.rd.scene.add(mesh);
 		this.thrown.push({ w, kind: w.throwable ? w.throwable.kind : 'dagger', spec, g: spec.gravity, mesh, t: 0, fuse: spec.fuse ?? 0,
-			pos: { x: eye.x + d.x * 0.5, y: eye.y - 0.12 + d.y * 0.5, z: eye.z + d.z * 0.5 },
+			pos: { x: eye.x + d.x * 0.5, y: eye.y - (w.scope ? 0 : 0.12) + d.y * 0.5, z: eye.z + d.z * 0.5 },
 			vel: { x: d.x * spec.speed + p.vel.x * 0.5, y: d.y * spec.speed, z: d.z * spec.speed + p.vel.z * 0.5 } });
 		sfx.play(w.id);
 		if (w.id === 'dagger') this.bot?.hear(p.pos);

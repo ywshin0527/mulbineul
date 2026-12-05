@@ -6,7 +6,7 @@ import { LATEST_PATCH } from './patchnotes.js';
 // 게임 이름을 바꿔도 기존 저장 데이터가 유지되도록 키는 그대로 둔다
 export const SAVE_KEY = 'rival-zero-save-v1';
 
-const emptyDaily = date => ({ date, play: 0, kills: 0, wins: 0, paid: [] });
+const emptyDaily = date => ({ date, play: 0, kills: 0, headshots: 0, wins: 0, paid: [] });
 export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // 날짜가 바뀌었으면 일일 임무 진행도를 초기화
@@ -52,7 +52,7 @@ export function applyResult(save, r, today = todayKey()) {
 	s.stats.kills += r.kills; s.stats.deaths += r.deaths; s.stats.headshots += r.headshots;
 	if (r.won && r.chapterIndex !== undefined && r.chapterIndex === s.chapter) s.chapter++;
 	// 일일 임무 진행 + 새로 달성한 임무의 보상 지급
-	s.daily.play++; s.daily.kills += r.kills; if (r.won) s.daily.wins++;
+	s.daily.play++; s.daily.kills += r.kills; s.daily.headshots = (s.daily.headshots ?? 0) + r.headshots; if (r.won) s.daily.wins++;
 	for (const m of dailyStatus(s)) if (m.done && !s.daily.paid.includes(m.id)) { s.daily.paid.push(m.id); s.coins += m.reward; }
 	return s;
 }

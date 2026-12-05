@@ -115,6 +115,26 @@ def c4():
 	return parts, dict(length=0.17, muzzle=[0.0, 0.03, -0.08], top=0.04)
 
 
+def crossbow():
+	"""석궁: 나무 개머리판·총열(레일) + 좌우로 뻗은 활(prod) + 시위 + 위에 얹은 조준경. 앞 = -z."""
+	stock = prism([(0.42, 0.045), (0.30, 0.060), (0.10, 0.035), (-0.40, 0.030), (-0.40, 0.0), (0.0, -0.01), (0.08, -0.085), (0.15, -0.085), (0.18, -0.03), (0.30, -0.075), (0.42, -0.055)], 0.05)
+	rail = box(0.022, 0.014, 0.80, 0.0, 0.042, -0.0)
+	WOOD2, IRON = (0.42, 0.22, 0.09), (0.12, 0.12, 0.14)
+	parts = [(stock, mat('wood', WOOD2, 0.0, 0.7)), (rail, mat('rail', IRON, 0.8, 0.4))]
+	for sgn in (-1, 1):  # 활 양 날개: 앞쪽으로 살짝 휘어짐
+		a = box(0.30, 0.016, 0.022, sgn * 0.17, 0.02, -0.34)
+		b = box(0.26, 0.016, 0.022, sgn * 0.40, 0.02, -0.30); b.apply_transform(trimesh.transformations.rotation_matrix(sgn * 0.45, [0, 1, 0]))
+		parts += [(a, mat('limb', (0.30, 0.15, 0.06), 0.1, 0.55)), (b, mat('limb', (0.30, 0.15, 0.06), 0.1, 0.55))]
+	for sgn in (-1, 1):  # 시위: 날개 끝 → 가운데 걸쇠
+		s = trimesh.creation.cylinder(radius=0.0018, height=0.36, sections=6)
+		s.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 0, 1])); s.apply_transform(trimesh.transformations.rotation_matrix(sgn * 0.52, [0, 1, 0]))
+		s.apply_translation([sgn * 0.30, 0.02, -0.15]); parts.append((s, mat('string', (0.85, 0.82, 0.72), 0.0, 0.9)))
+	parts.append((cyl(0.017, 0.26, -0.06, 0.082, sections=16), mat('scope', IRON, 0.8, 0.35)))
+	parts.append((cyl(0.021, 0.04, -0.17, 0.082, sections=16), mat('scope', IRON, 0.8, 0.35)))
+	parts.append((box(0.012, 0.03, 0.02, 0, 0.056, -0.1), mat('mount', IRON, 0.8, 0.4)))
+	parts.append((box(0.012, 0.012, 0.012, 0, 0.0, 0.06), mat('trigger', IRON, 0.8, 0.4)))
+	return parts, dict(length=0.84, muzzle=[0.0, 0.04, -0.42], top=0.10)
+
 def bow():
 	"""국궁(각궁)풍 복합궁: 세로로 선 활. 그립은 검게, 양 끝은 갈색 뿔 느낌, 시위는 +z 쪽."""
 	n, H = 24, 0.56
@@ -336,7 +356,7 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+MODELS = {'crossbow': crossbow, 'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)

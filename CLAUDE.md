@@ -21,7 +21,7 @@
 
 ## 무기·모델
 - 체력 200. 스나이퍼 헤드 200(원킬)/몸통 70, 돌격소총 탄창 20. 수치는 `core/weapons.js`·`core/rules.js`.
-- 무기 23종 전부 동작: 주무기 8(돌격소총·스나이퍼·조총·에어소프트·에너지 캐논·빔 캐논·산탄총·활(화살 투사체·무음)), 보조 6(소음 권총·대형 권총·투척 단검·분사총·리볼버·테이저(맞히면 5초 기절, `weapon.stun`)), 근접 5(나이프·도끼·카타나·창·장작 도끼), 유틸리티 4(다이너마이트·화염병·지뢰(밟으면 즉사, 설치자 면역)·C4(4개, 좌클릭 던짐·우클릭/AIM 폭파, 개당 50)). 분류별 1개씩 장착(`save.loadout`), 인게임 키 1~4 = 주/보조/근접/유틸, Q = 직전 무기.
+- 무기 24종 전부 동작: 주무기 9(돌격소총·스나이퍼·조총·에어소프트·에너지 캐논·빔 캐논·산탄총·활·석궁(투사체·무음, 석궁은 조준경 줌)), 보조 6(소음 권총·대형 권총·투척 단검·분사총·리볼버·테이저(맞히면 5초 기절, `weapon.stun`)), 근접 5(나이프·도끼·카타나·창·장작 도끼), 유틸리티 4(다이너마이트·화염병·지뢰(밟으면 즉사, 설치자 면역)·C4(4개, 좌클릭 던짐·우클릭/AIM 폭파, 개당 50)). 분류별 1개씩 장착(`save.loadout`), 인게임 키 1~4 = 주/보조/근접/유틸, Q = 직전 무기.
 - 새 무기 추가: `core/weapons.js`의 RAW에 항목(category·desc·model 등) + `public/models/models.json`/GLB + `npm run dev` 후 `NODE_PATH=$(npm root -g) node tools/gen_thumbs.cjs`(무기고 썸네일) + `engine/audio.js`에 `<id>:` 효과음. 테스트가 모델·썸네일·효과음 누락을 잡아준다. 무기고는 데이터에서 자동 생성된다.
 - GLB는 `public/models/`. 주무기 7종은 `tools/gen_weapons.py`(사진 → 실루엣 → 볼륨), 나머지는 `tools/gen_sidearms.py`(절차적 근사 모델).
 - 근접(`melee.reach/arc`, `meleeHit`), 투척(`projectile`/`throwable`, `stepProjectile`·`reflectVelocity`·`explosionDamage`)은 `game.js`의 `playerMelee/playerThrow/updateThrown/explode/shatter`.
@@ -41,4 +41,5 @@
 
 - 랭크 배치: 랭크전 10판 전(`save.rankedPlayed`)에는 티어 비공개(`rules.js`의 `isPlacing/rankLabel`), 그동안 RP 변동 ×`placementMult`. 지뢰·C4는 `Game.mines`(`placeMine/updateMines/detonateC4`), 온라인은 `mine`/`c4boom` 메시지 중계.
 - 사격장: 로비 맵은 80×96m(`LOBBY_DIM`), 광장(x±20)에서 게이트를 지나면 x±40의 넓은 홀. 과녁 `kind:'board'`(`engine/lobby.js makeBoard`) 14개 + 움직이는 사람 표적 3개. 사격장 안(`Game.inRange`)에서는 `trialEquip`으로 모든 무기를 보유 여부와 무관하게 체험(B 키/버튼), 나가면 원래 장비 복귀.
+- 경제: 무기 가격은 기본 100~550(`weapons.js` price), 프리미엄 무기는 따로 비싸게 추가 예정. 일일 임무 4개(`DAILY_MISSIONS`, 하루 합계 90코인), 매치 보상은 `matchReward`.
 - 키 설정: `core/keys.js`(`KEY_ACTIONS/bindKey/buildKeyMap/remapCode`) — 게임 코드는 기본 키 코드로 읽고 `Input.map`이 사용자 키를 기본 키로 바꿔 줌(`save.settings.keys`). 앉기: 가만히 서서 슬라이드 키(`player.crouch`, `RULES.crouchHeight/crouchSpeed`). 패치노트: `core/patchnotes.js`의 `PATCHES`(업데이트마다 id를 올려 항목 추가 → 계정별 `save.seenPatch` 이후 것만 접속 시 자동 표시).
