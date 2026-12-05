@@ -286,8 +286,14 @@ export function createUi(api) {
 	}, true);
 	$('kb-reset').onclick = () => { const n = api.save(); n.settings.keys = {}; api.setSave(n, true); kbWait = null; renderKeys(); sfx.play('click'); };
 	function patchNotes(list, onClose) {
-		$('pt-list').innerHTML = list.map(p => `<div class="pt"><h3>${p.title}<small>${p.date}</small></h3><ul>${p.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('');
-		$('patch').classList.remove('hidden'); $('pt-ok').onclick = () => { $('patch').classList.add('hidden'); sfx.play('click'); onClose?.(); };
+		// items 중 '## 제목' 은 섹션 머리글, 나머지는 불릿. (섹션이 없으면 한 덩어리 목록)
+		const body = items => { let html = '', open = false; for (const i of items) { if (i.startsWith('## ')) { if (open) html += '</ul>'; html += `<h4>${i.slice(3)}</h4><ul>`; open = true; } else { if (!open) { html += '<ul>'; open = true; } html += `<li>${i}</li>`; } } return html + (open ? '</ul>' : ''); };
+		$('pt-list').innerHTML = list.map(p => `<div class="pt"><h3>${p.title}<small>${p.date}</small></h3>${body(p.items)}</div>`).join('');
+		const close = () => { if ($('patch').classList.contains('hidden')) return; $('patch').classList.add('hidden'); window.removeEventListener('keydown', onKey, true); sfx.play('click'); onClose?.(); };
+		const onKey = e => { if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+		window.addEventListener('keydown', onKey, true);
+		$('patch').classList.remove('hidden'); $('pt-list').scrollTop = 0; $('patch').querySelector('.pt-card').scrollTop = 0;
+		$('pt-ok').onclick = close; $('pt-x').onclick = close; $('patch').onclick = e => { if (e.target === $('patch')) close(); }; // 중간에 X·바깥 클릭·Esc 로도 닫힌다
 	}
 	$('set-patch').onclick = () => patchNotes(visiblePatches());
 	function renderSettings() {
