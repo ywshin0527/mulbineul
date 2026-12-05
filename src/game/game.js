@@ -171,7 +171,7 @@ export class Game {
 	// ---------- 로비: 걸어 다니며 사격장에서 연습 ----------
 	lobbyStart(cfg) {
 		this.stopMatch();
-		this.cfg = { skin: cfg.skin, weaponSkins: cfg.weaponSkins, mapId: 'lobby' }; this.map = buildLobby({ winter: winterOn() });
+		this.cfg = { skin: cfg.skin, weaponSkins: cfg.weaponSkins, mapId: 'lobby' }; this.lobbyWinter = winterOn(); this.map = buildLobby({ winter: this.lobbyWinter });
 		this.arena = buildArena(this.rd.scene, this.map);
 		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map, UPCOMING);
 		const r = this.map.range;
@@ -229,6 +229,9 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.(dt);
+		// 겨울 이벤트가 시작되는 순간(12/6 13:00) 접속 중이어도 새로고침 없이 로비가 겨울 장식으로 바뀐다
+		this.winterChkT = (this.winterChkT ?? 0) - dt;
+		if (this.winterChkT <= 0) { this.winterChkT = 1; if (!this.lobbyWinter && winterOn()) this.lobbyGoWinter(); }
 		// 선물 더미 속 특별한 선물: 가까이 가면 열기 안내(E 키·터치는 버튼), 열면 스킨 케이스 하나
 		const gf = this.map.gift, gs = this.lobbyDecor?.secret, near = !!(gf && gs && !gs.userData.opened && !this.lobbyFrozen && Math.hypot(player.pos.x - gf.x, player.pos.z - gf.z) < RULES.secretCaseReach);
 		if (near !== this.giftNear) { this.giftNear = near; this.onGiftNear?.(near); }
@@ -393,6 +396,15 @@ export class Game {
 		p.hp = Math.max(0, p.hp - total); this.shake = Math.min(0.8, 0.2 + total * 0.01);
 		this.hud.hurt(from ? Math.atan2(-(from.x - p.pos.x), -(from.z - p.pos.z)) - p.yaw : 0, total);
 		if (p.hp <= 0) p.alive = false;
+	}
+
+	// 로비를 겨울 버전으로 바꾼다: 충돌(트리)·선물 정보를 제자리에서 갱신하고 장식을 다시 만든다.
+	lobbyGoWinter() {
+		this.lobbyWinter = true; const w = buildLobby({ winter: true });
+		this.map.colliders = w.colliders; this.map.gift = w.gift;
+		this.lobbyDecor?.dispose(); this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map, UPCOMING);
+		this.onLobbyWinter?.();
+		sfx.play('go');
 	}
 
 	// 모바일 자동 공격: 설정이 켜져 있고 조준선이 적 위(근접은 사거리 안)일 때 true

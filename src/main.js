@@ -124,6 +124,7 @@ function startOnline(cfg, net) {
 const giftBtn = document.getElementById('gift-btn');
 game.onGiftNear = on => giftBtn.classList.toggle('hidden', !on);
 giftBtn.onclick = () => game.onSecret?.();
+game.onLobbyWinter = () => { if (save.secretCase) game.lobbyDecor?.takeSecret(); };
 game.onSecret = () => {
 	if (!accountId) return;
 	const r = openSecretCase(save); if (!r) return;
