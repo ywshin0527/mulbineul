@@ -60,7 +60,7 @@ const RAW = {
 	pivot: {
 		desc: '소음기가 달린 권총. 쏴도 상대가 위치를 알아채지 못합니다.',
 		id: 'pivot', category: 'secondary', silenced: true, name: 'PIVOT', label: '소음 권총', type: 'pistol', slot: 8, auto: false, model: 'pistol', viewLen: 0.36,
-		damage: 15, headMult: 25 / 15, interval: 0.17, mag: 12, reload: 1.35, pellets: 1,
+		damage: 15, headMult: 25 / 15, interval: 0.17, mag: 24, reload: 1.35, pellets: 1,
 		spread: 0.2, bloomPerShot: 0.7, bloomMax: 3.0, bloomRecover: 7, moveSpread: 0.9, airSpread: 1.8,
 		recoilPitch: 1.0, recoilYaw: 0.35, range: 120, falloffStart: 25, falloffEnd: 70, minMult: 0.6,
 		moveMult: 1.0, adsFov: 0.85, adsSpread: 0.5, scope: false, price: 0, tracer: 0xffd27a,
@@ -337,11 +337,13 @@ export const BALANCE = {
  "pivot": {
   "old": {
    "damage": 44,
-   "headMult": 2.0
+   "headMult": 2.0,
+   "mag": 12
   },
   "now": {
    "damage": 15,
-   "headMult": 25 / 15
+   "headMult": 25 / 15,
+   "mag": 24
   }
  },
  "eagle": {
