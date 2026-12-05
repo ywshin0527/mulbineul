@@ -104,9 +104,11 @@ const RAW = {
 		projectile: { speed: 38, gravity: 5, stick: 4 },
 	},
 	knife: {
-		desc: '가장 빠른 근접 무기. 이동 속도가 오르고, 등 뒤를 찌르면 200 피해(즉사)를 줍니다.',
+		desc: '가장 빠른 근접 무기. 좌클릭은 평범한 베기, 우클릭 찌르기를 상대 등 뒤에서 하면 체력이 전부 닳습니다.',
 		id: 'knife', category: 'melee', name: 'TALON', label: '나이프', type: 'melee', model: 'knife', viewLen: 0.5,
-		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, swing: 'slash', melee: { reach: 2.3, arc: 80, backstab: 200 },
+		damage: 60, interval: 0.38, moveMult: 1.15, price: 0, swing: 'slash',
+		// 좌클릭 = 평범한 베기, 우클릭 = 찌르기(상대 등 뒤에서는 체력을 전부 깎는다)
+		melee: { reach: 2.3, arc: 80, alt: { damage: 60, interval: 0.9, reach: 2.3, arc: 80, swing: 'thrust', backstab: 200 } },
 		pose: { pos: [0.02, 0.0, -0.02], rot: [0.55, 0.35, 0.1] },
 	},
 	axe: {
@@ -116,10 +118,12 @@ const RAW = {
 		pose: { pos: [0.02, 0.02, -0.02], rot: [0.75, 0.3, 0.0] },
 	},
 	katana: {
-		desc: '넓은 범위와 긴 사거리의 카타나.',
+		desc: '넓은 범위와 긴 사거리의 카타나. 좌클릭 빠른 베기 / 우클릭 강한 내려치기.',
 		id: 'katana', category: 'melee', name: 'KATANA', label: '카타나', type: 'melee', model: 'katana', viewLen: 0.9,
-		swing: 'slash', damage: 85, interval: 0.5, moveMult: 1.1, price: 250, melee: { reach: 3.0, arc: 100 },
-		pose: { pos: [0.04, 0.0, 0.04], rot: [0.45, 0.25, 0.0] },
+		swing: 'sweep', damage: 70, interval: 0.45, moveMult: 1.1, price: 250,
+		// 좌클릭 = 빠른 옆 베기, 우클릭 = 크게 치켜들어 내려치는 강한 공격(느리고 넓다)
+		melee: { reach: 3.0, arc: 100, alt: { damage: 150, interval: 1.1, reach: 3.4, arc: 130, swing: 'heavy' } },
+		pose: { pos: [0.0, -0.12, 0.02], rot: [1.15, 0.0, 0.12] }, // 칼날이 위로 선 채 쥔다
 	},
 	dynamite: {
 		desc: '던지면 튕기다 2.2초 뒤 폭발합니다. 자폭 주의.',
@@ -222,4 +226,11 @@ Object.assign(SKINS, {
 	snowman: xmas('snowman', '눈사람', 0xffffff, 0xff9040, 'rare', 9, 0xdfe8f0),
 	aurora: xmas('aurora', '오로라', 0x8affd0, 0xc080ff, 'epic', 4, 0x40c0a0),
 });
+// 스킨 모션(1인칭 손에 든 느낌): bob 걸음 흔들림 배수, kick 반동 배수, wobble [진폭, 속도] 롤 흔들림, float [진폭, 속도] 상하 부유, shake 격발 뒤 떨림
+Object.assign(SKINS.candycane, { motion: { wobble: [0.04, 3.4], bob: 1.1 } });
+Object.assign(SKINS.evergreen, { motion: { shake: 0.12, kick: 1.1 } });
+Object.assign(SKINS.gingerbread, { motion: { bob: 1.7, kick: 1.5 } });
+Object.assign(SKINS.frost, { motion: { bob: 0.45, kick: 0.8, float: [0.004, 2.2] } });
+Object.assign(SKINS.snowman, { motion: { bob: 1.5, kick: 0.6, sag: 0.018 } });
+Object.assign(SKINS.aurora, { motion: { float: [0.013, 1.5], wobble: [0.02, 1.2], kick: 0.9 } });
 export const SKIN_ORDER = Object.keys(SKINS);

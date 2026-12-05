@@ -215,7 +215,7 @@ export class Game {
 
 	fireShot(shot) {
 		if (shot?.kind === 'gun') this.playerShoot(shot);
-		else if (shot?.kind === 'melee') this.playerMelee(shot.weapon);
+		else if (shot?.kind === 'melee') this.playerMelee(shot.weapon, shot.alt);
 		else if (shot?.kind === 'throw') this.playerThrow(shot.weapon);
 	}
 
@@ -324,7 +324,7 @@ export class Game {
 	playerEvent(e) {
 		switch (e.type) {
 			case 'fire': break;
-			case 'melee': this.viewmodel.swing(this.player.weapon); break;
+			case 'melee': this.viewmodel.swing(this.player.weapon, e.alt); break;
 			case 'throw': this.viewmodel.throwAnim(this.player.weapon.interval + 0.2); break;
 			case 'empty': sfx.play('empty'); break;
 			case 'reload': sfx.play('reload'); this.viewmodel.reload(e.time); break;
@@ -341,7 +341,7 @@ export class Game {
 		const base = anglesToDir(aim.yaw, aim.pitch), eye = p.eyePos();
 		const right = { x: Math.cos(p.yaw), y: 0, z: -Math.sin(p.yaw) };
 		const muzzle = new THREE.Vector3(eye.x + base.x * 0.7 + right.x * 0.18, eye.y + base.y * 0.7 - 0.14, eye.z + base.z * 0.7 + right.z * 0.18);
-		this.viewmodel.fire(weapon); sfx.play(weapon.id);
+		this.viewmodel.fire(weapon); sfx.play(weapon.id, { skin: true });
 		if (!weapon.silenced) this.bot?.hear(p.pos);
 		const foes = this.foes(), dealt = new Map();
 		for (let i = 0; i < weapon.pellets; i++) {
@@ -397,17 +397,18 @@ export class Game {
 		return hit.kind === 'head' || hit.kind === 'body';
 	}
 
-	playerMelee(w) {
+	playerMelee(w, alt = false) {
+		const spec = alt ? w.melee.alt : { ...w.melee, damage: w.damage };
 		const p = this.player, aim = p.aimAngles(), dir = anglesToDir(aim.yaw, aim.pitch), eye = p.eyePos();
-		sfx.play(w.id);
+		sfx.play(w.id, { skin: true });
 		for (const b of this.foes()) {
 			const c = { x: b.pos.x, y: b.pos.y + b.height * 0.55, z: b.pos.z };
-			if (meleeHit(eye, dir, c, w.melee.reach, w.melee.arc) && hasLineOfSight(eye, c, this.map.solids)) {
+			if (meleeHit(eye, dir, c, spec.reach ?? w.melee.reach, spec.arc ?? w.melee.arc) && hasLineOfSight(eye, c, this.map.solids)) {
 				sfx.play('slash'); this.fx.impact(new THREE.Vector3(c.x, c.y, c.z), new THREE.Vector3(-dir.x, 0.3, -dir.z).normalize(), 0xff5050, 7, false);
-				// 등 뒤 공격(나이프): 즉사급 피해
-				const back = w.melee.backstab && b.yaw !== undefined && isBackstab(b.pos, b.yaw, p.pos);
+				// 우클릭 찌르기를 등 뒤에서(나이프): 체력을 전부 깎는다
+				const back = spec.backstab && b.yaw !== undefined && isBackstab(b.pos, b.yaw, p.pos);
 				if (back) { sfx.play('headshot'); this.hud.banner('BACKSTAB', '', 0.8, 'win'); }
-				this.damageBot(back ? w.melee.backstab : w.damage, 'body', false, b);
+				this.damageBot(back ? Math.max(spec.backstab, b.hp) : spec.damage, 'body', false, b);
 				break;
 			}
 		}
@@ -474,7 +475,7 @@ export class Game {
 		this.thrown.push({ w, kind: w.throwable ? w.throwable.kind : 'dagger', spec, g: spec.gravity, mesh, t: 0, fuse: spec.fuse ?? 0,
 			pos: { x: eye.x + d.x * 0.5, y: eye.y - (w.scope ? 0 : 0.12) + d.y * 0.5, z: eye.z + d.z * 0.5 },
 			vel: { x: d.x * spec.speed + p.vel.x * 0.5, y: d.y * spec.speed, z: d.z * spec.speed + p.vel.z * 0.5 } });
-		sfx.play(w.id);
+		sfx.play(w.id, { skin: true });
 		if (spec.splat && this.online) this.online.net.send({ t: 'sb', ox: eye.x, oy: eye.y, oz: eye.z, dx: d.x, dy: d.y, dz: d.z });
 		if (w.id === 'dagger') this.bot?.hear(p.pos);
 	}
@@ -653,7 +654,7 @@ export class Game {
 		this.fov += (this.settings.fov * adsAmt - this.fov) * Math.min(1, dt * 14);
 		cam.fov = this.fov; cam.updateProjectionMatrix();
 		rd.gunCamera.fov = 55; rd.gunCamera.updateProjectionMatrix();
-		this.viewmodel.set(w, this.cfg.skin);
+		this.viewmodel.set(w, this.cfg.skin); sfx.setSkin(this.cfg.skin);
 		const throwable = w.category === 'utility' || w.type === 'throwing';
 		this.viewmodel.update(dt, { speed: player.alive ? player.speed : 0, onGround: player.onGround, ads: player.ads, look: this.input.look, weapon: w, hidden: throwable && player.ammo[w.id] <= 0 });
 		this.hud.scope(player.ads && w.scope && player.alive);

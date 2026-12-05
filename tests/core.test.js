@@ -318,7 +318,8 @@ test('등 뒤 공격 판정과 나이프 백스탭 수치', async () => {
 	assert.equal(isBackstab({ x: 0, z: 0 }, Math.PI, { x: 0, z: -2 }), true); // 대상이 +z를 볼 때
 	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.0, z: 1 }), true); // 뒤쪽 부채꼴 안(45°)
 	assert.equal(isBackstab({ x: 0, z: 0 }, 0, { x: 1.4, z: 1 }), false); // 부채꼴 밖(≈54°)
-	assert.equal(WEAPONS.knife.melee.backstab, 200); assert.ok(!WEAPONS.katana.melee.backstab);
+	assert.equal(WEAPONS.knife.melee.alt.backstab, 200); assert.ok(!WEAPONS.knife.melee.backstab); assert.ok(!WEAPONS.katana.melee.alt.backstab);
+	assert.ok(WEAPONS.katana.melee.alt.damage > WEAPONS.katana.damage && WEAPONS.katana.melee.alt.interval > WEAPONS.katana.interval); // 우클릭 강공격은 더 세고 느리다
 	assert.equal(defaultSave().settings.autoFire, false); assert.ok(R.backstabCone > 0);
 });
 

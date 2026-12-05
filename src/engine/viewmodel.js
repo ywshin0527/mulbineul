@@ -105,6 +105,8 @@ export function modelClone(weapon) {
 const SWINGS = {
 	slash: { rest: [0, 0, 0, 0, 0, 0], wind: [0.3, 0.26, 0.08, -0.35, -0.3, 1.25], hit: [-0.62, -0.34, -0.42, -0.7, 0.55, -1.7] },
 	chop: { rest: [0, 0, 0, 0, 0, 0], wind: [0.12, 0.55, 0.12, -1.3, 0, 0.3], hit: [-0.08, -0.45, -0.46, 1.15, 0, -0.25] },
+	sweep: { rest: [0, 0, 0, 0, 0, 0], wind: [0.28, 0.0, 0.12, -0.15, -0.55, -0.95], hit: [-0.75, -0.06, -0.36, 0.1, 0.95, 1.6] },
+	heavy: { rest: [0, 0, 0, 0, 0, 0], wind: [0.14, 0.5, 0.26, 0.95, 0.15, -0.2], hit: [-0.1, -0.42, -0.5, -1.5, -0.1, 0.15] },
 	thrust: { rest: [0, 0, 0, 0, 0, 0], wind: [0.06, -0.02, 0.32, 0.1, -0.1, 0.1], hit: [-0.14, 0.04, -1.0, -0.05, 0.1, 0] },
 };
 
@@ -125,7 +127,7 @@ export function createViewmodel(gunScene) {
 		set,
 		hide() { holder.visible = false; },
 		fire(weapon) { st.kick = Math.min(1, st.kick + (weapon.type === 'shotgun' || weapon.type === 'sniper' ? 1 : 0.5)); st.flash = 1; },
-		swing(weapon) { st.swing = 1; st.swingStyle = weapon?.swing ?? 'slash'; st.swingRate = 1 / Math.min(0.8, Math.max(0.28, (weapon?.interval ?? 0.5) * 0.85)); },
+		swing(weapon, alt = false) { const a = alt ? weapon?.melee?.alt : null; st.swing = 1; st.swingStyle = a?.swing ?? weapon?.swing ?? 'slash'; st.swingRate = 1 / Math.min(0.9, Math.max(0.28, (a?.interval ?? weapon?.interval ?? 0.5) * 0.85)); },
 		throwAnim(t) { st.thr = 1; st.thrTime = Math.max(0.5, t); },
 		reload(t) { st.reload = 1; st.reloadTime = t; },
 		cancelReload() { st.reload = 0; },
@@ -150,14 +152,21 @@ export function createViewmodel(gunScene) {
 			st.swayY += (look.y * 0.0009 - st.swayY) * Math.min(1, dt * 10);
 			look.x = look.y = 0;
 			const sp = onGround ? Math.min(1, speed / 6) : 0.2;
-			const bobX = Math.sin(st.bob) * 0.008 * sp * (1 - st.ads), bobY = Math.abs(Math.cos(st.bob)) * 0.01 * sp * (1 - st.ads);
+			const mo = SKINS[curSkin]?.motion ?? {}; st.clock = (st.clock ?? 0) + dt;
+			const bobX = Math.sin(st.bob) * 0.008 * sp * (1 - st.ads) * (mo.bob ?? 1), bobY = Math.abs(Math.cos(st.bob)) * 0.01 * sp * (1 - st.ads) * (mo.bob ?? 1);
+			const kk = st.kick * (mo.kick ?? 1);
 			const hip = [0.19, -0.2, -0.42], aim = [0, -0.1, -0.32];
 			const rl = Math.sin(Math.min(1, st.reload) * Math.PI);
 			const swap = st.swap * st.swap;
 			holder.position.set(hip[0] + (aim[0] - hip[0]) * st.ads + bobX + st.swayX,
 				hip[1] + (aim[1] - hip[1]) * st.ads + bobY + st.swayY - rl * 0.12 - swap * 0.35,
-				hip[2] + (aim[2] - hip[2]) * st.ads + st.kick * 0.07);
-			holder.rotation.set(st.kick * 0.09 + rl * 0.55 + swap * 0.8, rl * 0.25 - st.swayX * 2, rl * 0.45 - st.swayX * 3);
+				hip[2] + (aim[2] - hip[2]) * st.ads + kk * 0.07);
+			holder.rotation.set(kk * 0.09 + rl * 0.55 + swap * 0.8, rl * 0.25 - st.swayX * 2, rl * 0.45 - st.swayX * 3);
+			// 스킨 고유 모션: 흔들림·부유·처짐·격발 뒤 떨림
+			if (mo.wobble) holder.rotation.z += Math.sin(st.clock * mo.wobble[1]) * mo.wobble[0] * (1 - st.ads * 0.7);
+			if (mo.float) holder.position.y += Math.sin(st.clock * mo.float[1]) * mo.float[0];
+			if (mo.sag) holder.position.y -= mo.sag * (1 - st.ads);
+			if (mo.shake) holder.rotation.z += Math.sin(st.clock * 48) * st.kick * mo.shake;
 			// 근접: 준비(뒤로 당김) → 휘두름 → 복귀. 무기마다 궤적이 다르다 (slash 사선 베기, chop 내려찍기, thrust 찌르기)
 			if (st.swing > 0) {
 				const K = SWINGS[st.swingStyle] ?? SWINGS.slash, t = 1 - st.swing;

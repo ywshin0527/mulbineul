@@ -83,10 +83,22 @@ const SOUNDS = {
 	kill: (d, t) => { tone(d, t, 0.12, 700, 1400, 0.3, 'triangle'); },
 };
 
-export function play(name, { pan = 0, gain = 1 } = {}) {
+// 스킨 사운드: 내 무기를 쓸 때(skin 옵션) 기본 효과음 위에 스킨 고유의 소리를 겹친다
+let skinId = 'stock';
+export function setSkin(id) { skinId = id; }
+const SKINFX = {
+	candycane: (d, t) => { tone(d, t, 0.4, 2400, 2400, 0.1); tone(d, t + 0.03, 0.3, 3600, 3600, 0.06); }, // 맑은 종소리
+	evergreen: (d, t) => { [3000, 3600, 4200, 3400].forEach((f, i) => tone(d, t + i * 0.035, 0.18, f, f * 0.98, 0.06, 'triangle')); }, // 썰매 방울
+	gingerbread: (d, t) => { noise(d, t, 0.07, 6000, 3000, 1, 0.12, 'bandpass'); tone(d, t, 0.1, 180, 90, 0.18); }, // 바삭
+	frost: (d, t) => { tone(d, t, 0.35, 5200, 2600, 0.07); tone(d, t + 0.02, 0.25, 7000, 4000, 0.04); noise(d, t, 0.12, 9000, 7000, 1, 0.04, 'highpass'); }, // 유리 반짝임
+	snowman: (d, t) => { tone(d, t, 0.16, 130, 55, 0.22); noise(d, t, 0.12, 500, 250, 1, 0.1); }, // 푹신한 둔탁음
+	aurora: (d, t) => { tone(d, t, 0.45, 300, 1800, 0.07); tone(d, t + 0.05, 0.4, 600, 2600, 0.05); }, // 신스 스윕
+};
+export function play(name, { pan = 0, gain = 1, skin = false } = {}) {
 	if (!ensure() || ctx.state !== 'running') return;
 	const fn = SOUNDS[name]; if (!fn) return;
 	fn(out(pan, gain), ctx.currentTime);
+	if (skin && SKINFX[skinId]) SKINFX[skinId](out(pan, gain * 0.9), ctx.currentTime);
 }
 
 export function startAmbient(kind = 'foundry') {
