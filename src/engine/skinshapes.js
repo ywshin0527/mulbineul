@@ -24,7 +24,7 @@ const GLSL = {
 			vec3 gc = h > .94 ? vec3(.7,.03,.06) : (h > .88 ? vec3(.04,.4,.12) : vec3(.8,.55,.05));
 			diffuseColor.rgb = mix(b, vec3(.99,.96,.9), ic); diffuseColor.rgb = mix(diffuseColor.rgb, gc, gd * (1. - ic)); rough = mix(.88, .35, max(ic, gd)); skinEm = gc * gd * .06;`,
 	frost: `
-		float k = .5 + .5 * sin(p.y * 6. + p.z * 3.); diffuseColor.rgb = mix(vec3(.12,.45,.85), vec3(.5,.85,1.), k); rough = .08; skinEm = vec3(.05,.22,.5) * (.3 + .7 * k);`,
+		float k = .5 + .5 * sin(p.y * 6. + p.z * 3.); diffuseColor.rgb = mix(vec3(.05,.30,.75), vec3(.25,.65,.95), k); rough = .08; skinEm = vec3(.05,.22,.5) * (.3 + .7 * k);`,
 	snowman: `
 		float sc = smoothstep(.05,.07, fract(p.z * 3.1)) ; diffuseColor.rgb = mix(vec3(.85,.08,.12), vec3(.96,.97,1.), sc); float cl = step(.99, fract(sin(dot(floor(p * 34.), vec3(3.3,41.1,9.9))) * 9731.1)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05), cl); rough = .9; skinEm = vec3(0.);`,
 	aurora: `
@@ -61,7 +61,7 @@ const PROPS = {
 		const c = bb.getCenter(new THREE.Vector3()), top = bb.max.y, red = mat(0xe0202e, { roughness: 0.25 }), white = mat(0xfff6f2, { roughness: 0.25 });
 		// 큰 리본 (윗면 중앙)
 		const bz = c.z + u * 0.08; ball(g, u * 0.022, red, c.x, top + u * 0.012, bz);
-		for (const s of [-1, 1]) { const w = add(g, new THREE.ConeGeometry(u * 0.045, u * 0.1, 4), red, c.x + s * u * 0.06, top + u * 0.014, bz); w.rotation.z = -s * Math.PI / 2; w.scale.set(1, 1, 0.35); }
+		for (const s of [-1, 1]) { const w = add(g, new THREE.ConeGeometry(u * 0.03, u * 0.07, 4), red, c.x + s * u * 0.06, top + u * 0.014, bz); w.rotation.z = -s * Math.PI / 2; w.scale.set(1, 1, 0.35); }
 		// 캔디케인 갈고리 (아래에 매달림)
 		const R = u * 0.045, hook = add(g, new THREE.TorusGeometry(R, u * 0.011, 8, 20, Math.PI * 1.1).rotateY(Math.PI / 2), white, c.x, bb.min.y - R * 0.2, c.z - u * 0.05);
 		hook.rotation.x = Math.PI; add(g, new THREE.CylinderGeometry(u * 0.011, u * 0.011, u * 0.07, 8), red, c.x, bb.min.y + u * 0.0, c.z - u * 0.05 - R);
@@ -105,7 +105,7 @@ const PROPS = {
 	frost(g, bb, u) {
 		const c = bb.getCenter(new THREE.Vector3()), top = bb.max.y, ice = mat(0xcdf4ff, { roughness: 0.05, emissive: 0x4fc3ff, emissiveIntensity: 0.55, transparent: true, opacity: 0.85, flatShading: true });
 		// 윗면·아랫면에서 뻗는 얼음 결정 가시
-		for (let i = 0; i < 9; i++) { const up = i % 3 !== 2, len = u * (0.06 + (i % 4) * 0.03), z = bb.min.z + u * (0.12 + i * 0.1), sk = up ? 1 : -1;
+		for (let i = 0; i < 9; i++) { const up = i % 3 !== 2, len = u * (0.035 + (i % 4) * 0.018), z = bb.min.z + u * (0.12 + i * 0.1), sk = up ? 1 : -1;
 			const cr = add(g, new THREE.ConeGeometry(u * 0.012, len, 5), ice, c.x + (i % 2 ? 0.006 : -0.006) * u, (up ? top : bb.min.y) + sk * len / 2, z); cr.rotation.z = sk > 0 ? 0 : Math.PI; cr.rotation.x = (i % 3 - 1) * 0.35; }
 		// 앞끝 큰 결정
 		add(g, new THREE.OctahedronGeometry(u * 0.03, 0).scale(0.7, 0.7, 2.2), ice, c.x, c.y, bb.min.z - u * 0.02);
@@ -119,7 +119,7 @@ const PROPS = {
 		const hz = c.z + u * 0.18; add(g, new THREE.CylinderGeometry(u * 0.026, u * 0.026, u * 0.045, 14), coal, c.x, top + u * 0.035, hz); add(g, new THREE.CylinderGeometry(u * 0.04, u * 0.04, u * 0.006, 18), coal, c.x, top + u * 0.012, hz);
 		add(g, new THREE.CylinderGeometry(u * 0.027, u * 0.027, u * 0.01, 14), red, c.x, top + u * 0.026, hz);
 		// 목도리 (몸통 둘레) + 늘어진 끝자락
-		add(g, new THREE.TorusGeometry(u * 0.05, u * 0.014, 8, 20), red, c.x, c.y, c.z - u * 0.08);
+		add(g, new THREE.TorusGeometry(u * 0.035, u * 0.011, 8, 20), red, c.x, c.y, c.z - u * 0.08);
 		add(g, new THREE.BoxGeometry(u * 0.014, u * 0.06, u * 0.025), red, c.x + u * 0.045, c.y - u * 0.03, c.z - u * 0.08);
 		// 당근 코(앞으로 튀어나옴) + 석탄 눈
 		add(g, new THREE.ConeGeometry(u * 0.014, u * 0.12, 10).rotateX(-Math.PI / 2), mat(0xff8a2a, { roughness: 0.6 }), c.x, c.y + u * 0.01, bb.min.z - u * 0.05);
@@ -153,5 +153,6 @@ export function dressModel(model, id) {
 		o.geometry.setAttribute('skinPos', new THREE.BufferAttribute(sp, 3));
 		o.material = themedMaterial(id, u, o.material);
 	});
-	const props = new THREE.Group(); PROPS[id](props, bb, id === 'gingerbread' ? u : u * 1.35); model.add(props); model.userData.skinFx = props.userData;
+	const props = new THREE.Group(); if (id !== 'gingerbread') { bb.min.y += u * 0.03; bb.max.y -= u * 0.03; }
+	PROPS[id](props, bb, u * (id === 'gingerbread' ? 1 : 0.9)); model.add(props); model.userData.skinFx = props.userData;
 }
