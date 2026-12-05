@@ -1,6 +1,8 @@
 import { WEAPONS, WEAPON_ORDER, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
 import { MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
+import { KEY_ACTIONS, bindKey, codeLabel } from '../core/keys.js';
+import { PATCHES } from '../core/patchnotes.js';
 import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } from '../core/rules.js';
 import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
@@ -231,8 +233,30 @@ export function createUi(api) {
 	$('ar-t-weapon').onclick = () => { arTab = 'weapon'; sfx.play('click'); renderArmory(); };
 	$('ar-t-skin').onclick = () => { arTab = 'skin'; sfx.play('click'); renderArmory(); };
 
+	// 키 설정: 버튼을 누르고 새 키를 누르면 지정 (이미 쓰는 키면 서로 맞바꿈, Esc 취소)
+	let kbWait = null;
+	function renderKeys() {
+		const list = $('kb-list'), keys = api.save().settings.keys ?? {}; list.innerHTML = '';
+		for (const a of KEY_ACTIONS) {
+			const row = document.createElement('div'); row.className = 'kb'; row.innerHTML = `<span>${a.label}</span>`;
+			const b = document.createElement('button'); b.textContent = kbWait === a.id ? '키를 누르세요…' : codeLabel(keys[a.id] ?? a.def); b.classList.toggle('wait', kbWait === a.id);
+			b.onclick = () => { kbWait = a.id; sfx.play('click'); renderKeys(); };
+			row.appendChild(b); list.appendChild(row);
+		}
+	}
+	window.addEventListener('keydown', e => {
+		if (!kbWait) return; e.preventDefault(); e.stopImmediatePropagation();
+		if (e.code !== 'Escape') { const n = api.save(); n.settings.keys = bindKey(n.settings.keys ?? {}, kbWait, e.code); api.setSave(n, true); sfx.play('click'); }
+		kbWait = null; renderKeys();
+	}, true);
+	$('kb-reset').onclick = () => { const n = api.save(); n.settings.keys = {}; api.setSave(n, true); kbWait = null; renderKeys(); sfx.play('click'); };
+	function patchNotes(list, onClose) {
+		$('pt-list').innerHTML = list.map(p => `<div class="pt"><h3>${p.title}<small>${p.date}</small></h3><ul>${p.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('');
+		$('patch').classList.remove('hidden'); $('pt-ok').onclick = () => { $('patch').classList.add('hidden'); sfx.play('click'); onClose?.(); };
+	}
+	$('set-patch').onclick = () => patchNotes(PATCHES);
 	function renderSettings() {
-		const s = api.save().settings;
+		const s = api.save().settings; renderKeys();
 		const bind = (id, oid, key, fmt) => { const i = $(id); i.value = s[key]; $(oid).textContent = fmt(s[key]); i.oninput = () => { const n = api.save(); n.settings[key] = +i.value; $(oid).textContent = fmt(+i.value); api.setSave(n, true); }; };
 		$('i-auto').checked = !!s.autoFire; $('i-auto').onchange = () => { const n = api.save(); n.settings.autoFire = $('i-auto').checked; api.setSave(n, true); sfx.play('click'); };
 		bind('i-sens', 'o-sens', 'sens', v => (+v).toFixed(2)); bind('i-vol', 'o-vol', 'volume', v => Math.round(v * 100) + '%'); bind('i-fov', 'o-fov', 'fov', v => v + '°');
@@ -257,5 +281,5 @@ export function createUi(api) {
 		t.onclick = () => t.remove(); document.body.appendChild(t); sfx.play('go'); setTimeout(() => t.remove(), 9000);
 	}
 
-	return { show, hideAll, eventToast, renderLobby, playCine, result, startChapter, ENDING, quick };
+	return { show, hideAll, patchNotes, eventToast, renderLobby, playCine, result, startChapter, ENDING, quick };
 }

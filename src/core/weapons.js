@@ -13,7 +13,7 @@ const RAW = {
 		id: 'longshot', category: 'primary', name: 'LONGSHOT', label: '스나이퍼', type: 'sniper', slot: 2, auto: false, model: 'sniper', viewLen: 0.70,
 		damage: 70, headMult: 200 / 70, interval: 1.25, mag: 5, reload: 2.7, pellets: 1,
 		spread: 1.5, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 2.0, airSpread: 4,
-		recoilPitch: 4.0, recoilYaw: 0.6, range: 300, falloffStart: 200, falloffEnd: 300, minMult: 1.0,
+		recoilPitch: 4.0, recoilYaw: 0.6, range: 800, falloffStart: 600, falloffEnd: 800, minMult: 1.0,
 		moveMult: 0.85, adsFov: 0.12, adsSpread: 0.02, hitPad: 0.2, scope: true, price: 1100, tracer: 0xff6a8a,
 	},
 	matchlock: {
@@ -49,11 +49,11 @@ const RAW = {
 		moveMult: 0.95, adsFov: 0.8, adsSpread: 0.5, scope: false, price: 1800, tracer: 0x6dffb0,
 	},
 	breaker: {
-		desc: '9발의 산탄을 뿌리는 근접 제압용 산탄총.',
+		desc: '9발의 산탄을 뿌리는 산탄총. 사거리가 넓어 중거리까지 위력이 남습니다.',
 		id: 'breaker', category: 'primary', name: 'BREAKER', label: '산탄총', type: 'shotgun', slot: 7, auto: false, model: 'shotgun', viewLen: 0.60,
 		damage: 24, headMult: 1.5, interval: 0.85, mag: 6, reload: 2.4, pellets: 9,
-		spread: 4.2, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0.9, airSpread: 1.8,
-		recoilPitch: 5.5, recoilYaw: 1.0, range: 40, falloffStart: 6, falloffEnd: 22, minMult: 0.15,
+		spread: 3.2, bloomPerShot: 0, bloomMax: 0, bloomRecover: 1, moveSpread: 0.9, airSpread: 1.8,
+		recoilPitch: 5.5, recoilYaw: 1.0, range: 70, falloffStart: 14, falloffEnd: 45, minMult: 0.3,
 		moveMult: 0.92, adsFov: 0.85, adsSpread: 0.7, scope: false, price: 750, tracer: 0xffb066,
 	},
 	// 보조무기

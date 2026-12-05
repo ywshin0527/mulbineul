@@ -8,7 +8,7 @@ export class Player {
 		this.height = BODY.height; this.onGround = true;
 		this.yaw = 0; this.pitch = 0; this.recoil = { pitch: 0, yaw: 0 };
 		this.hp = RULES.maxHealth; this.alive = true;
-		this.slideT = 0; this.slideCd = 0; this.slideDir = { x: 0, z: 0 };
+		this.slideT = 0; this.slideCd = 0; this.crouch = false; this.slideDir = { x: 0, z: 0 };
 		this.eye = BODY.eye; this.stepAcc = 0; this.landVel = 0;
 		this.ammo = {}; this.loadout = Object.values(DEFAULT_LOADOUT); this.weaponId = this.loadout[0]; this.prevId = this.loadout[1]; this.fireCd = 0; this.reloadT = 0; this.bloom = 0; this.ads = false; this.stunT = 0;
 		this.events = [];
@@ -19,7 +19,7 @@ export class Player {
 	resetRound(spawn, facingZ) {
 		this.pos.x = spawn.x; this.pos.y = 0; this.pos.z = spawn.z; this.vel.x = this.vel.y = this.vel.z = 0;
 		this.yaw = facingZ > 0 ? Math.PI : 0; this.pitch = 0; this.recoil.pitch = this.recoil.yaw = 0;
-		this.hp = RULES.maxHealth; this.alive = true; this.stunT = 0; this.slideT = 0; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
+		this.hp = RULES.maxHealth; this.alive = true; this.stunT = 0; this.slideT = 0; this.crouch = false; this.height = BODY.height; this.fireCd = 0.3; this.reloadT = 0; this.bloom = 0; this.ads = false;
 		for (const id of this.loadout) this.ammo[id] = WEAPONS[id].mag;
 		this.weaponId = this.loadout[0];
 		this.events.length = 0;
@@ -80,11 +80,14 @@ export class Player {
 		const l = Math.hypot(wx, wz); if (l > 0) { wx /= l; wz /= l; }
 		const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
 		const dirX = wx * cos + wz * sin, dirZ = -wx * sin + wz * cos;
-		const maxSpeed = RULES.walkSpeed * w.moveMult * (this.ads ? 0.7 : 1) * analog;
+		const maxSpeed = RULES.walkSpeed * w.moveMult * (this.ads ? 0.7 : 1) * analog * (this.crouch ? RULES.crouchSpeed : 1);
 		const wasGround = this.onGround, fallV = this.vel.y;
 
-		if (active && this.alive && this.onGround && this.slideT <= 0 && this.slideCd <= 0 && (input.was('ShiftLeft') || input.was('KeyC')) && l > 0) {
-			this.slideT = RULES.slideTime; this.slideDir = { x: dirX, z: dirZ }; this.slideCd = RULES.slideCooldown; this.events.push({ type: 'slide' });
+		// 슬라이드 키: 앉은 상태면 일어나기 / 움직이는 중이면 슬라이드 / 가만히 서 있으면 앉기
+		if (active && this.alive && this.onGround && this.slideT <= 0 && input.was('ShiftLeft')) {
+			if (this.crouch) this.crouch = false;
+			else if (l > 0) { if (this.slideCd <= 0) { this.slideT = RULES.slideTime; this.slideDir = { x: dirX, z: dirZ }; this.slideCd = RULES.slideCooldown; this.events.push({ type: 'slide' }); } }
+			else this.crouch = true;
 		}
 		if (this.slideT > 0) {
 			this.slideT -= dt;
@@ -94,7 +97,7 @@ export class Player {
 			this.height += (1.1 - this.height) * Math.min(1, dt * 18);
 			if (!this.onGround) this.slideT = 0;
 		} else {
-			this.height += (BODY.height - this.height) * Math.min(1, dt * 12);
+			this.height += ((this.crouch ? RULES.crouchHeight : BODY.height) - this.height) * Math.min(1, dt * 12);
 			const accel = this.onGround ? RULES.groundAccel : RULES.groundAccel * RULES.airControl;
 			if (l > 0) {
 				this.vel.x += dirX * accel * dt; this.vel.z += dirZ * accel * dt;
@@ -106,11 +109,11 @@ export class Player {
 				if (sp > 0) { this.vel.x *= (sp - drop) / sp; this.vel.z *= (sp - drop) / sp; }
 			}
 		}
-		if (active && this.alive && this.onGround && input.was('Space')) { this.vel.y = RULES.jumpSpeed; this.onGround = false; this.slideT = 0; this.events.push({ type: 'jump' }); }
+		if (active && this.alive && this.onGround && input.was('Space')) { this.vel.y = RULES.jumpSpeed; this.onGround = false; this.slideT = 0; this.crouch = false; this.events.push({ type: 'jump' }); }
 		this.vel.y -= RULES.gravity * dt;
 		moveBody(this, dt, solids);
 		if (this.onGround && !wasGround && fallV < -6) this.events.push({ type: 'land', v: -fallV });
-		if (this.onGround && this.slideT <= 0 && this.speed > 1) {
+		if (this.onGround && this.slideT <= 0 && !this.crouch && this.speed > 1) {
 			this.stepAcc += this.speed * dt;
 			if (this.stepAcc > 2.4) { this.stepAcc = 0; this.events.push({ type: 'step' }); }
 		}

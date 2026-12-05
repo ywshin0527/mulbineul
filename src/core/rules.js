@@ -8,7 +8,7 @@ export const RULES = {
 	maxHit: 260, // 온라인: 한 번의 피해 보고 상한(서버 검증)
 	rankK: 32, // (사람 대 사람 랭크용) Elo 변동 폭
 	backstabCone: 100, // 등 뒤 판정: 대상이 바라보는 방향의 정반대를 중심으로 한 부채꼴 전체 각도(도)
-	placementMatches: 10, placementMult: 3, rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
+	crouchHeight: 1.25, crouchSpeed: 0.55, placementMatches: 10, placementMult: 3, rpPerDivision: 100, rankedWin: 25, rankedLossBase: 12, rankedLossPerTier: 3,
 	rankedDifficulty: [1, 2, 3, 4, 5, 5], // 티어별 봇 난이도
 	matchGap: 100, matchGapPerSec: 40, // 랭크 매칭: 허용 RP 차이 = 기본 + 초당 증가
 	roundTime: 90,

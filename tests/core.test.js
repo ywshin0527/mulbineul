@@ -348,3 +348,14 @@ test('새 무기: 활(투사체·무음)·창·장작 도끼·C4', () => {
 	assert.ok(WEAPONS.spear.melee.reach > WEAPONS.katana.melee.reach); assert.equal(WEAPONS.timber.category, 'melee');
 	assert.equal(WEAPONS.c4.mag, 4); assert.equal(WEAPONS.c4.damage, 50); assert.equal(WEAPONS.c4.throwable.kind, 'c4');
 });
+
+test('키 설정: 바꾸기·맞바꿈·기본 키 차단', async () => {
+	const K = await import('../src/core/keys.js'), P = await import('../src/core/patchnotes.js'), R = await import('../src/core/rules.js');
+	let b = K.bindKey({}, 'forward', 'ArrowUp'); let m = K.buildKeyMap(b);
+	assert.equal(K.remapCode(m, 'ArrowUp'), 'KeyW'); assert.equal(K.remapCode(m, 'KeyW'), null); assert.equal(K.remapCode(m, 'KeyP'), 'KeyP');
+	b = K.bindKey(b, 'back', 'ArrowUp'); m = K.buildKeyMap(b); // 이미 쓰는 키 → 서로 맞바꿈
+	assert.equal(K.remapCode(m, 'ArrowUp'), 'KeyS'); assert.equal(K.remapCode(m, 'KeyS'), 'KeyW');
+	assert.deepEqual(K.bindKey(K.bindKey({}, 'jump', 'KeyX'), 'jump', 'Space'), {}); assert.equal(K.codeLabel('KeyW'), 'W'); assert.equal(K.codeLabel('Digit3'), '3');
+	assert.ok(R.RULES.crouchHeight < 1.8 && R.RULES.crouchSpeed < 1);
+	assert.deepEqual(P.unseenPatches(P.LATEST_PATCH), []); assert.ok(P.unseenPatches(0).length > 0 && P.unseenPatches(0, 1)[0].id === P.LATEST_PATCH);
+});

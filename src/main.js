@@ -6,6 +6,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, ENDING } from './core/story.js';
 import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
+import { unseenPatches, LATEST_PATCH } from './core/patchnotes.js';
 import { rankFor, isPlacing, rankLabel } from './core/rules.js';
 import { claimEvents } from './core/events.js';
 import { todayKey } from './core/progress.js';
@@ -45,6 +46,8 @@ function enterAccount(id, seed) {
 	const ev = claimEvents(save, todayKey()); save = ev.save; if (ev.granted.length) persist();
 	applySettings(); toMenu();
 	if (ev.granted.length) setTimeout(() => ui.eventToast(ev.granted), 600);
+	const un = unseenPatches(save.seenPatch ?? 0);
+	if (un.length) setTimeout(() => ui.patchNotes(un, () => { save.seenPatch = LATEST_PATCH; persist(); }), 1200);
 	return true;
 }
 let lastCfg = null, lastChapter = null;
@@ -57,7 +60,7 @@ function lobbyFocus(v) {
 	if (!v) input.unlock();
 }
 
-const applySettings = () => { game.settings = save.settings; sfx.setVolume(save.settings.volume); };
+const applySettings = () => { game.settings = save.settings; sfx.setVolume(save.settings.volume); input.setKeys(save.settings.keys ?? {}); };
 applySettings();
 
 const ui = createUi({
@@ -140,7 +143,7 @@ function toggleTrial(open) {
 }
 trialBtn.onclick = () => toggleTrial(trialEl.classList.contains('hidden'));
 document.getElementById('tr-close').onclick = () => toggleTrial(false);
-window.addEventListener('keydown', e => { if (e.code === 'KeyB' && game.inRange && game.state === 'lobby' && !e.repeat) toggleTrial(trialEl.classList.contains('hidden')); });
+window.addEventListener('keydown', e => { if (input.map(e.code) === 'KeyB' && game.inRange && game.state === 'lobby' && !e.repeat) toggleTrial(trialEl.classList.contains('hidden')); });
 game.onRange = (v) => { trialBtn.classList.toggle('hidden', !v); if (!v) trialEl.classList.add('hidden'); };
 let touch = null;
 if (isTouchDevice()) {

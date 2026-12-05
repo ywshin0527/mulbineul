@@ -41,3 +41,4 @@
 
 - 랭크 배치: 랭크전 10판 전(`save.rankedPlayed`)에는 티어 비공개(`rules.js`의 `isPlacing/rankLabel`), 그동안 RP 변동 ×`placementMult`. 지뢰·C4는 `Game.mines`(`placeMine/updateMines/detonateC4`), 온라인은 `mine`/`c4boom` 메시지 중계.
 - 사격장: 로비 맵은 80×96m(`LOBBY_DIM`), 광장(x±20)에서 게이트를 지나면 x±40의 넓은 홀. 과녁 `kind:'board'`(`engine/lobby.js makeBoard`) 14개 + 움직이는 사람 표적 3개. 사격장 안(`Game.inRange`)에서는 `trialEquip`으로 모든 무기를 보유 여부와 무관하게 체험(B 키/버튼), 나가면 원래 장비 복귀.
+- 키 설정: `core/keys.js`(`KEY_ACTIONS/bindKey/buildKeyMap/remapCode`) — 게임 코드는 기본 키 코드로 읽고 `Input.map`이 사용자 키를 기본 키로 바꿔 줌(`save.settings.keys`). 앉기: 가만히 서서 슬라이드 키(`player.crouch`, `RULES.crouchHeight/crouchSpeed`). 패치노트: `core/patchnotes.js`의 `PATCHES`(업데이트마다 id를 올려 항목 추가 → 계정별 `save.seenPatch` 이후 것만 접속 시 자동 표시).
