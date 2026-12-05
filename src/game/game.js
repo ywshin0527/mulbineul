@@ -343,6 +343,7 @@ export class Game {
 		const muzzle = new THREE.Vector3(eye.x + base.x * 0.7 + right.x * 0.18, eye.y + base.y * 0.7 - 0.14, eye.z + base.z * 0.7 + right.z * 0.18);
 		this.viewmodel.fire(weapon); sfx.play(weapon.id, { skin: true });
 		if (!weapon.silenced) this.bot?.hear(p.pos);
+		this.checkSecret(eye, base, weapon.range);
 		const foes = this.foes(), dealt = new Map();
 		for (let i = 0; i < weapon.pellets; i++) {
 			const dir = jitter(base, spread);
@@ -385,6 +386,15 @@ export class Game {
 		p.hp = Math.max(0, p.hp - total); this.shake = Math.min(0.8, 0.2 + total * 0.01);
 		this.hud.hurt(from ? Math.atan2(-(from.x - p.pos.x), -(from.z - p.pos.z)) - p.yaw : 0, total);
 		if (p.hp <= 0) p.alive = false;
+	}
+
+	// 로비 히든 케이스: 조준선이 케이스 가까이를 지나가면 발견
+	checkSecret(eye, dir, range) {
+		const s = this.lobbyDecor?.secret; if (this.state !== 'lobby' || !s?.visible) return;
+		const v = { x: s.position.x - eye.x, y: s.position.y - eye.y, z: s.position.z - eye.z }, t = v.x * dir.x + v.y * dir.y + v.z * dir.z;
+		if (t < 0 || t > range) return;
+		const d = Math.hypot(v.x - dir.x * t, v.y - dir.y * t, v.z - dir.z * t);
+		if (d < RULES.secretCaseRadius) this.onSecret?.();
 	}
 
 	// 모바일 자동 공격: 설정이 켜져 있고 조준선이 적 위(근접은 사거리 안)일 때 true

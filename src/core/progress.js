@@ -24,7 +24,7 @@ export function dailyStatus(save) {
 const freeWeapons = () => Object.values(WEAPONS).filter(w => w.price === 0).map(w => w.id);
 
 export function defaultSave() {
-	return { rp: 0, rankedPlayed: 0, tickets: 0, coins: 0, chapter: 0, winterChapter: 0, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
+	return { rp: 0, rankedPlayed: 0, tickets: 0, coins: 0, chapter: 0, winterChapter: 0, secretCase: false, skin: 'stock', ownedSkins: ['stock'], ownedWeapons: freeWeapons(), claimedEvents: [],
 		stats: { matches: 0, wins: 0, kills: 0, deaths: 0, headshots: 0 },
 		settings: { sens: 1.0, volume: 0.7, fov: 85, autoFire: false, keys: {} }, seenPatch: latestPatch(), seenIntro: false, loadout: { ...DEFAULT_LOADOUT }, daily: emptyDaily('') };
 }
@@ -96,6 +96,15 @@ export function loadoutList(save) {
 		const id = save.loadout?.[cat];
 		return id && WEAPONS[id]?.category === cat && isUnlocked(save, id) ? id : DEFAULT_LOADOUT[cat];
 	});
+}
+
+// 히든 케이스(트리 꼭대기, 쏴서 찾기): 계정당 1회 무료로 겨울 스킨 하나. 이미 다 모았으면 티켓으로 대신 준다.
+export function openSecretCase(save, rand = Math.random()) {
+	if (save.secretCase) return null;
+	const s = JSON.parse(JSON.stringify(save)), r = rollBoxSkin(s.ownedSkins, rand);
+	s.secretCase = true;
+	if (r.dup) s.tickets = (s.tickets ?? 0) + SNOW.secretCaseTickets; else s.ownedSkins.push(r.id);
+	return { save: s, skinId: r.id, dup: r.dup };
 }
 
 // 스킨 상자 열기: 빨간 티켓 ticketsPerBox장 → 겨울 스킨 하나(랜덤, 가진 것 제외). → { save, skinId, dup } | null

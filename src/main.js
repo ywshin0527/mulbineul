@@ -6,7 +6,7 @@ import { Game } from './game/game.js';
 import { createUi } from './game/ui.js';
 import { CHAPTERS, WINTER_CHAPTERS, ENDING } from './core/story.js';
 import { SNOW } from './core/snow.js';
-import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily } from './core/progress.js';
+import { loadSave, writeSave, applyResult, defaultSave, loadoutList, rollDaily, openSecretCase } from './core/progress.js';
 import { unseenPatches, latestPatch, nextPatchAt } from './core/patchnotes.js';
 import { rankFor, isPlacing, rankLabel } from './core/rules.js';
 import { claimEvents } from './core/events.js';
@@ -120,6 +120,11 @@ function startOnline(cfg, net) {
 	input.enabled = true; input.lock();
 }
 
+game.onSecret = () => {
+	if (!accountId) return;
+	const r = openSecretCase(save); if (!r) return;
+	save = r.save; persist(); game.lobbyDecor?.takeSecret(); ui.secretReveal(r);
+};
 game.onMatchEnd = (r) => {
 	input.enabled = false;
 	const before = save.chapter;
@@ -188,6 +193,7 @@ const toMenu = () => {
 	save = rollDaily(save); persist();
 	const cfg = { skin: save.skin, loadout: loadoutList(save) };
 	if (game.state === 'lobby') game.lobbyRefresh(cfg); else game.lobbyStart(cfg);
+	if (save.secretCase) game.lobbyDecor?.takeSecret();
 	ui.hideAll(); ui.renderLobby(); lobbyFocus(true);
 };
 canvas.addEventListener('click', () => { if (((game.state === 'lobby' && !game.lobbyFrozen) || (game.online && ['countdown', 'live', 'roundEnd'].includes(game.state) && !game.paused)) && !input.locked && !input.touch) input.lock(); });

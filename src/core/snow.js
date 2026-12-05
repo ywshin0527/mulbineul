@@ -6,6 +6,7 @@ export const SNOW = {
 	ticketsPerBox: 5,    // 스킨 상자 1개 가격(빨간 티켓)
 	winTickets: 1,       // 한 판 이기면 받는 티켓
 	winCoins: 15, loseCoins: 5,
+	secretCaseTickets: 5, // 히든 케이스에서 모든 스킨을 이미 가졌을 때 대신 받는 티켓
 	dupRefund: 2,        // 이미 가진 스킨이 나오면 돌려받는 티켓 (모든 스킨을 모은 뒤에만 중복이 나온다)
 	botDifficulty: 3,    // 눈싸움 봇 난이도(1~8)
 	botHp: 200,

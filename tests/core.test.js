@@ -417,3 +417,12 @@ test('겨울 스토리: 기간 한정·챕터 데이터·첫 클리어 보상', 
 	assert.equal(applyResult(s1, { ...r, winterAdvance: false }).winterChapter, 1);
 	const W = (await import('../src/core/maps.js')).buildLobby(); assert.ok(W.signs.some(x => x.text === 'CLKKY FOEVER'));
 });
+
+test('히든 케이스: 계정당 1회, 다 모으면 티켓', async () => {
+	const P = await import('../src/core/progress.js'), N = await import('../src/core/snow.js');
+	const r = P.openSecretCase(P.defaultSave(), 0);
+	assert.ok(r && !r.dup && r.save.secretCase && r.save.ownedSkins.includes(r.skinId));
+	assert.equal(P.openSecretCase(r.save), null);
+	const all = P.defaultSave(); all.ownedSkins = ['stock', ...N.boxSkins().map(x => x.id)];
+	const d = P.openSecretCase(all, 0); assert.ok(d.dup && d.save.tickets === N.SNOW.secretCaseTickets);
+});

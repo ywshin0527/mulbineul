@@ -234,6 +234,13 @@ export function createUi(api) {
 		$('br-d').textContent = r.dup ? `이미 가진 스킨이라 티켓 ${SNOW.dupRefund}장을 돌려받았어요` : '무기고 › 스킨에서 장착하세요';
 		$('boxrev').classList.remove('hidden'); renderSnow();
 	};
+	// 히든 케이스 발견: 무료 스킨 공개
+	function secretReveal(r) {
+		sfx.play('go'); const k = SKINS[r.skinId];
+		$('br-img').src = imgSkin(r.skinId); $('br-n').textContent = k.name; $('br-r').textContent = RAR[k.rarity]; $('boxrev').dataset.r = k.rarity;
+		$('br-d').textContent = r.dup ? `이미 가진 스킨이라 티켓 ${SNOW.secretCaseTickets}장으로 바꿔 드렸어요` : '🎁 히든 케이스를 찾았어요! 무기고 › 스킨에서 장착하세요';
+		$('boxrev').classList.remove('hidden');
+	}
 	$('br-ok').onclick = () => { $('boxrev').classList.add('hidden'); sfx.play('click'); };
 
 	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; hosting = false; status(''); sfx.play('click'); };
@@ -346,5 +353,5 @@ export function createUi(api) {
 		t.onclick = () => t.remove(); document.body.appendChild(t); sfx.play('go'); setTimeout(() => t.remove(), 9000);
 	}
 
-	return { startWinterChapter, show, hideAll, patchNotes, eventToast, renderLobby, playCine, result, startChapter, ENDING, quick };
+	return { secretReveal, startWinterChapter, show, hideAll, patchNotes, eventToast, renderLobby, playCine, result, startChapter, ENDING, quick };
 }

@@ -78,6 +78,10 @@ function buildWinter(group, map) {
 	const blink = [], bulbs = [], decor = new THREE.Group(); group.add(decor);
 	// 중앙 단상 위 대형 트리 + 선물 더미
 	const big = makeTree(9, blink); big.g.position.set(0, 0.35, 6); decor.add(big.g);
+	// 히든 스킨 케이스: 트리 꼭대기 가까운 가지 사이에 작게 숨겨 둔다(쏘면 열림)
+	const secret = new THREE.Group(); secret.position.set(0.55, 0.35 + 9 * 0.8, 6.35); secret.rotation.y = 0.6;
+	put(secret, new THREE.BoxGeometry(0.34, 0.26, 0.26), std(0x1a4a2a, { roughness: 0.7 }), 0, 0, 0); put(secret, new THREE.BoxGeometry(0.36, 0.05, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13); put(secret, new THREE.BoxGeometry(0.05, 0.28, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13);
+	decor.add(secret); decor.userData.secret = secret;
 	const light = new THREE.PointLight(0xffd9a0, 6, 22); light.position.set(0, 5, 7.5); decor.add(light);
 	[[-2.6, 8.4, 1.1, 0xd8202e, 0xffd24a], [2.8, 8.2, 0.9, 0x2a7ad8, 0xffffff], [-1.2, 9.2, 0.8, 0x2fb85a, 0xd8202e], [1.6, 9.0, 1.3, 0xb04ad8, 0xffd24a], [3.8, 9.6, 0.7, 0xffd24a, 0xd8202e], [-3.9, 9.4, 0.75, 0xff7ad0, 0xffffff]].forEach(([x, z, w, c, r]) => { const gi = makeGift(w, w * 0.8, c, r); gi.position.set(x, 0.35, z); gi.rotation.y = x; decor.add(gi); });
 	// 광장 작은 트리 4그루 + 눈사람 2
@@ -124,7 +128,8 @@ export function buildLobbyDecor(scene, map, upcoming = [], nowFn = Date.now) {
 		const bar = new THREE.Mesh(new THREE.PlaneGeometry(map.hx * 2 - 6, 0.06), line); bar.rotation.x = -Math.PI / 2; bar.position.set(0, 0.02, z); group.add(bar);
 		const lab = makeSign({ text: d + 'm', color: '#40d0ff', w: 1.8, h: 0.8 }); lab.rotation.x = -Math.PI / 2; lab.position.set(-map.hx + 5, 0.03, z + 0.7); group.add(lab);
 	}
-	return { group, tick, dispose() { scene.remove(group); group.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); } };
+	const secret = group.children.flatMap(c => c.userData?.secret ? [c.userData.secret] : [])[0] ?? null;
+	return { group, tick, secret, takeSecret() { if (secret) secret.visible = false; }, dispose() { scene.remove(group); group.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); } };
 }
 
 // 과녁: 둥근 표적판(붉은·흰 동심원, 가운데 노랑)과 받침대. 앞면 = +z. 판정은 사람 모양 상자(머리 = 위쪽)를 그대로 쓴다.
