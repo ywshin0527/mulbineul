@@ -15,7 +15,7 @@ import { Bot } from './bot.js';
 import { hitscan, hitscanAny, jitter } from './shoot.js';
 import { UPCOMING } from '../core/events.js';
 import { snowReward, SNOW } from '../core/snow.js';
-import { buildLobbyDecor, makeBoard } from '../engine/lobby.js';
+import { buildLobbyDecor, makeBoard, winterOn } from '../engine/lobby.js';
 
 const rand = a => a[Math.floor(Math.random() * a.length)];
 
@@ -171,7 +171,7 @@ export class Game {
 	// ---------- 로비: 걸어 다니며 사격장에서 연습 ----------
 	lobbyStart(cfg) {
 		this.stopMatch();
-		this.cfg = { skin: cfg.skin, mapId: 'lobby' }; this.map = buildLobby();
+		this.cfg = { skin: cfg.skin, mapId: 'lobby' }; this.map = buildLobby({ winter: winterOn() });
 		this.arena = buildArena(this.rd.scene, this.map);
 		this.lobbyDecor = buildLobbyDecor(this.rd.scene, this.map, UPCOMING);
 		const r = this.map.range;
@@ -225,6 +225,8 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
 		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.(dt);
+		const sc = this.lobbyDecor?.secret; // 꼭대기까지 올라가 케이스 곁에 서면 발견
+		if (sc?.visible && Math.hypot(player.pos.x - sc.position.x, player.pos.z - sc.position.z) < RULES.secretCaseReach && Math.abs(player.pos.y + 0.9 - sc.position.y) < RULES.secretCaseReach) this.onSecret?.();
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;

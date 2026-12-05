@@ -79,9 +79,11 @@ function buildWinter(group, map) {
 	// 중앙 단상 위 대형 트리 + 선물 더미
 	const big = makeTree(9, blink); big.g.position.set(0, 0.35, 6); decor.add(big.g);
 	// 히든 스킨 케이스: 트리 꼭대기 가까운 가지 사이에 작게 숨겨 둔다(쏘면 열림)
-	const secret = new THREE.Group(); secret.position.set(0.55, 0.35 + 9 * 0.8, 6.35); secret.rotation.y = 0.6;
+	const lg = map.ledges?.at(-1), secret = new THREE.Group(); secret.position.set(lg ? lg.x - 0.3 : 0.55, lg ? lg.top + 0.9 : 7.55, lg ? lg.z - 0.18 : 6.35); secret.rotation.y = 0.6;
 	put(secret, new THREE.BoxGeometry(0.34, 0.26, 0.26), std(0x1a4a2a, { roughness: 0.7 }), 0, 0, 0); put(secret, new THREE.BoxGeometry(0.36, 0.05, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13); put(secret, new THREE.BoxGeometry(0.05, 0.28, 0.05), glowM(0xffd24a, 0.5), 0, 0, 0.13);
 	decor.add(secret); decor.userData.secret = secret;
+	// 트리 오르기 가지 발판: 점프로 한 칸씩 올라간다
+	for (const l of map.ledges ?? []) { put(decor, new THREE.BoxGeometry(l.w + 0.14, 0.12, l.w + 0.14), std(0x1e7a3a, { roughness: 0.85 }), l.x, l.top + 0.01, l.z); put(decor, new THREE.BoxGeometry(l.w + 0.1, 0.07, l.w + 0.1), std(0xf2f7ff, { roughness: 1, emissive: 0x9aa4c0, emissiveIntensity: 0.4 }), l.x, l.top + 0.08, l.z); }
 	const light = new THREE.PointLight(0xffd9a0, 6, 22); light.position.set(0, 5, 7.5); decor.add(light);
 	[[-2.6, 8.4, 1.1, 0xd8202e, 0xffd24a], [2.8, 8.2, 0.9, 0x2a7ad8, 0xffffff], [-1.2, 9.2, 0.8, 0x2fb85a, 0xd8202e], [1.6, 9.0, 1.3, 0xb04ad8, 0xffd24a], [3.8, 9.6, 0.7, 0xffd24a, 0xd8202e], [-3.9, 9.4, 0.75, 0xff7ad0, 0xffffff]].forEach(([x, z, w, c, r]) => { const gi = makeGift(w, w * 0.8, c, r); gi.position.set(x, 0.35, z); gi.rotation.y = x; decor.add(gi); });
 	// 광장 작은 트리 4그루 + 눈사람 2
