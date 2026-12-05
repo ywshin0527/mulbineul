@@ -16,9 +16,13 @@ const GLSL = {
 		float dots = step(.985, fract(sin(dot(floor(p * 38.), vec3(12.9,78.2,37.7))) * 43758.5)); g = mix(g, vec3(.9,.08,.1), dots);
 		diffuseColor.rgb = g; rough = .45; skinEm = vec3(.9,.7,.15) * (1. - band) * .12 + vec3(.9,.1,.1) * dots * .2;`,
 	gingerbread: `
-		vec3 b = vec3(.45,.21,.07) * (.85 + .15 * sin(p.z * 60.) * sin(p.y * 50.)); float w = abs(sin(p.z * 22. + sin(p.y * 26.) * .8)); float ic = 1. - smoothstep(.04,.09,w);
-		float gd = step(.992, fract(sin(dot(floor(p * 30.), vec3(7.7,31.4,19.9))) * 15731.7));
-		diffuseColor.rgb = mix(b, vec3(1.,.96,.88), ic); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.9,.1,.15), vec3(.1,.7,.3), step(.5, fract(p.x * 91.))), gd); rough = .8; skinEm = vec3(0.);`,
+			float n1 = fract(sin(dot(floor(p * 90.), vec3(12.9,78.2,37.7))) * 43758.5), n2 = sin(p.z * 37. + p.y * 21.) * sin(p.x * 29. + p.z * 13.);
+			vec3 b = mix(vec3(.26,.11,.035), vec3(.40,.19,.07), .5 + .5 * n2); b *= .9 + .2 * n1;
+			float w = abs(fract(p.z * 7. + sin((p.x + p.y) * 34.) * .05) - .5); float ic = 1. - smoothstep(.018, .032, w);
+			vec2 q = vec2(p.z * 13., (p.x + p.y) * 13.); vec2 cell = floor(q), f = fract(q) - .5; float h = fract(sin(dot(cell, vec2(41.3, 17.9))) * 9731.1);
+			float gd = step(.82, h) * (1. - smoothstep(.2, .26, length(f)));
+			vec3 gc = h > .94 ? vec3(.7,.03,.06) : (h > .88 ? vec3(.04,.4,.12) : vec3(.8,.55,.05));
+			diffuseColor.rgb = mix(b, vec3(.99,.96,.9), ic); diffuseColor.rgb = mix(diffuseColor.rgb, gc, gd * (1. - ic)); rough = mix(.88, .35, max(ic, gd)); skinEm = gc * gd * .06;`,
 	frost: `
 		float k = .5 + .5 * sin(p.y * 6. + p.z * 3.); diffuseColor.rgb = mix(vec3(.12,.45,.85), vec3(.5,.85,1.), k); rough = .08; skinEm = vec3(.05,.22,.5) * (.3 + .7 * k);`,
 	snowman: `
@@ -77,33 +81,26 @@ const PROPS = {
 		for (let i = 0; i < 6; i++) ball(g, u * 0.009, glow([0xff4040, 0xffd24a, 0x4aa8ff][i % 3], 1.2), c.x + u * 0.03, bb.min.y + u * 0.015 - Math.sin(i / 5 * Math.PI) * u * 0.012, c.z - u * 0.3 + i * u * 0.1);
 	},
 	gingerbread(g, bb, u) {
+		// 무기 모양은 그대로 두고, 쿠키 질감(셰이더) 위에 작은 장식만 얹는다: 검은콩 대신 구미 단추 · 아이싱 방울 · 매달린 진저브레드 맨
 		const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), top = bb.max.y;
-		const cookie = mat(0xb8702f, { roughness: 0.92 }), dark = mat(0x8a4e1e, { roughness: 0.95 }), icing = mat(0xfff4e0, { roughness: 0.5 });
-		const alongZ = sz.z >= sz.y * 1.2;
-		const rr = (w, h, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
-		const ext = (shape, depth, bev) => { const g2 = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: bev > 0, bevelThickness: bev, bevelSize: bev, bevelSegments: 2, curveSegments: 10 }); g2.translate(0, 0, -depth / 2); return g2.rotateY(-Math.PI / 2); }; // 모양 x→무기 z, 두께→무기 x
-		// 쿠키 껍질: 무기 몸통을 두툼한 쿠키가 감싼다 + 아이싱 테두리
-		const w = (alongZ ? sz.z * 0.5 : sz.z * 1.6 + u * 0.1), h = sz.y * (alongZ ? 0.85 : 0.5), zc = c.z + (alongZ ? sz.z * 0.08 : 0);
-		add(g, ext(rr(w, h, h * 0.3), u * 0.05, u * 0.008), cookie, c.x, c.y, zc);
-		const ring = rr(w + u * 0.012, h + u * 0.012, h * 0.3); const hole = new THREE.Path(); { const iw = w - u * 0.03, ih = h - u * 0.03, x = -iw / 2, y = -ih / 2, r = ih * 0.28; hole.moveTo(x + r, y); hole.lineTo(x + iw - r, y); hole.quadraticCurveTo(x + iw, y, x + iw, y + r); hole.lineTo(x + iw, y + ih - r); hole.quadraticCurveTo(x + iw, y + ih, x + iw - r, y + ih); hole.lineTo(x + r, y + ih); hole.quadraticCurveTo(x, y + ih, x, y + ih - r); hole.lineTo(x, y + r); hole.quadraticCurveTo(x, y, x + r, y); }
-		ring.holes.push(hole); add(g, ext(ring, u * 0.056, u * 0.002), icing, c.x, c.y, zc);
-		// 양쪽 면의 진저브레드 맨 부조
+		const icing = mat(0xfff4e0, { roughness: 0.45 }), dark = mat(0x8a4e1e, { roughness: 0.95 });
+		const gum = [0xe0202e, 0x2fb050, 0xffc828, 0xe0202e, 0x2fb050];
+		// 윗면 구미 단추 줄
+		gum.forEach((cl, i) => ball(g, u * 0.012, mat(cl, { roughness: 0.25 }), c.x, top - u * 0.03, bb.min.z + sz.z * (0.2 + i * 0.15)).scale.set(1, 0.6, 1));
+		// 윗면 아이싱 방울(작게)
+		for (let i = 0; i < 9; i++) ball(g, u * 0.006, icing, c.x, top - u * 0.032, bb.min.z + sz.z * (0.12 + i * 0.095)).scale.set(1, 0.7, 1.2);
+		// 밑면 고드름 아이싱
+		for (let i = 0; i < 6; i++) add(g, new THREE.ConeGeometry(u * 0.005, u * 0.02, 6), icing, c.x, bb.min.y + u * 0.03, bb.min.z + sz.z * (0.3 + i * 0.1)).rotation.x = Math.PI;
+		// 앞끝 설탕 사탕 조준점
+		ball(g, u * 0.012, mat(0xe0202e, { roughness: 0.2 }), c.x, top - u * 0.025, bb.min.z + sz.z * 0.04);
+		// 매달린 진저브레드 맨 (빨간 리본 끈)
 		const man = new THREE.Shape(); man.moveTo(-0.06, 0.72); [[-0.34, 0.7], [-0.34, 0.56], [-0.1, 0.52], [-0.2, 0], [-0.06, 0], [0, 0.28], [0.06, 0], [0.2, 0], [0.1, 0.52], [0.34, 0.56], [0.34, 0.7], [0.06, 0.72]].forEach(q => man.lineTo(q[0], q[1])); man.absarc(0, 0.86, 0.14, -1.17, 4.31, false);
-		const ms = Math.min(h * 0.62, u * 0.2) / 1.0;
-		for (const sd of [-1, 1]) {
-			const m = new THREE.Mesh(new THREE.ExtrudeGeometry(man, { depth: u * 0.012, bevelEnabled: true, bevelThickness: u * 0.003, bevelSize: 0.012, bevelSegments: 1 }), dark);
-			m.scale.set(ms, ms, 1); m.rotation.y = sd > 0 ? -Math.PI / 2 : Math.PI / 2; m.position.set(c.x + sd * u * 0.027, c.y - ms * 0.45, zc);
-			g.add(m);
-			const fx = c.x + sd * u * 0.037, fy = c.y - ms * 0.45;
-			for (const e of [-1, 1]) ball(g, u * 0.004, icing, fx, fy + ms * 0.9, zc + e * ms * 0.05 * -sd);
-			[0.62, 0.5, 0.38].forEach((yy, i) => ball(g, u * 0.006, glow([0xe0202e, 0x2fe070, 0xe0202e][i], 0.5), fx, fy + ms * yy, zc));
-			add(g, new THREE.TorusGeometry(ms * 0.04, u * 0.002, 4, 10, Math.PI).rotateY(sd > 0 ? Math.PI / 2 : -Math.PI / 2).rotateZ(Math.PI), icing, fx, fy + ms * 0.82, zc);
-		}
-		// 윗면 아이싱 물결 + 사탕 장식
-		const n = alongZ ? 8 : 4;
-		for (let i = 0; i < n; i++) { const z = zc - w / 2 + w * (i + 0.5) / n; ball(g, u * 0.013, icing, c.x, c.y + h / 2 + u * 0.002, z).scale.set(1, 0.7, 1.5); add(g, new THREE.ConeGeometry(u * 0.006, u * 0.025, 6), icing, c.x, c.y - h / 2 - u * 0.012, z).rotation.x = Math.PI; }
-		[0xe0202e, 0x2fe070, 0xffd24a, 0x4aa8ff].forEach((cl, i) => ball(g, u * 0.014, glow(cl, 0.5), c.x + (i % 2 ? 1 : -1) * u * 0.03, c.y + h / 2 + u * 0.02, zc - w * 0.35 + i * w * 0.22));
-		add(g, new THREE.TorusGeometry(u * 0.02, u * 0.006, 6, 14), mat(0xd8202e), c.x, bb.min.y - u * 0.015, zc + w * 0.2).rotation.y = Math.PI / 2;
+		const ms = u * 0.075, cx = c.x, cz = bb.max.z - sz.z * 0.28, cy = bb.min.y + u * 0.02;
+		const m = new THREE.Mesh(new THREE.ExtrudeGeometry(man, { depth: u * 0.01, bevelEnabled: true, bevelThickness: u * 0.003, bevelSize: 0.01, bevelSegments: 1 }), mat(0xb8702f, { roughness: 0.9 }));
+		m.scale.set(ms, ms, 1); m.rotation.y = Math.PI / 2; m.position.set(cx - u * 0.005, cy - ms * 1.05, cz); g.add(m);
+		for (const e of [-1, 1]) ball(g, u * 0.003, dark, cx + u * 0.006, cy - ms * 0.13, cz + e * ms * 0.05);
+		[0.5, 0.36].forEach(yy => ball(g, u * 0.004, mat(0xe0202e, { roughness: 0.3 }), cx + u * 0.008, cy - ms * 1.05 + ms * yy, cz));
+		add(g, new THREE.TorusGeometry(u * 0.012, u * 0.002, 6, 14), mat(0xd8202e), cx, cy + u * 0.002, cz).rotation.y = Math.PI / 2;
 	},
 	frost(g, bb, u) {
 		const c = bb.getCenter(new THREE.Vector3()), top = bb.max.y, ice = mat(0xcdf4ff, { roughness: 0.05, emissive: 0x4fc3ff, emissiveIntensity: 0.55, transparent: true, opacity: 0.85, flatShading: true });
