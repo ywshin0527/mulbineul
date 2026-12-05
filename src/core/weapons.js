@@ -192,15 +192,34 @@ export const WEAPON_ORDER = [
 	'knife', 'axe', 'katana', 'spear', 'timber', // 근접무기
 	'dynamite', 'molotov', 'mine', 'c4', // 유틸리티
 ];
-export const WEAPONS = Object.fromEntries(WEAPON_ORDER.map((id, i) => [id, { ...DEFAULTS, ...RAW[id], slot: i + 1 }]));
+// 이벤트 전용 무기(무기고에는 나오지 않음): 눈싸움 모드에서만 쓴다
+export const EVENT_ORDER = ['snowball'];
+RAW.snowball = {
+	desc: '눈싸움 전용 눈덩이. 포물선으로 날아가 맞으면 상대가 쓰러집니다.',
+	id: 'snowball', category: 'event', name: 'SNOWBALL', label: '눈덩이', type: 'snowball', auto: false, model: 'snowball', viewLen: 0.2,
+	damage: 45, headMult: 1.6, interval: 0.5, mag: 8, reload: 1.2, moveMult: 1.0, price: 0, tracer: 0xffffff, hitPad: 0.12,
+	projectile: { speed: 30, gravity: 6, stick: 0, splat: true },
+	pose: { pos: [0.0, 0.0, 0.0], rot: [0.0, 0.0, 0.0] },
+};
+export const WEAPONS = Object.fromEntries([...WEAPON_ORDER, ...EVENT_ORDER].map((id, i) => [id, { ...DEFAULTS, ...RAW[id], slot: i + 1 }]));
 // 봇이 쓸 수 있는 무기(총기류): 주무기·보조무기 중 투사체·테이저 제외
 export const botWeaponIds = () => WEAPON_ORDER.filter(id => ['primary', 'secondary'].includes(WEAPONS[id].category) && !WEAPONS[id].projectile && WEAPONS[id].type !== 'taser' && WEAPONS[id].type !== 'throwing');
 export const weaponsOf = (cat) => WEAPON_ORDER.filter(id => WEAPONS[id].category === cat);
 export const DEFAULT_LOADOUT = { primary: 'vx7', secondary: 'pivot', melee: 'knife', utility: 'dynamite' };
 
-// 무기 스킨: 코인으로 구매. 기본(stock)만 있다 — 스킨은 여기에 항목만 추가하면 무기고 '스킨' 탭과 상점이 자동으로 나타난다.
+// 무기 스킨: 코인으로 구매(price>0) 또는 스킨 상자(box). 기본(stock)과 겨울 스킨 — 스킨은 여기에 항목만 추가하면 무기고 '스킨' 탭과 상점이 자동으로 나타난다.
 // 예) mySkin: { id: 'mySkin', name: '이름', tint: 0xffffff, price: 100, body: 0x2b2f38, accent: 0x7ad8ff, metal: 0.8, rough: 0.35, glow: 0.4 }
 export const SKINS = {
 	stock: { id: 'stock', name: '기본', tint: 0xffffff, price: 0, body: 0x2b2f38, accent: 0x7ad8ff, metal: 0.8, rough: 0.35, glow: 0.4 },
 };
+// 겨울 스킨: 눈싸움 이벤트의 스킨 상자에서만 나온다 (box: true = 코인으로는 살 수 없음). weight = 상자에서 뽑힐 상대 확률
+const xmas = (id, name, tint, accent, rarity, weight, body) => ({ id, name, tint, accent, price: 0, box: true, rarity, weight, body, shape: id, metal: 0.5, rough: 0.5, glow: 0.7 }); // shape: engine/skinshapes.js 의 총 모양(랩핑이 아니라 모델 자체가 바뀜)
+Object.assign(SKINS, {
+	candycane: xmas('candycane', '캔디케인', 0xff5a6a, 0xffffff, 'common', 25, 0xc0303c),
+	evergreen: xmas('evergreen', '에버그린', 0x4ee07a, 0xffd060, 'common', 25, 0x1f7a3a),
+	gingerbread: xmas('gingerbread', '진저브레드', 0xe39a5a, 0xfff1d6, 'common', 25, 0x9a5a2a),
+	frost: xmas('frost', '서리', 0xb4ecff, 0xffffff, 'rare', 12, 0x6ab8d8),
+	snowman: xmas('snowman', '눈사람', 0xffffff, 0xff9040, 'rare', 9, 0xdfe8f0),
+	aurora: xmas('aurora', '오로라', 0x8affd0, 0xc080ff, 'epic', 4, 0x40c0a0),
+});
 export const SKIN_ORDER = Object.keys(SKINS);

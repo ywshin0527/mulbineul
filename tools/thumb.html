@@ -4,14 +4,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-const name = new URLSearchParams(location.search).get('m'), W = 640, H = 360;
+const q = new URLSearchParams(location.search), name = q.get('m'), skinId = q.get('s'), W = 640, H = 360;
+const SK = skinId ? (await import('/src/core/weapons.js')).SKINS[skinId] : null;
+const SS = SK ? await import('/src/engine/skinshapes.js') : null; // ?s=스킨id → 모양 스킨 렌더
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-2, 3, 2); scene.add(key);
+const meta = await (await fetch('/public/models/models.json')).json();
 const g = (await new GLTFLoader().loadAsync('/public/models/' + name + '.glb')).scene;
 g.traverse(o => { if (o.isMesh) { o.geometry.deleteAttribute('normal'); o.geometry.computeVertexNormals(); } });
+if (SK) SS.dressModel(g, SK.shape);
 const b0 = new THREE.Box3().setFromObject(g); g.position.sub(b0.getCenter(new THREE.Vector3()));
 const pivot = new THREE.Group(); pivot.add(g); pivot.rotation.set(0.12, 0.55, 0); scene.add(pivot);
 const cam = new THREE.PerspectiveCamera(24, W / H, 0.01, 100);

@@ -3,7 +3,7 @@
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { Match, findPair, sanitizeDamage, sanitizeStun } from '../src/core/netplay.js';
-import { MAP_IDS } from '../src/core/maps.js';
+import { QUICK_MAP_IDS, SNOW_MAP_IDS } from '../src/core/maps.js';
 
 const PORT = process.env.PORT || 8080;
 const TICK = 50; // ms
@@ -23,13 +23,14 @@ const newCode = () => { let c; do c = String(Math.floor(1000 + Math.random() * 9
 
 function leaveQueue(c) { const i = queue.findIndex(q => q.id === c.id); if (i >= 0) queue.splice(i, 1); }
 
-function startRoom(code, members, ranked) {
-	const room = { code, members, ranked, match: new Match({ mapId: pick(MAP_IDS), ranked }) };
+function startRoom(code, members, ranked, mode = 'duel', wantMap = null) {
+	const snow = mode === 'snow', mapId = snow ? (SNOW_MAP_IDS.includes(wantMap) ? wantMap : pick(SNOW_MAP_IDS)) : pick(QUICK_MAP_IDS);
+	const room = { code, members, ranked, mode: snow ? 'snow' : 'duel', match: new Match({ mapId, ranked }) };
 	rooms.set(code, room);
 	members.forEach((c, i) => {
 		c.room = room; c.idx = i;
 		const o = members[1 - i];
-		send(c, { t: 'match', you: i, ranked, mapId: room.match.mapId, opp: { name: o.info.name, skin: o.info.skin, loadout: o.info.loadout, rp: o.info.rp } });
+		send(c, { t: 'match', you: i, ranked, mode: room.mode, mapId: room.match.mapId, opp: { name: o.info.name, skin: o.info.skin, loadout: o.info.loadout, rp: o.info.rp } });
 	});
 	broadcast(room, room.match.start());
 }
@@ -57,18 +58,19 @@ wss.on('connection', ws => {
 				send(c, { t: 'queued' }); tryPair(); break;
 			case 'create': // 친선: 방 코드 만들기
 				if (room) return;
-				c.info = cleanInfo(m); { const code = newCode(); rooms.set(code, { code, members: [c], pending: true }); c.pending = code; send(c, { t: 'code', code }); } break;
+				c.info = cleanInfo(m); { const code = newCode(), mode = m.mode === 'snow' ? 'snow' : 'duel'; rooms.set(code, { code, members: [c], pending: true, mode, wantMap: String(m.mapId ?? '') }); c.pending = code; send(c, { t: 'code', code }); } break;
 			case 'join': {
 				if (room) return;
 				const r = rooms.get(String(m.code));
 				if (!r || !r.pending || r.members.length !== 1) { send(c, { t: 'error', msg: '없는 방이거나 이미 시작했어요' }); return; }
-				c.info = cleanInfo(m); r.members.push(c); startRoom(r.code, r.members, false); break;
+				c.info = cleanInfo(m); r.members.push(c); startRoom(r.code, r.members, false, r.mode, r.wantMap); break;
 			}
 			case 'cancel': leaveQueue(c); if (c.pending) { rooms.delete(c.pending); c.pending = null; } break;
 			case 's': if (room) { const o = room.members[1 - c.idx]; if (!o) break; send(o, { ...m, t: 's' }); const ev = room.match.report(c.idx, m.hp); if (ev.length) broadcast(room, ev); } break;
 			case 'mine': if (room && room.match.phase !== 'over') send(room.members[1 - c.idx], { t: 'mine', id: m.id === 'c4' ? 'c4' : 'mine', x: +m.x || 0, y: +m.y || 0, z: +m.z || 0 }); break;
 			case 'c4boom': if (room) send(room.members[1 - c.idx], { t: 'c4boom' }); break;
 			case 'mineGone': if (room) send(room.members[1 - c.idx], { t: 'mineGone' }); break;
+			case 'sb': if (room && room.match.phase === 'live') send(room.members[1 - c.idx], { t: 'sb', ox: +m.ox || 0, oy: +m.oy || 0, oz: +m.oz || 0, vx: +m.vx || 0, vy: +m.vy || 0, vz: +m.vz || 0 }); break;
 			case 'f': if (room) send(room.members[1 - c.idx], { ...m, t: 'f' }); break;
 			case 'hit': if (room && room.match.phase === 'live') { const d = sanitizeDamage(m.dmg), st = sanitizeStun(m.stun); if (d > 0 || st > 0) send(room.members[1 - c.idx], { t: 'dmg', dmg: d, stun: st, zone: m.zone === 'head' ? 'head' : 'body', x: +m.x || 0, z: +m.z || 0 }); } break;
 			case 'dead': if (room) { const ev = room.match.dead(c.idx); if (ev.length) broadcast(room, ev); } break;

@@ -92,7 +92,7 @@ const ui = createUi({
 
 function startMatch(cfg) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
-	lastCfg = { ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp, placing: isPlacing(save.rankedPlayed) };
+	lastCfg = { ...cfg, skin: save.skin, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp, placing: isPlacing(save.rankedPlayed) };
 	lastChapter = cfg.chapterIndex ?? null;
 	ui.hideAll();
 	game.startMatch(lastCfg);
@@ -102,7 +102,7 @@ function startMatch(cfg) {
 function startOnline(cfg, net) {
 	sfx.resumeAudio(); lobbyEl.classList.add('hidden');
 	ui.hideAll();
-	game.startOnline({ ...cfg, skin: save.skin, loadout: loadoutList(save), myRp: save.rp }, net);
+	game.startOnline({ ...cfg, skin: save.skin, loadout: cfg.mode === 'snow' ? ['snowball'] : loadoutList(save), myRp: save.rp }, net);
 	input.enabled = true; input.lock();
 }
 

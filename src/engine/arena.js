@@ -35,7 +35,7 @@ export function buildArena(scene, map) {
 
 	// 바닥 (큰 평면, 타일 UV)
 	const fw = map.hx * 2 + 4, fd = map.hz * 2 + 4;
-	const floor = new THREE.Mesh(boxGeometry(fw, 1, fd, 4), surface(t.floor, 0xffffff, 0.55, 0.15));
+	const floor = new THREE.Mesh(boxGeometry(fw, 1, fd, 4), surface(t.floor, t.floorTint ?? 0xffffff, t.floorTint ? 0.9 : 0.55, t.floorTint ? 0.0 : 0.15));
 	floor.position.set(0, -0.5, 0); floor.receiveShadow = true; group.add(floor);
 
 	const accent = emissive(t.accent, 1.5);
@@ -45,7 +45,7 @@ export function buildArena(scene, map) {
 	for (const b of map.solids) {
 		const w = b.maxX - b.minX, h = b.maxY - b.minY, d = b.maxZ - b.minZ;
 		const isWall = b.kind === 'wall';
-		const mat = surface(isWall ? t.wall : t.crate, isWall ? 0xd8dce2 : 0xffffff, isWall ? 0.8 : 0.5, isWall ? 0.05 : 0.45);
+		const tint = t.tints?.[b.kind], mat = surface(isWall ? t.wall : t.crate, tint ?? (isWall ? 0xd8dce2 : 0xffffff), t.tints ? 0.85 : isWall ? 0.8 : 0.5, t.tints ? 0.0 : isWall ? 0.05 : 0.45);
 		const m = new THREE.Mesh(boxGeometry(w, h, d, 3), mat);
 		m.position.set((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2);
 		m.castShadow = !isWall; m.receiveShadow = true;

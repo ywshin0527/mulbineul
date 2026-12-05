@@ -1,17 +1,19 @@
 import { WEAPONS, WEAPON_ORDER, botWeaponIds, SKINS, SKIN_ORDER, CATEGORIES, CATEGORY_LABEL, weaponsOf } from '../core/weapons.js';
-import { MAP_IDS, buildMap } from '../core/maps.js';
+import { QUICK_MAP_IDS as MAP_IDS, SNOW_MAP_IDS, buildMap } from '../core/maps.js';
 import { CHAPTERS, PROLOGUE, ENDING, planShots, lineDuration } from '../core/story.js';
 import { KEY_ACTIONS, bindKey, codeLabel } from '../core/keys.js';
 import { visiblePatches } from '../core/patchnotes.js';
 import { rankFor, rankedBotDifficulty, isPlacing, rankLabel, placementLeft } from '../core/rules.js';
-import { buySkin, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
+import { SNOW, SNOW_MAPS, snowOpen, winterOpenAt, boxSkins } from '../core/snow.js';
+import { countdownParts, countdownText } from '../core/events.js';
+import { buySkin, openSkinBox, buyWeapon, equipSkin, equipWeapon, isUnlocked, dailyStatus } from '../core/progress.js';
 import * as sfx from '../engine/audio.js';
 import { connect, getServerUrl, setServerUrl } from '../net/client.js';
 
 const $ = id => document.getElementById(id);
 const hex = c => '#' + c.toString(16).padStart(6, '0');
 const BOT_WEAPONS = botWeaponIds();
-const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', harbor: 'HARBOR', vault: 'NEON VAULT' };
+const MAP_NAMES = { foundry: 'FOUNDRY', skyline: 'SKYLINE', harbor: 'HARBOR', vault: 'NEON VAULT', sled: '썰매장', ski: '스키장' };
 
 // 화면 전환, 메뉴, 컷신. 게임 시작/저장은 콜백으로 main에 위임.
 export function createUi(api) {
@@ -22,7 +24,7 @@ export function createUi(api) {
 	const show = name => {
 		if (name === 'menu') { api.toLobby(); return; }
 		api.lobbyFocus?.(false);
-		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'online') renderOnline(); if (name === 'account') renderAccount(); if (name === 'settings') renderSettings(); };
+		screens.forEach(s => s.classList.toggle('hidden', s.id !== 's-' + name)); if (name === 'story') renderStory(); if (name === 'armory') renderArmory(); if (name === 'quick') renderQuick(); if (name === 'online') { stp = 'on'; renderOnline(); } if (name === 'modes') renderModes(); if (name === 'snow') { stp = 'sn'; renderSnow(); } if (name === 'account') renderAccount(); if (name === 'settings') renderSettings(); };
 	const hideAll = () => screens.forEach(s => s.classList.add('hidden'));
 
 	// 로비 오버레이: 랭크·코인·일일 임무
@@ -139,8 +141,8 @@ export function createUi(api) {
 	$('set-switch').onclick = () => { sfx.play('click'); api.logout(); };
 
 	// ---- 온라인 대전: 랭크전 / 친선(방 코드) ----
-	let netConn = null, hosting = false;
-	const status = (t, busy = false) => { $('on-status').textContent = t; $('on-cancel').classList.toggle('hidden', !busy); };
+	let netConn = null, hosting = false, stp = 'on'; // stp: 상태 표시 대상(on=대전 화면, sn=눈싸움 화면)
+	const status = (t, busy = false) => { $(stp + '-status').textContent = t; $(stp + '-cancel').classList.toggle('hidden', !busy); };
 	function renderOnline() {
 		const s = api.save(), r = rankFor(s.rp);
 		const pl = isPlacing(s.rankedPlayed); $('on-rank').textContent = pl ? `배치고사 ${s.rankedPlayed ?? 0}/10 · 10판을 하면 티어가 정해져요` : `내 티어: ${r.name} · ${s.rp} RP`; $('on-rank').dataset.tier = pl ? '' : r.tier;
@@ -148,10 +150,11 @@ export function createUi(api) {
 		if (!$('on-code').value) $('on-code').value = '';
 		status(getServerUrl() ? '' : '서버 주소를 입력하세요 (Render에 배포한 주소)');
 	}
-	async function goOnline(mode) {
+	async function goOnline(mode, snow = false) {
+		stp = snow ? 'sn' : 'on'; const codeEl = $(snow ? 'sn-code' : 'on-code');
 		const url = $('on-server').value.trim() || getServerUrl();
 		if (!url) { status('서버 주소를 먼저 입력하세요'); sfx.play('empty'); return; }
-		if (mode === 'join' && !/^\d{4}$/.test($('on-code').value)) { status('방 코드 4자리를 입력하세요'); sfx.play('empty'); return; }
+		if (mode === 'join' && !/^\d{4}$/.test(codeEl.value)) { status('방 코드 4자리를 입력하세요'); sfx.play('empty'); return; }
 		setServerUrl(url);
 		if (mode === 'join' && hosting) { status('이 화면에서 만든 방이에요. 친구가 다른 기기(또는 다른 탭)에서 이 코드로 입장해야 해요'); sfx.play('empty'); return; }
 		netConn?.close(); hosting = false; status('서버에 연결 중… (처음엔 최대 30초 걸릴 수 있어요)', true);
@@ -160,13 +163,13 @@ export function createUi(api) {
 		catch (e) { status(e.message); return; }
 		netConn = net;
 		const s = api.save();
-		net.send({ t: mode, code: $('on-code').value, name: api.playerName(), skin: s.skin, loadout: api.loadout(), rp: s.rp });
+		net.send({ t: mode, code: codeEl.value, name: api.playerName(), skin: s.skin, loadout: api.loadout(), rp: s.rp, ...(snow ? { mode: 'snow', mapId: snowSel.map } : {}) });
 	}
 	function onNetMsg(m) {
 		if (m.t === 'queued') status('비슷한 실력의 상대를 찾는 중…', true);
 		else if (m.t === 'code') { hosting = true; status(`방 코드: ${m.code} — 친구가 이 코드로 입장하면 시작해요`, true); }
 		else if (m.t === 'error') { hosting = false; status(m.msg); netConn?.close(); netConn = null; }
-		else if (m.t === 'match') { const net = netConn; netConn = null; hosting = false; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mapId: m.mapId, opp: m.opp }, net); }
+		else if (m.t === 'match') { const net = netConn; netConn = null; hosting = false; status(''); api.startOnline({ you: m.you, ranked: m.ranked, mode: m.mode, mapId: m.mapId, opp: m.opp }, net); }
 		else api.onNet?.(m);
 	}
 	// 랭크전: AI 봇과 대결. 티어가 높을수록 강한 봇. 이기면 RP↑ 승급, 지면 RP↓
@@ -177,6 +180,38 @@ export function createUi(api) {
 	};
 	$('on-create').onclick = () => { sfx.play('click'); goOnline('create'); };
 	$('on-join').onclick = () => { sfx.play('click'); goOnline('join'); };
+	// ---- 모드 선택 / 눈싸움 (WINTER 이벤트) ----
+	const FORCE_WINTER = /[?&]winter\b/.test(location.search), snowSel = { map: 'sled' };
+	const imgSkin = id => `${import.meta.env?.BASE_URL ?? './'}models/skins/${id}.png`;
+	const RAR = { common: '일반', rare: '희귀', epic: '에픽' };
+	function renderModes() {
+		const open = snowOpen(Date.now(), FORCE_WINTER), b = $('m-snow');
+		b.classList.toggle('locked', !open);
+		$('m-snow-d').textContent = open ? '눈덩이로 맞혀 쓰러트리고 빨간 티켓을 모아요' : '오픈까지 ' + countdownText(countdownParts(winterOpenAt(), Date.now()));
+	}
+	$('m-snow').onclick = () => { if (!snowOpen(Date.now(), FORCE_WINTER)) { sfx.play('empty'); renderModes(); return; } sfx.play('click'); show('snow'); };
+	function renderSnow() {
+		const s = api.save(), tk = s.tickets ?? 0;
+		$('sn-tk').innerHTML = `<span>🎟 빨간 티켓 <b>${tk}</b> / ${SNOW.ticketsPerBox}</span><div class="bar"><i style="width:${Math.min(1, tk / SNOW.ticketsPerBox) * 100}%"></i></div>`;
+		seg('sn-map', SNOW_MAPS.map(m => ({ label: m.name, value: m.id })), snowSel.map, v => { snowSel.map = v; $('sn-mapd').textContent = SNOW_MAPS.find(m => m.id === v).desc; });
+		$('sn-mapd').textContent = SNOW_MAPS.find(m => m.id === snowSel.map).desc;
+		const can = tk >= SNOW.ticketsPerBox; $('sn-box').disabled = !can; $('sn-box-s').textContent = can ? `티켓 ${SNOW.ticketsPerBox}장 · 겨울 스킨이 랜덤으로 나와요` : `티켓 ${SNOW.ticketsPerBox - tk}장 더 필요해요`;
+		$('sn-pool').innerHTML = boxSkins().map(k => `<div class="sp ${k.rarity} ${s.ownedSkins.includes(k.id) ? 'own' : ''}"><img src="${imgSkin(k.id)}" alt=""><b>${k.name}</b><i>${RAR[k.rarity]}${s.ownedSkins.includes(k.id) ? ' · 보유' : ''}</i></div>`).join('');
+		$('sn-status').textContent = getServerUrl() ? '' : '친구와 하려면 대전 화면에서 서버 주소를 먼저 입력하세요';
+	}
+	$('sn-bot').onclick = () => { sfx.play('click'); api.startMatch({ mapId: snowSel.map, mode: 'snow', bot: { name: 'SNOW BOT', weapon: 'snowball', difficulty: SNOW.botDifficulty, hp: SNOW.botHp, color: 0xd04a5a } }); };
+	$('sn-create').onclick = () => { sfx.play('click'); goOnline('create', true); };
+	$('sn-join').onclick = () => { sfx.play('click'); goOnline('join', true); };
+	$('sn-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; hosting = false; status(''); sfx.play('click'); };
+	$('sn-box').onclick = () => {
+		const r = openSkinBox(api.save()); if (!r) { sfx.play('empty'); return; }
+		api.setSave(r.save); sfx.play('go'); const k = SKINS[r.skinId];
+		$('br-img').src = imgSkin(r.skinId); $('br-n').textContent = k.name; $('br-r').textContent = RAR[k.rarity]; $('boxrev').dataset.r = k.rarity;
+		$('br-d').textContent = r.dup ? `이미 가진 스킨이라 티켓 ${SNOW.dupRefund}장을 돌려받았어요` : '무기고 › 스킨에서 장착하세요';
+		$('boxrev').classList.remove('hidden'); renderSnow();
+	};
+	$('br-ok').onclick = () => { $('boxrev').classList.add('hidden'); sfx.play('click'); };
+
 	$('on-cancel').onclick = () => { netConn?.send({ t: 'cancel' }); netConn?.close(); netConn = null; hosting = false; status(''); sfx.play('click'); };
 
 	// ---- 무기고: 좌측 분류별 목록 / 중앙 큰 이미지 / 우측 정보 / 하단 탭(무기·스킨) ----
@@ -215,7 +250,7 @@ export function createUi(api) {
 			for (const id of SKIN_ORDER) {
 				const k = SKINS[id], owned = s.ownedSkins.includes(id);
 				const b = document.createElement('button'); b.className = s.skin === id ? 'on' : '';
-				b.innerHTML = `${k.name}<br><small>${s.skin === id ? '장착 중' : owned ? '장착' : k.price + ' 코인'}</small><div class="sw" style="background:linear-gradient(90deg,${hex(k.body)},${hex(k.accent)})"></div>`;
+				b.innerHTML = `${k.name}<br><small>${s.skin === id ? '장착 중' : owned ? '장착' : k.box ? '🎁 상자 전용' : k.price + ' 코인'}</small><div class="sw" style="background:linear-gradient(90deg,${hex(k.body)},${hex(k.accent)})"></div>`;
 				b.onclick = () => { const n = owned ? equipSkin(api.save(), id) : buySkin(api.save(), id); if (n) { api.setSave(n); sfx.play('click'); renderArmory(); } else sfx.play('empty'); };
 				row.appendChild(b);
 			}
@@ -269,7 +304,7 @@ export function createUi(api) {
 		show('result');
 		const t = $('r-title'); t.textContent = r.won ? 'VICTORY' : 'DEFEAT'; t.className = r.won ? 'win' : 'lose';
 		$('r-score').textContent = `${r.wins.player} : ${r.wins.bot}`;
-		$('r-stats').innerHTML = `<div><b>${r.kills}</b>킬</div><div><b>${r.deaths}</b>데스</div><div><b>${r.headshots}</b>헤드샷</div><div><b>${r.ranked && isPlacing(api.save().rankedPlayed) ? '?' : (r.rp >= 0 ? '+' : '') + r.rp}</b>RP</div><div><b>+${r.coins}</b>COINS</div>`;
+		$('r-stats').innerHTML = `<div><b>${r.kills}</b>킬</div><div><b>${r.deaths}</b>데스</div><div><b>${r.headshots}</b>헤드샷</div>${r.tickets !== undefined ? `<div><b>+${r.tickets}</b>🎟 티켓</div>` : `<div><b>${r.ranked && isPlacing(api.save().rankedPlayed) ? '?' : (r.rp >= 0 ? '+' : '') + r.rp}</b>RP</div>`}<div><b>+${r.coins}</b>COINS</div>`;
 		const sv = api.save(), rk = rankFor(sv.rp); $('r-rank').textContent = r.ranked && isPlacing(sv.rankedPlayed) ? `배치고사 ${sv.rankedPlayed}/10 (티어는 10판 뒤에 공개)` : r.ranked && r.placedBefore ? `🎉 배치 완료! 당신의 티어: ${rk.name}` : (r.rankBefore && r.rankBefore !== rk.name ? `${r.rankBefore} → ${rk.name} ${r.rp > 0 ? '승급!' : '강등'}` : `티어: ${rk.name}`) + (rk.next ? ` (다음까지 ${rk.toNext} RP)` : ' (최고 티어)');
 		$('r-next').classList.toggle('hidden', !hasNext);
 	}

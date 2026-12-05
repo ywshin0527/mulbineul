@@ -23,6 +23,12 @@ function speckle(g, size, r, count, lo, hi, alpha) {
 }
 
 const BUILDERS = {
+	snow(g, s) { // 눈: 거의 흰색 + 옅은 푸른 그늘 + 반짝임
+		const r = rng(23);
+		g.fillStyle = '#f2f6fb'; g.fillRect(0, 0, s, s);
+		for (let i = 0; i < 14; i++) { const grd = g.createRadialGradient(r() * s, r() * s, 2, r() * s, r() * s, 40 + r() * 50); grd.addColorStop(0, 'rgba(170,200,235,.22)'); grd.addColorStop(1, 'rgba(170,200,235,0)'); g.fillStyle = grd; g.fillRect(0, 0, s, s); }
+		speckle(g, s, r, 5000, 210, 255, 0.35);
+	},
 	concrete(g, s) {
 		const r = rng(11);
 		g.fillStyle = '#8a8d90'; g.fillRect(0, 0, s, s);

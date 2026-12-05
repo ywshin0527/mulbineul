@@ -46,6 +46,25 @@ const DEFS = {
 			B(0, -15, 4, 1.2, 2, 0, 'barrier', true), B(-5, -6, 2, 5, 2, 0, 'pillar', true), B(5, -6, 2, 5, 2, 0, 'pillar', true), B(-6, -22, 5, 1.2, 1.5, 0, 'barrier', true), B(6, -22, 5, 1.2, 1.5, 0, 'barrier', true)],
 		center: [B(0, 0, 5, 1.2, 5, 0, 'crate', true), B(-12, 0, 2, 2.6, 6, 0, 'crate', true), B(12, 0, 2, 2.6, 6, 0, 'crate', true)],
 	},
+	// 겨울 맵(눈싸움 전용): 하얀 눈밭. 종류별 색(tints)으로 눈더미·얼음벽·소나무를 표현한다.
+	sled: {
+		name: '썰매장', theme: { sky: [0x9cc8f0, 0xdcecff, 0xffffff], fog: 0xdbe8f5, fogDensity: 0.012, sun: 0xfff6e8, sunPos: [10, 26, -14],
+			sunPower: 2.6, hemi: [0xe8f4ff, 0x9ab0c8, 1.1], accent: 0x7ad8ff, floor: 'snow', wall: 'snow', crate: 'snow', env: 1.2,
+			floorTint: 0xf4f9ff, tints: { crate: 0xe4f0ff, barrier: 0xc9e4ff, pillar: 0x2f7a46, step: 0xf2f8ff, platform: 0xdbeaff, wall: 0xb8cde0 } },
+		// 가운데 언덕(썰매 슬로프)을 눈벽 요새와 소나무가 둘러싼다
+		half: [...stairs(0, -5, 3, 8), B(-12, -11, 6, 1.4, 2, 0, 'barrier'), B(12, -11, 6, 1.4, 2, 0, 'barrier'), B(-6, -17, 2.4, 3.2, 2.4, 0, 'pillar'), B(6, -17, 2.4, 3.2, 2.4, 0, 'pillar'),
+			B(-15, -17, 4, 1.2, 4, 0, 'crate'), B(15, -17, 4, 1.2, 4, 0, 'crate'), B(0, -20, 7, 1.0, 1.5, 0, 'barrier'), B(-14, -6, 2.4, 3.2, 2.4, 0, 'pillar'), B(14, -6, 2.4, 3.2, 2.4, 0, 'pillar')],
+		center: [B(0, 0, 4, 1.2, 4, 0, 'crate'), B(-9, 0, 3, 1.4, 6, 0, 'barrier'), B(9, 0, 3, 1.4, 6, 0, 'barrier')],
+	},
+	ski: {
+		name: '스키장', theme: { sky: [0x5a9be0, 0xa8d4ff, 0xf4faff], fog: 0xc8def0, fogDensity: 0.01, sun: 0xffffff, sunPos: [-18, 30, 12],
+			sunPower: 3.0, hemi: [0xdbeeff, 0x8aa4c0, 1.0], accent: 0xff5a6a, floor: 'snow', wall: 'snow', crate: 'snow', env: 1.2,
+			floorTint: 0xeef6ff, tints: { crate: 0xe8f2ff, barrier: 0xffc0c8, pillar: 0x5a6a80, step: 0xf4f9ff, platform: 0xa8754a, wall: 0xa8bcd0 } },
+		// 가운데 스키 롯지(목재색 지붕), 리프트 기둥, 양옆 눈 둔덕(모글)
+		half: [B(-12, -8, 5, 1.0, 5, 0, 'crate'), B(12, -8, 5, 1.0, 5, 0, 'crate'), B(-7, -14, 1.6, 5, 1.6, 0, 'pillar'), B(7, -14, 1.6, 5, 1.6, 0, 'pillar'),
+			B(0, -17, 8, 1.6, 2.5, 0, 'barrier'), B(-14, -17, 4, 2.4, 4, 0, 'crate'), B(14, -17, 4, 2.4, 4, 0, 'crate'), B(-5, -5, 3, 1.0, 3, 0, 'crate'), B(5, -5, 3, 1.0, 3, 0, 'crate')],
+		center: [B(0, 0, 9, 2.4, 6, 0, 'platform')],
+	},
 	vault: {
 		name: 'NEON VAULT', theme: { sky: [0x05030c, 0x1a0b33, 0x3a1466], fog: 0x1a0c33, fogDensity: 0.012, sun: 0xb8a0ff, sunPos: [0, 26, 8],
 			sunPower: 1.9, hemi: [0x8a6cff, 0x1a1030, 1.3], accent: 0xc050ff, floor: 'tile', wall: 'metal', crate: 'metal', env: 1.0 },
@@ -57,6 +76,8 @@ const DEFS = {
 };
 
 export const MAP_IDS = Object.keys(DEFS);
+export const SNOW_MAP_IDS = ['sled', 'ski']; // 눈싸움 모드 전용 맵
+export const QUICK_MAP_IDS = MAP_IDS.filter(id => !SNOW_MAP_IDS.includes(id)); // 일반 대전(퀵매치·랭크·친선)에서 쓰는 맵
 
 function assemble(id, name, theme, props, spawns, extra = {}, dim = { hx: HX, hz: HZ }) {
 	const HX = dim.hx, HZ = dim.hz;

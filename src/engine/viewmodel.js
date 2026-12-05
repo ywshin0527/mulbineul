@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { SKINS } from '../core/weapons.js';
+import { dressModel, hasShape, tickSkins } from './skinshapes.js';
 
 // ---- GLB 무기 모델 (tools/gen_weapons.py로 생성, public/models/) ----
 const cache = new Map();
@@ -70,6 +71,7 @@ function buildModel(weapon, skin) {
 	const m = meta[weapon.model], sc = weapon.viewLen / m.length;
 	const g = new THREE.Group();
 	const model = src.clone(true);
+	const shaped = !!skin.shape && hasShape(skin.shape); // 테마 스킨: 무늬 재질 + 소품(전 무기)
 	model.traverse(o => {
 		if (!o.isMesh) return;
 		o.frustumCulled = false;
@@ -78,13 +80,14 @@ function buildModel(weapon, skin) {
 		o.material.color.multiply(new THREE.Color(skin.tint ?? 0xffffff)); // 모델 고유색 × 스킨 색조
 		if (o.material.emissiveMap) o.material.emissive.set(0xffffff).lerp(new THREE.Color(skin.accent), skin.id === 'stock' ? 0 : 0.6);
 	});
+	if (shaped) dressModel(model, skin.shape);
 	model.scale.setScalar(sc); g.add(model);
 	g.position.set(...weapon.pose.pos); g.rotation.set(...weapon.pose.rot); // 무기별 쥐는 자세
 	const muzzle = new THREE.Vector3(...m.muzzle).multiplyScalar(sc);
 	const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ color: new THREE.Color(weapon.tracer).lerp(new THREE.Color(0xffffff), 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 	flash.position.copy(muzzle); g.add(flash);
 	const light = new THREE.PointLight(weapon.tracer, 0, 6); light.position.copy(muzzle); g.add(light);
-	return { g, flash, light, muzzle };
+	return { g, flash, light, muzzle, fx: model.userData.skinFx };
 }
 
 function build(weapon, skin) {
@@ -127,7 +130,14 @@ export function createViewmodel(gunScene) {
 		reload(t) { st.reload = 1; st.reloadTime = t; },
 		cancelReload() { st.reload = 0; },
 		update(dt, { speed, onGround, ads, look, weapon, hidden }) {
+			const lookMag = Math.hypot(look.x, look.y), act = Math.min(1, (onGround ? speed / 6 : 0.6) + lookMag * 0.01);
+			st.aur = (st.aur ?? 0) + (act - (st.aur ?? 0)) * Math.min(1, dt * 5);
+			tickSkins(dt, st.aur);
 			if (!cur) return;
+			const fx = cur.fx; if (fx?.rib) { // 오로라: 움직이면 빛 리본이 길게 따라오고 주변이 밝아진다
+				fx.rib.scale.set(1 + st.aur * 0.7, 1 + st.aur * 0.7, 1 + st.aur * 2.6); fx.rib.rotation.y = -st.swayX * 14; fx.rib.rotation.x = st.swayY * 14;
+				fx.orbs.rotation.z += dt * (0.6 + st.aur * 5); fx.light.intensity = 0.15 + st.aur * 1.8;
+			}
 			st.kick = Math.max(0, st.kick - dt * 9);
 			st.flash = Math.max(0, st.flash - dt * 22);
 			st.swap = Math.max(0, st.swap - dt * 4.5);

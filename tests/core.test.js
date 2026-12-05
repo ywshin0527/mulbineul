@@ -121,19 +121,20 @@ test('저장: 결과 적용·스킨 구매·챕터 진행', () => {
 });
 
 test('무기 데이터: 분류·슬롯·모델·썸네일·가격 유효', async () => {
-	const { WEAPON_ORDER, CATEGORIES, weaponsOf } = await import('../src/core/weapons.js');
+	const { WEAPON_ORDER, EVENT_ORDER, CATEGORIES, weaponsOf } = await import('../src/core/weapons.js');
 	const fs = await import('node:fs');
 	const meta = JSON.parse(fs.readFileSync(new URL('../public/models/models.json', import.meta.url), 'utf8'));
 	assert.equal(new Set(WEAPON_ORDER).size, WEAPON_ORDER.length);
-	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER].sort());
-	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length);
+	assert.deepEqual(Object.keys(WEAPONS).sort(), [...WEAPON_ORDER, ...EVENT_ORDER].sort());
+	assert.equal(new Set(Object.values(WEAPONS).map(w => w.slot)).size, WEAPON_ORDER.length + EVENT_ORDER.length);
 	assert.deepEqual(CATEGORIES.map(c => weaponsOf(c).length), [9, 6, 5, 4]);
 	for (const w of Object.values(WEAPONS)) {
-		assert.ok(CATEGORIES.includes(w.category), w.id);
+		assert.ok(CATEGORIES.includes(w.category) || EVENT_ORDER.includes(w.id), w.id);
 		assert.ok(Number.isInteger(w.price) && w.price >= 0, w.id);
 		assert.ok(w.interval > 0 && w.damage >= 0, w.id);
 		if (w.category === 'melee') assert.ok(w.melee.reach > 0 && w.melee.arc > 0, w.id);
 		else if (w.category === 'utility') assert.ok(w.throwable.radius > 0 && w.mag > 0, w.id);
+		else if (EVENT_ORDER.includes(w.id)) assert.ok(w.mag > 0 && w.damage > 0 && w.projectile, w.id);
 		else assert.ok(w.mag > 0 && w.damage > 0 && typeof w.moveSpread === 'number', w.id);
 		assert.ok(meta[w.model], `${w.id} 모델 메타 없음`);
 		assert.ok(fs.existsSync(new URL('../public/' + meta[w.model].file, import.meta.url)), `${w.id} glb 없음`);
@@ -370,4 +371,19 @@ test('이벤트 카운트다운', async () => {
 	const p = E.countdownParts(at, at - (((6 * 24 + 23) * 60 + 19) * 60 + 32) * 1000);
 	assert.deepEqual(p, { d: 6, h: 23, m: 19, s: 32, done: false }); assert.equal(E.countdownText(p), '6d 23h 19m 32s');
 	assert.ok(E.countdownParts(at, at + 5000).done); assert.ok(E.UPCOMING.every(u => Number.isFinite(Date.parse(u.at))));
+});
+
+test('눈싸움: 맵·눈덩이·티켓·스킨 상자', async () => {
+	const S = await import('../src/core/snow.js'), P = await import('../src/core/progress.js'), M = await import('../src/core/maps.js'), Wp = await import('../src/core/weapons.js');
+	assert.ok(M.SNOW_MAP_IDS.every(id => M.MAP_IDS.includes(id)) && M.QUICK_MAP_IDS.every(id => !M.SNOW_MAP_IDS.includes(id)));
+	assert.ok(S.SNOW_MAPS.every(m => M.SNOW_MAP_IDS.includes(m.id)));
+	const sb = Wp.WEAPONS.snowball; assert.ok(sb.projectile.splat && sb.damage * 5 > 200 && sb.damage * 3 < 200); // 4발 안팎에 쓰러진다
+	assert.ok(S.snowOpen(Date.parse('2026-12-06T13:00:01+09:00')) && !S.snowOpen(Date.parse('2026-12-06T12:00:00+09:00')) && S.snowOpen(0, true));
+	assert.equal(S.snowReward(true).tickets, 1); assert.equal(S.snowReward(false).tickets, 0);
+	let s = P.defaultSave(); s = P.applyResult(s, { rp: 0, coins: 15, tickets: 1, kills: 1, deaths: 0, headshots: 0, won: true, wins: { player: 3, bot: 0 } }, '2026-12-07'); assert.equal(s.tickets, 1);
+	assert.equal(P.openSkinBox(s), null); // 티켓 부족
+	s.tickets = S.SNOW.ticketsPerBox; const r = P.openSkinBox(s, 0); assert.ok(r && !r.dup && r.save.ownedSkins.includes(r.skinId) && r.save.tickets === 0);
+	assert.ok(Wp.SKINS[r.skinId].box); assert.equal(P.buySkin({ ...s, coins: 999 }, r.skinId), null); // 상자 스킨은 코인으로 못 산다
+	const all = S.boxSkins().map(k => k.id); assert.equal(S.rollBoxSkin(all, 0.5).dup, true); // 전부 모으면 중복 → 환급
+	const seen = new Set(); for (let i = 0; i < 200; i++) seen.add(S.rollBoxSkin(['stock'], i / 200).id); assert.equal(seen.size, all.length); // 모든 스킨이 나올 수 있다
 });

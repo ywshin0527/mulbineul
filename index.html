@@ -37,7 +37,7 @@
 	<div id="lb-rank"><b id="rankName">브론즈 1</b><div class="rbar"><i id="rankFill"></i></div><small id="rankNext"></small></div>
 	<div id="lb-coins">🪙 <b id="coins">0</b></div>
 	<div id="lb-missions"><h3>일일 임무</h3><div id="lb-list"></div><button id="lb-story" data-go="story">⚑ 스토리 모드</button></div>
-	<button id="lb-play" data-go="online">플레이</button>
+	<button id="lb-play" data-go="modes">플레이</button>
 	<nav id="lb-bar">
 		<button data-go="armory"><i>🔫</i>무기</button>
 		<button data-go="story" class="lb-story2"><i>⚑</i>스토리</button>
@@ -62,6 +62,23 @@
 		<div id="ac-status"></div>
 	</section>
 	<section id="s-story" class="screen hidden"><h2>스토리 모드</h2><div id="chapters" class="cards"></div><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-modes" class="screen hidden"><h2>모드 선택</h2>
+		<div class="mode-cards">
+			<button class="mode" data-go="online"><b>⚔ 대전</b><span>랭크전 · 친선전(방 코드) · 퀵 매치</span></button>
+			<button class="mode snow" id="m-snow"><b>❄ 눈싸움</b><em>WINTER EVENT</em><span id="m-snow-d">눈덩이로 맞혀 쓰러트리고 빨간 티켓을 모아요</span></button>
+		</div><button class="back" data-go="menu">← 뒤로</button></section>
+	<section id="s-snow" class="screen hidden"><h2>❄ 눈싸움</h2>
+		<div id="sn-tk" class="sn-tk"></div>
+		<div class="form"><label>맵<div id="sn-map" class="seg"></div></label><p id="sn-mapd" class="sn-d"></p></div>
+		<div class="on-btns">
+			<button id="sn-bot" class="primary">🤖 봇과 눈싸움<small>이기면 빨간 티켓 +1</small></button>
+			<button id="sn-create" class="primary alt">🤝 방 만들기 (친구와)<small>방 코드를 친구에게 알려주세요</small></button>
+			<div class="on-join"><input id="sn-code" inputmode="numeric" maxlength="4" placeholder="방 코드 4자리"><button id="sn-join">입장</button></div>
+		</div>
+		<div id="sn-status" class="on-status"></div><button id="sn-cancel" class="hidden">취소</button>
+		<button id="sn-box" class="box-btn">🎁 스킨 상자 열기<small id="sn-box-s"></small></button>
+		<div id="sn-pool" class="sn-pool"></div>
+		<button class="back" data-go="modes">← 뒤로</button></section>
 	<section id="s-online" class="screen hidden"><h2>플레이</h2>
 		<div id="on-rank" class="on-rank"></div>
 		<div class="on-btns">
@@ -99,6 +116,7 @@
 	<section id="s-pause" class="screen hidden"><h2>일시정지</h2><nav class="menu"><button id="p-resume" class="primary">계속하기</button><button id="p-quit">메뉴로 나가기</button></nav></section>
 	<section id="s-result" class="screen hidden"><h1 id="r-title"></h1><div id="r-score"></div><div id="r-stats"></div><div id="r-rank"></div><nav class="menu"><button id="r-next" class="primary">계속</button><button id="r-retry">다시 하기</button><button id="r-menu">메뉴</button></nav></section>
 </div>
+<div id="boxrev" class="hidden"><div class="br-card"><div id="br-t">스킨 상자</div><img id="br-img" alt=""><b id="br-n"></b><em id="br-r"></em><p id="br-d"></p><button id="br-ok" class="primary">확인</button></div></div>
 <div id="patch" class="hidden"><div class="pt-card"><h2>패치노트</h2><div id="pt-list"></div><button id="pt-ok" class="primary">확인</button></div></div>
 <script type="module" src="./src/main.js"></script>
 </body>

@@ -54,6 +54,7 @@ const SOUNDS = {
 	katana: (d, t) => { noise(d, t, 0.22, 2500, 7000, 2, 0.35, 'bandpass'); tone(d, t + 0.02, 0.18, 2200, 3400, 0.08, 'sine'); },
 	dynamite: (d, t) => { noise(d, t, 0.2, 700, 1800, 1, 0.3, 'bandpass'); },
 	bow: (d, t) => { tone(d, t, 0.12, 180, 90, 0.35, 'triangle'); noise(d, t + 0.03, 0.2, 1200, 3500, 1.5, 0.2, 'bandpass'); },
+	snowball: (d, t) => { noise(d, t, 0.12, 900, 2400, 1, 0.22, 'bandpass'); tone(d, t, 0.08, 260, 140, 0.12, 'triangle'); },
 	crossbow: (d, t) => { tone(d, t, 0.1, 140, 70, 0.4, 'triangle'); noise(d, t + 0.02, 0.16, 1800, 5000, 1.5, 0.22, 'bandpass'); tone(d, t + 0.01, 0.08, 900, 500, 0.12, 'square'); },
 	spear: (d, t) => { noise(d, t, 0.2, 1500, 5000, 1.5, 0.3, 'bandpass'); tone(d, t, 0.12, 300, 150, 0.15, 'triangle'); },
 	timber: (d, t) => { noise(d, t, 0.3, 700, 2600, 1, 0.4, 'bandpass'); tone(d, t, 0.25, 80, 45, 0.35, 'triangle'); },

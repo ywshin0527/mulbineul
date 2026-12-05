@@ -273,5 +273,16 @@
    -0.42
   ],
   "top": 0.1
+ },
+ "snowball": {
+  "file": "models/snowball.glb",
+  "faces": 320,
+  "length": 0.09,
+  "muzzle": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "top": 0.045
  }
 }

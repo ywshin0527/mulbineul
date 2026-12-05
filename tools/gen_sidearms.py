@@ -115,6 +115,13 @@ def c4():
 	return parts, dict(length=0.17, muzzle=[0.0, 0.03, -0.08], top=0.04)
 
 
+def snowball():
+	"""눈덩이: 살짝 울퉁불퉁한 흰 구."""
+	m = trimesh.creation.icosphere(subdivisions=2, radius=0.045)
+	v = np.asarray(m.vertices); rng = np.random.default_rng(5)
+	m.vertices = v * (1 + rng.uniform(-0.05, 0.05, (len(v), 1)))
+	return [(m, mat('snow', (0.96, 0.98, 1.0), 0.0, 0.9))], dict(length=0.09, muzzle=[0.0, 0.0, 0.0], top=0.045)
+
 def crossbow():
 	"""석궁: 나무 개머리판·총열(레일) + 좌우로 뻗은 활(prod) + 시위 + 위에 얹은 조준경. 앞 = -z."""
 	stock = prism([(0.42, 0.045), (0.30, 0.060), (0.10, 0.035), (-0.40, 0.030), (-0.40, 0.0), (0.0, -0.01), (0.08, -0.085), (0.15, -0.085), (0.18, -0.03), (0.30, -0.075), (0.42, -0.055)], 0.05)
@@ -356,7 +363,7 @@ def molotov():
 	return parts, dict(length=0.28, muzzle=[0.0, 0.17, 0.0], top=0.17)
 
 
-MODELS = {'crossbow': crossbow, 'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
+MODELS = {'snowball': snowball, 'crossbow': crossbow, 'timber': timber_axe, 'c4': c4, 'bow': bow, 'arrow': arrow, 'spear': spear, 'mine': mine, 'sprayer': sprayer, 'revolver': revolver, 'taser': taser, 'pistol': suppressed_pistol, 'eagle': heavy_pistol, 'dagger': throwing_knife, 'axe': axe, 'knife': talon_knife, 'katana': katana, 'dynamite': dynamite, 'molotov': molotov}
 
 if __name__ == '__main__':
 	os.makedirs(OUT, exist_ok=True)

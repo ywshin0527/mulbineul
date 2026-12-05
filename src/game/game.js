@@ -14,6 +14,7 @@ import { Player, anglesToDir } from './player.js';
 import { Bot } from './bot.js';
 import { hitscan, hitscanAny, jitter } from './shoot.js';
 import { UPCOMING } from '../core/events.js';
+import { snowReward, SNOW } from '../core/snow.js';
 import { buildLobbyDecor, makeBoard } from '../engine/lobby.js';
 
 const rand = a => a[Math.floor(Math.random() * a.length)];
@@ -24,7 +25,7 @@ export class Game {
 		this.state = 'idle'; this.player = new Player(); this.bot = null; this.arena = null; this.map = null;
 		this.viewmodel = createViewmodel(rd.gunScene); this.fx = createFx(rd.scene);
 		this.botMesh = null; this.shake = 0; this.fov = 85; this.settings = { sens: 1, volume: 0.7, fov: 85 };
-		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0; this.online = null; this.mines = []; this.lobbyRefillT = 0;
+		this.thrown = []; this.fires = []; this.dummies = []; this.lobbyDecor = null; this.lobbyFrozen = false; this.onMatchEnd = null; this.paused = false; this.headless = false; this.menuT = 0; this.online = null; this.mines = []; this.foeBalls = []; this.lobbyRefillT = 0;
 	}
 
 	startMatch(cfg) {
@@ -55,7 +56,7 @@ export class Game {
 		this.cfg = { ...cfg, mapId: cfg.mapId, bot: { name: o.name, difficulty: cfg.ranked ? 3 : 1, color: tint } };
 		this.map = buildMap(cfg.mapId); this.arena = buildArena(this.rd.scene, this.map);
 		this.bot = new RemoteFoe(); this.botMesh = createHumanoid(tint, tint); this.rd.scene.add(this.botMesh);
-		this.online = { net, you: cfg.you, ranked: cfg.ranked, sendT: 0, pend: 0, sentDead: false, oppRp: o.rp ?? 0, myRp: cfg.myRp ?? 0, over: false };
+		this.online = { net, you: cfg.you, ranked: cfg.ranked, sendT: 0, pend: 0, sentDead: false, oppRp: o.rp ?? 0, myRp: cfg.myRp ?? 0, over: false, snow: cfg.mode === 'snow' };
 		this.player.loadout = cfg.loadout; this.player.weaponId = cfg.loadout[0]; this.player.prevId = cfg.loadout[1];
 		this.wins = { player: 0, bot: 0 }; this.round = 0; this.stats = { kills: 0, deaths: 0, headshots: 0 };
 		this.viewmodel.set(this.player.weapon, cfg.skin);
@@ -63,7 +64,7 @@ export class Game {
 		this.hud.showHud(true); this.hud.setBot(o.name);
 		this.state = 'countdown'; this.timer = 99; this.roundTime = 0; this.lastBeep = 99;
 		this.player.resetRound({ x: 0, z: cfg.you === 0 ? 24 : -24 }, cfg.you === 0 ? -1 : 1);
-		this.hud.banner(cfg.ranked ? 'RANKED' : 'FRIENDLY', o.name + ' 와(과) 결투', 1.6);
+		this.hud.banner(cfg.mode === 'snow' ? 'SNOWBALL' : cfg.ranked ? 'RANKED' : 'FRIENDLY', o.name + ' 와(과) ' + (cfg.mode === 'snow' ? '눈싸움' : '결투'), 1.6);
 	}
 
 	onNet(m) {
@@ -71,6 +72,7 @@ export class Game {
 		const p = this.player, me = on.you;
 		switch (m.t) {
 			case 's': this.bot.apply(m); break;
+			case 'sb': this.spawnFoeBall({ x: m.ox, y: m.oy, z: m.oz }, { x: m.dx, y: m.dy, z: m.dz }, WEAPONS.snowball, 0); sfx.play('snowball', { pan: clamp(this.relPan({ x: m.ox, z: m.oz }), -1, 1), gain: 0.6 }); break;
 			case 'mine': { const w = WEAPONS[m.id === 'c4' ? 'c4' : 'mine']; this.addMine({ x: m.x, y: m.y, z: m.z }, w, 'foe'); break; }
 			case 'c4boom': for (let i = this.mines.length - 1; i >= 0; i--) { const q = this.mines[i]; if (q.owner === 'foe' && q.w.throwable.kind === 'c4') { this.c4Blast(q.pos, q.w, false); this.rd.scene.remove(q.mesh); this.mines.splice(i, 1); } } break;
 			case 'mineGone': for (let i = this.mines.length - 1; i >= 0; i--) if (this.mines[i].owner === 'foe') { this.rd.scene.remove(this.mines[i].mesh); this.mines.splice(i, 1); } break;
@@ -115,7 +117,7 @@ export class Game {
 		const rp = on.ranked ? rankedDelta(on.myRp, on.oppRp, won) : 0;
 		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose'); this.input.unlock();
 		if (reason === 'left') this.hud.banner('상대가 나갔어요', '', 2);
-		this.onMatchEnd?.({ won, ...reward, rp, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true });
+		this.onMatchEnd?.({ won, ...reward, rp, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true, ...(on.snow ? snowReward(won) : {}) });
 	}
 
 	// 진행 중 나가면 패배 처리 (랭크는 RP 차감)
@@ -123,7 +125,7 @@ export class Game {
 		const on = this.online; if (!on || on.over || this.state === 'matchEnd') return null;
 		on.over = true;
 		const reward = matchReward({ won: false, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: 1 });
-		return { won: false, ...reward, rp: on.ranked ? rankedDelta(on.myRp, on.oppRp, false) : 0, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true };
+		return { won: false, ...reward, rp: on.ranked ? rankedDelta(on.myRp, on.oppRp, false) : 0, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, ranked: on.ranked, online: true, ...(on.snow ? snowReward(false) : {}) };
 	}
 
 	updateOnline(dt) {
@@ -133,7 +135,7 @@ export class Game {
 		for (const e of player.events) this.playerEvent(e);
 		if (live) {
 			this.fireShot(player.tryFire(input, true, this.autoFlag()));
-			this.updateThrown(dt); this.roundTime -= dt;
+			this.updateThrown(dt); this.updateFoeBalls(dt); this.roundTime -= dt;
 			if (!player.alive && !on.sentDead) { on.sentDead = true; on.net.send({ t: 'dead' }); }
 		} else if (frozen) {
 			this.timer -= dt; const n = Math.ceil(this.timer);
@@ -222,7 +224,7 @@ export class Game {
 		player.update(dt, input, this.map.colliders, this.settings.sens, active);
 		for (const e of player.events) this.playerEvent(e);
 		this.fireShot(player.tryFire(input, active, this.autoFlag()));
-		this.updateThrown(dt); this.lobbyDecor?.tick?.();
+		this.updateThrown(dt); this.updateFoeBalls(dt); this.lobbyDecor?.tick?.();
 		// 로비 연습: 유틸리티를 다 쓰고 나면 잠시 뒤 다시 채워 준다
 		const ut = player.loadout[3];
 		if (ut && player.ammo[ut] <= 0 && !this.mines.length && !this.thrown.length) { this.lobbyRefillT += dt; if (this.lobbyRefillT > 3) { player.ammo[ut] = WEAPONS[ut].mag; this.lobbyRefillT = 0; } } else this.lobbyRefillT = 0;
@@ -271,6 +273,7 @@ export class Game {
 		const reward = matchReward({ won, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, difficulty: this.cfg.bot.difficulty });
 		// RP는 랭크전(AI 봇)에서만 변한다
 		reward.rp = this.cfg.ranked ? rankedBotDelta(won, this.cfg.myRp ?? 0, this.cfg.placing) : 0;
+		if (this.cfg.mode === 'snow') Object.assign(reward, snowReward(won));
 		this.state = 'matchEnd'; sfx.play(won ? 'win' : 'lose');
 		this.input.unlock();
 		this.onMatchEnd?.({ won, ...reward, ranked: !!this.cfg.ranked, kills: this.stats.kills, deaths: this.stats.deaths, headshots: this.stats.headshots, wins: { ...this.wins }, chapterIndex: this.cfg.chapterIndex });
@@ -296,7 +299,7 @@ export class Game {
 
 		if (live) {
 			this.fireShot(player.tryFire(input, true, this.autoFlag()));
-			this.updateThrown(dt);
+			this.updateThrown(dt); this.updateFoeBalls(dt);
 			const bs = bot.update(dt, player, this.map, true);
 			if (bs) this.botShoot(bs);
 			this.roundTime -= dt;
@@ -472,6 +475,7 @@ export class Game {
 			pos: { x: eye.x + d.x * 0.5, y: eye.y - (w.scope ? 0 : 0.12) + d.y * 0.5, z: eye.z + d.z * 0.5 },
 			vel: { x: d.x * spec.speed + p.vel.x * 0.5, y: d.y * spec.speed, z: d.z * spec.speed + p.vel.z * 0.5 } });
 		sfx.play(w.id);
+		if (spec.splat && this.online) this.online.net.send({ t: 'sb', ox: eye.x, oy: eye.y, oz: eye.z, dx: d.x, dy: d.y, dz: d.z });
 		if (w.id === 'dagger') this.bot?.hear(p.pos);
 	}
 
@@ -491,15 +495,17 @@ export class Game {
 			let hit = { kind: 'none' };
 			if (len > 1e-6) {
 				const dir = { x: dx / len, y: dy / len, z: dz / len };
-				hit = hitscanAny(pr.pos, dir, len, solids, pr.kind !== 'explosive' ? foes : []);
+				hit = hitscanAny(pr.pos, dir, len, solids, pr.kind !== 'explosive' ? foes : [], pr.w.hitPad ?? 0);
 				if (hit.kind === 'none' && s.pos.y <= 0.06) hit = { kind: 'world', normal: { x: 0, y: 1, z: 0 }, point: { x: s.pos.x, y: 0.06, z: s.pos.z } };
 			}
 			pr.vel = s.vel;
 			if (hit.kind === 'none') pr.pos = s.pos;
 			else if (pr.kind === 'dagger') {
 				if (hit.kind === 'head' || hit.kind === 'body') {
+					if (pr.spec.splat) this.snowSplat(hit.point, hit.normal ?? { x: 0, y: 1, z: 0 });
 					this.damageBot(Math.round(pr.w.damage * (hit.kind === 'head' ? pr.w.headMult : 1)), hit.kind, false, hit.target); remove(); continue;
 				}
+				if (pr.spec.splat) { this.snowSplat(hit.point, hit.normal); remove(); continue; }
 				pr.pos = hit.point; pr.stuck = true; pr.stuckT = pr.spec.stick; sfx.play('clang', { gain: 0.5 });
 				this.fx.impact(new THREE.Vector3(hit.point.x, hit.point.y, hit.point.z), new THREE.Vector3(hit.normal.x, hit.normal.y, hit.normal.z), 0xffe0a0, 4, false);
 			} else if (pr.kind === 'c4') { // 맞은 곳(벽·바닥·상대)에 붙는다
@@ -560,7 +566,8 @@ export class Game {
 		for (const m of this.mines) this.rd.scene.remove(m.mesh);
 		this.mines.length = 0;
 		for (const pr of this.thrown) this.rd.scene.remove(pr.mesh);
-		this.thrown.length = 0; this.fires.length = 0;
+		for (const b of this.foeBalls) this.rd.scene.remove(b.mesh);
+		this.thrown.length = 0; this.fires.length = 0; this.foeBalls.length = 0;
 	}
 
 	botShoot(s) {
@@ -568,6 +575,10 @@ export class Game {
 		const dist = Math.hypot(p.pos.x - eye.x, p.pos.z - eye.z);
 		const pan = clamp(this.relPan(eye), -1, 1);
 		sfx.play(s.weapon.id, { pan, gain: clamp(1.1 - dist / 60, 0.25, 1) * 0.8 });
+		if (s.weapon.projectile) { // 눈덩이: 포물선 낙차만큼 위로 겨냥
+			const sp = s.weapon.projectile, t = dist / sp.speed, lift = 0.5 * sp.gravity * t * t / Math.max(dist, 1);
+			for (const dir of s.dirs) this.spawnFoeBall(eye, { x: dir.x, y: dir.y + lift, z: dir.z }, s.weapon, Math.round(s.weapon.damage * s.dmgMult)); return;
+		}
 		let total = 0;
 		const target = p.alive ? { pos: p.pos, height: p.height } : null;
 		for (const dir of s.dirs) {
@@ -582,6 +593,41 @@ export class Game {
 			p.hp = Math.max(0, p.hp - total); this.shake = Math.min(0.8, 0.2 + total * 0.01);
 			sfx.play('hurt'); this.hud.hurt(Math.atan2(-(eye.x - p.pos.x), -(eye.z - p.pos.z)) - p.yaw, total);
 			if (p.hp <= 0) p.alive = false;
+		}
+	}
+
+	// ---------- 눈싸움: 상대가 던진 눈덩이 (dmg>0 이면 내가 맞는다, 0이면 온라인 상대의 모습만 보여 줌) ----------
+	snowSplat(pt, n) {
+		this.fx.impact(new THREE.Vector3(pt.x, pt.y, pt.z), new THREE.Vector3(n.x, n.y, n.z), 0xffffff, 6, false);
+		sfx.play('click', { gain: 0.35, pan: clamp(this.relPan(pt), -1, 1) });
+	}
+	spawnFoeBall(o, dir, w, dmg) {
+		const spec = w.projectile, mesh = modelClone({ ...w, viewLen: 0.35 }); this.rd.scene.add(mesh);
+		const l = Math.hypot(dir.x, dir.y, dir.z) || 1;
+		this.foeBalls.push({ w, dmg, mesh, spec, pos: { x: o.x + dir.x * 0.6, y: o.y - 0.2 + dir.y * 0.6, z: o.z + dir.z * 0.6 }, vel: { x: dir.x / l * spec.speed, y: dir.y / l * spec.speed, z: dir.z / l * spec.speed } });
+	}
+	updateFoeBalls(dt) {
+		const p = this.player;
+		for (let i = this.foeBalls.length - 1; i >= 0; i--) {
+			const b = this.foeBalls[i], done = () => { this.rd.scene.remove(b.mesh); this.foeBalls.splice(i, 1); };
+			const s = stepProjectile(b.pos, b.vel, b.spec.gravity, dt);
+			const dx = s.pos.x - b.pos.x, dy = s.pos.y - b.pos.y, dz = s.pos.z - b.pos.z, len = Math.hypot(dx, dy, dz);
+			let hit = { kind: 'none' };
+			if (len > 1e-6) {
+				const dir = { x: dx / len, y: dy / len, z: dz / len };
+				hit = hitscan(b.pos, dir, len, this.map.solids, b.dmg > 0 && p.alive ? { pos: p.pos, height: p.height, hitPad: b.w.hitPad } : null);
+				if (hit.kind === 'none' && s.pos.y <= 0.06) hit = { kind: 'world', normal: { x: 0, y: 1, z: 0 }, point: { x: s.pos.x, y: 0.06, z: s.pos.z } };
+			}
+			b.vel = s.vel;
+			if (hit.kind === 'none') { b.pos = s.pos; b.mesh.position.set(b.pos.x, b.pos.y, b.pos.z); b.mesh.rotation.x += dt * 8; continue; }
+			this.snowSplat(hit.point, hit.normal ?? { x: 0, y: 1, z: 0 });
+			if ((hit.kind === 'head' || hit.kind === 'body') && b.dmg > 0) {
+				const total = Math.round(b.dmg * (hit.kind === 'head' ? b.w.headMult : 1));
+				p.hp = Math.max(0, p.hp - total); this.shake = Math.min(0.8, 0.2 + total * 0.01);
+				sfx.play('hurt'); this.hud.hurt(Math.atan2(-(b.pos.x - p.pos.x), -(b.pos.z - p.pos.z)) - p.yaw, total);
+				if (p.hp <= 0) p.alive = false;
+			}
+			done();
 		}
 	}
 
