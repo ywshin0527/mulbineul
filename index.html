@@ -13,7 +13,7 @@
 
 <div id="hud" class="hidden">
 	<div id="scope" class="hidden"></div>
-	<div id="reddot" class="hidden"><i class="ring"></i><i class="dot"></i></div>
+	<div id="reddot" class="rd hidden"><i class="ring"></i><i class="cx"></i><i class="cy"></i><i class="ch"></i><i class="dot"></i></div>
 	<div id="crosshair"><i class="l"></i><i class="r"></i><i class="t"></i><i class="b"></i><i class="dot"></i><div id="hitmarker"></div></div>
 	<div id="topbar">
 		<div class="side"><span class="who">YOU</span><span id="scoreP" class="pips"></span></div>
@@ -115,6 +115,11 @@
 			<label>볼륨 <output id="o-vol"></output><input id="i-vol" type="range" min="0" max="1" step="0.05"></label>
 			<label class="touch-only chk"><input id="i-auto" type="checkbox"> 자동 공격 (조준선이 적 위에 있으면 자동 발사)</label>
 			<div class="kb-head"><b>키 설정</b><button id="kb-reset" class="ghost">기본값</button></div><div id="kb-list"></div>
+			<div class="sight-set"><b>🎯 조준경 디자인 <small>(돌격소총 · 에어소프트 · 에너지 캐논 · 빔 캐논)</small></b>
+				<div id="sight-prev"><div class="rd prev"><i class="ring"></i><i class="cx"></i><i class="cy"></i><i class="ch"></i><i class="dot"></i></div></div>
+				<div id="sight-shapes" class="chips"></div><div id="sight-colors" class="chips"></div>
+				<label>크기 <output id="o-sight"></output><input id="i-sight" type="range" min="0.6" max="1.8" step="0.05"></label>
+				<button id="sight-reset" class="ghost">기본값</button></div>
 			<label>시야각(FOV) <output id="o-fov"></output><input id="i-fov" type="range" min="70" max="110" step="1"></label>
 		</div>
 		<button id="set-patch" class="ghost">📋 패치노트 보기</button><button id="set-switch" class="ghost">👤 계정 변경 / 이어하기 화면</button><button id="set-export" class="ghost">🔑 이어하기 코드 복사 (다른 기기로 옮기기)</button><textarea id="set-code" class="hidden" rows="3" readonly></textarea><button id="reset-save" class="ghost">저장 데이터 초기화</button><button class="back" data-go="menu">← 뒤로</button></section>

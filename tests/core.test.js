@@ -453,3 +453,10 @@ test('밸런스 패치는 12/6 13:00 KST 전에는 적용되지 않는다', () =
 	applyBalance(true);
 	assert.equal(WEAPONS.vx7.damage, 10); assert.equal(WEAPONS.revolver.mag, 8); assert.ok(WEAPONS.ecannon.premium); assert.ok(WEAPONS.knife.melee.alt.backstab === 200);
 });
+
+test('조준경 디자인: 잘못된 값은 기본값/범위로 고쳐진다', async () => {
+	const S = await import('../src/core/sights.js');
+	assert.deepEqual(S.sanitizeSight(undefined), S.DEFAULT_SIGHT);
+	assert.deepEqual(S.sanitizeSight({ shape: 'x', color: 'red', size: 99 }), { shape: 'ring', color: '#ff2b2b', size: S.SIGHT_SIZE.max });
+	assert.deepEqual(S.sanitizeSight({ shape: 'cross', color: '#33D6FF', size: 0.1 }), { shape: 'cross', color: '#33d6ff', size: S.SIGHT_SIZE.min });
+});

@@ -276,7 +276,24 @@ body.is-touch #lb-play { width: 120px; padding: 6px 0; font-size: 17px; letter-s
 #s-pack .empty { opacity: .6; padding: 30px; }
 #br-ok:disabled { opacity: .4; pointer-events: none; }
 
-/* 레드닷 조준경: 일부 주무기를 조준하면 조준선 대신 둥근 틀과 붉은 점 */
+/* 붉은 점 조준경: 일부 주무기를 조준하면 조준선 대신 표시. 모양·색·크기는 설정(--sc 색, --ss 크기, data-shape)에서 바꾼다 */
 #reddot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
-#reddot .ring { position: absolute; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 3px solid rgba(12,12,16,.92); box-shadow: 0 0 0 2px rgba(255,255,255,.18), inset 0 0 10px rgba(255,60,60,.18); }
-#reddot .dot { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #ff2b2b; box-shadow: 0 0 6px 2px rgba(255,40,40,.75), 0 0 2px #fff; }
+.rd { --sc: #ff2b2b; --ss: 1; }
+.rd i { position: absolute; display: none; }
+.rd .dot { display: block; width: calc(6px * var(--ss)); height: calc(6px * var(--ss)); margin: calc(-3px * var(--ss)) 0 0 calc(-3px * var(--ss)); border-radius: 50%; background: var(--sc); box-shadow: 0 0 calc(6px * var(--ss)) calc(2px * var(--ss)) var(--sc), 0 0 2px #fff; }
+.rd[data-shape=ring] .ring { display: block; width: calc(38px * var(--ss)); height: calc(38px * var(--ss)); margin: calc(-19px * var(--ss)) 0 0 calc(-19px * var(--ss)); border-radius: 50%; border: calc(3px * var(--ss)) solid rgba(12,12,16,.92); box-shadow: 0 0 0 2px rgba(255,255,255,.18); }
+.rd[data-shape=dot] .dot { width: calc(10px * var(--ss)); height: calc(10px * var(--ss)); margin: calc(-5px * var(--ss)) 0 0 calc(-5px * var(--ss)); }
+.rd[data-shape=cross] .cx, .rd[data-shape=cross] .cy { display: block; background: var(--sc); box-shadow: 0 0 4px var(--sc); }
+.rd[data-shape=cross] .cx { width: calc(34px * var(--ss)); height: 2px; margin: -1px 0 0 calc(-17px * var(--ss)); }
+.rd[data-shape=cross] .cy { width: 2px; height: calc(34px * var(--ss)); margin: calc(-17px * var(--ss)) 0 0 -1px; }
+.rd[data-shape=chevron] .ch { display: block; width: calc(22px * var(--ss)); height: calc(22px * var(--ss)); margin: calc(-22px * var(--ss)) 0 0 calc(-11px * var(--ss)); border-left: 3px solid var(--sc); border-top: 3px solid var(--sc); transform: rotate(45deg) translate(30%, 30%); box-shadow: 0 0 6px var(--sc); }
+.sight-set { margin: 14px 0; padding: 12px; border: 1px solid #ffffff22; border-radius: 12px; background: #ffffff08; }
+.sight-set > b small { opacity: .6; font-weight: 500; }
+#sight-prev { position: relative; height: 110px; margin: 10px 0; border-radius: 10px; background: radial-gradient(circle at 50% 50%, #2b3350, #11141f); overflow: hidden; }
+#sight-prev .rd.prev { position: absolute; left: 50%; top: 50%; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.chip { padding: 6px 12px; border-radius: 10px; border: 1px solid #ffffff33; background: #0006; color: #fff; font: 600 13px 'Noto Sans KR', sans-serif; cursor: pointer; }
+.chip.on { border-color: #7ad8ff; box-shadow: 0 0 0 2px #7ad8ff55; }
+.chip.sw { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+#sight-cust { width: 34px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
+.sight-set .ghost { padding: 6px 14px; font-size: 13px; min-height: 0; }
